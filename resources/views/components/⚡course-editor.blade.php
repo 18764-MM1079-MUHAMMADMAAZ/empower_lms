@@ -30,6 +30,8 @@ new class extends Component
 
     public bool $inOrder = false;
 
+    public bool $givesCertificate = true;
+
     public string $required = '';
 
     public string $notice = '';
@@ -41,6 +43,7 @@ new class extends Component
         $this->description = (string) $course->description;
         $this->category = (string) $course->category_id;
         $this->inOrder = $course->lessons_in_order;
+        $this->givesCertificate = $course->gives_certificate;
     }
 
     public function save(ManageCourse $manage): void
@@ -51,7 +54,7 @@ new class extends Component
             'description' => ['nullable', 'string', 'max:5000'],
             'category' => ['nullable', Rule::exists('course_categories', 'id')],
         ]);
-        $manage->update($course, $this->title, $this->description, $this->category === '' ? null : (int) $this->category, auth()->user(), $this->inOrder);
+        $manage->update($course, $this->title, $this->description, $this->category === '' ? null : (int) $this->category, auth()->user(), $this->inOrder, $this->givesCertificate);
         $this->notice = 'Saved.';
     }
 
@@ -158,6 +161,7 @@ new class extends Component
                 </x-ui.select>
             </x-ui.field>
             <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="inOrder" class="size-4 accent-navy"> Lessons must be done in their order</label>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="givesCertificate" class="size-4 accent-navy"> People get a certificate when they finish</label>
             <div class="flex flex-wrap gap-2">
                 <x-ui.button type="submit">Save</x-ui.button>
                 @if ($course->status === CourseStatus::Published)

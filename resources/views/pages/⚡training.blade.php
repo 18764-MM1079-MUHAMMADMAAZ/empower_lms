@@ -24,7 +24,7 @@ new #[Layout('layouts::portal'), Title('Course')] class extends Component
     public function render(CompanyContext $context, CourseEntry $entry, CourseProgress $progress): View
     {
         $company = $context->current() ?? abort(403);
-        $enrollment = $entry->enrollments(auth()->user(), $company)->with('course')->findOrFail($this->enrollmentId);
+        $enrollment = $entry->enrollments(auth()->user(), $company)->with(['course', 'certificate'])->findOrFail($this->enrollmentId);
         $closed = $entry->closed(auth()->user(), $company, collect([$enrollment]))[$enrollment->id] ?? null;
 
         return $this->view([
@@ -49,11 +49,14 @@ new #[Layout('layouts::portal'), Title('Course')] class extends Component
     @else
         @if ($enrollment->completed_at !== null)
             <x-ui.alert tone="success" title="You finished this course">Finished on {{ $enrollment->completed_at->format('M j, Y') }}. You can look back at the lessons at any time.</x-ui.alert>
+            @if ($enrollment->certificate !== null)
+                <div><x-ui.button :href="route('certificate.download', $enrollment->certificate)">Download your certificate</x-ui.button></div>
+            @endif
         @endif
 
         <x-ui.card title="Your progress">
             <x-ui.progress :progress="$outline->progress()" label="Progress of this course" />
-            <div><x-ui.button :href="route('training.lesson', [$enrollment, $outline->current()])" wire:navigate>{{ $enrollment->completed_at !== null ? 'Look back' : ($outline->isStarted() ? 'Continue' : 'Start') }}</x-ui.button></div>
+            <div><x-ui.button :variant="$enrollment->certificate === null ? 'primary' : 'secondary'" :href="route('training.lesson', [$enrollment, $outline->current()])" wire:navigate>{{ $enrollment->completed_at !== null ? 'Look back' : ($outline->isStarted() ? 'Continue' : 'Start') }}</x-ui.button></div>
         </x-ui.card>
 
         <x-ui.card title="Lessons"><x-course-steps :$outline /></x-ui.card>

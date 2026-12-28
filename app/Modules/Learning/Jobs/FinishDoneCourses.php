@@ -27,7 +27,7 @@ class FinishDoneCourses implements ShouldBeUniqueUntilProcessing, ShouldQueue
     /** @var list<int> */
     public array $backoff = [60, 300, 900, 1800];
 
-    public int $timeout = 600;
+    public int $timeout = 180;
 
     public int $uniqueFor = 3600;
 

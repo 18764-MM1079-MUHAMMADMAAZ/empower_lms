@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Certificates\Http\CertificateController;
 use App\Modules\Companies\Http\CompanySwitchController;
 use App\Modules\Companies\Http\InvitationController;
 use App\Modules\Courses\Http\LessonFileController;
@@ -21,12 +22,17 @@ Route::controller(MarketplaceSignInController::class)->group(function (): void {
 
 Route::get('/invitation/{token}', InvitationController::class)->name('invitation')->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]+');
 
+Route::get('/certificates/verify/{number?}', [CertificateController::class, 'verify'])->name('certificate.verify')->middleware('throttle:30,1');
+
 // For people the Marketplace has confirmed, with or without an LMS account.
 Route::livewire('/onboarding', 'pages::onboarding')->name('onboarding')->middleware('active');
 
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/companies', [CompanySwitchController::class, 'choose'])->name('companies.choose');
     Route::get('/lesson-files/{file}', LessonFileController::class)->name('lesson-file')->whereNumber('file');
+    // One's own records, from every practice: they stay when access to a practice has ended.
+    Route::livewire('/my-certificates', 'pages::certificates')->name('certificates');
+    Route::get('/certificates/{certificate}/download', [CertificateController::class, 'download'])->name('certificate.download')->whereNumber('certificate')->middleware('throttle:60,1');
     Route::post('/companies/switch', [CompanySwitchController::class, 'switch'])->name('companies.switch');
 
     // Every route in here needs a test in CompanyIsolationTest.

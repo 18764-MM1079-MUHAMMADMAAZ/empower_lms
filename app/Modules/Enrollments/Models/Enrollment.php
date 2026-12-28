@@ -2,6 +2,7 @@
 
 namespace App\Modules\Enrollments\Models;
 
+use App\Modules\Certificates\Models\Certificate;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Courses\Models\Course;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** One time that one person takes one course for one company. It is withdrawn, never deleted. */
 #[UseFactory(EnrollmentFactory::class)]
@@ -51,6 +53,12 @@ class Enrollment extends Model
     public function assignmentRule(): BelongsTo
     {
         return $this->belongsTo(CourseAssignmentRule::class);
+    }
+
+    /** @return HasOne<Certificate, $this> */
+    public function certificate(): HasOne
+    {
+        return $this->hasOne(Certificate::class);
     }
 
     /** @return BelongsTo<Course, $this> */

@@ -38,14 +38,15 @@ class ManageCourse
 
     /**
      * @param  bool|null  $inOrder  whether lessons must be done one after the other; null leaves it
+     * @param  bool|null  $givesCertificate  to people who finish from now on; null leaves it
      *
      * @throws AuthorizationException
      */
-    public function update(Course $course, string $title, ?string $description, ?int $categoryId, User $by, ?bool $inOrder = null): void
+    public function update(Course $course, string $title, ?string $description, ?int $categoryId, User $by, ?bool $inOrder = null, ?bool $givesCertificate = null): void
     {
-        DB::transaction(function () use ($course, $title, $description, $categoryId, $by, $inOrder): void {
+        DB::transaction(function () use ($course, $title, $description, $categoryId, $by, $inOrder, $givesCertificate): void {
             $course = $this->locked($course, $by);
-            $course->forceFill(['title' => trim($title), 'description' => trim((string) $description) ?: null, 'category_id' => $categoryId, 'lessons_in_order' => $inOrder ?? $course->lessons_in_order]);
+            $course->forceFill(['title' => trim($title), 'description' => trim((string) $description) ?: null, 'category_id' => $categoryId, 'lessons_in_order' => $inOrder ?? $course->lessons_in_order, 'gives_certificate' => $givesCertificate ?? $course->gives_certificate]);
             $changed = array_keys($course->getDirty());
 
             if ($changed === []) {

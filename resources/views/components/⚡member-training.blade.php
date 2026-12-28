@@ -80,7 +80,7 @@ new class extends Component
     public function render(CourseProgress $progress): View
     {
         $member = $this->member();
-        $enrollments = Enrollment::query()->with('course')->where('company_member_id', $member->id)->latest('enrolled_at')->latest('id')->get();
+        $enrollments = Enrollment::query()->with(['course', 'certificate'])->where('company_member_id', $member->id)->latest('enrolled_at')->latest('id')->get();
 
         return $this->view([
             'member' => $member,
@@ -121,7 +121,8 @@ new class extends Component
                         @endforeach
                     </td>
                     <td>{{ $enrollment->enrolled_at->format('M j, Y') }}@if ($enrollment->assignment_source === AssignmentSource::Rule)<span class="block text-xs text-empower-muted">By a rule</span>@endif</td>
-                    <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" />@if ($enrollment->completed_at !== null)<span class="block text-xs text-empower-muted">Finished {{ $enrollment->completed_at->format('M j, Y') }}</span>@endif</td>
+                    <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" />@if ($enrollment->completed_at !== null)<span class="block text-xs text-empower-muted">Finished {{ $enrollment->completed_at->format('M j, Y') }}</span>@endif
+                        @if ($enrollment->certificate !== null)<a href="{{ route('certificate.download', $enrollment->certificate) }}" class="text-xs text-accent-dark underline">Certificate<span class="sr-only"> for {{ $enrollment->course->title }}</span></a>@endif</td>
                     <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
                     <td>
                         @if ($canManage && $enrollment->status->isOpen())

@@ -24,9 +24,11 @@ class PortalNavigation
     {
         $company = $this->context->current();
         $links = [];
+        // These stay when access to a practice has ended.
+        $own = [['route' => 'certificates', 'label' => 'My certificates']];
 
         if ($company !== null) {
-            $links[] = ['route' => 'dashboard', 'label' => 'My training'];
+            $links = [['route' => 'dashboard', 'label' => 'My training'], ...$own];
 
             if ($this->people->seesAny($user, $company->id)) {
                 $links[] = ['route' => 'company.people', 'label' => 'People'];
@@ -51,6 +53,10 @@ class PortalNavigation
             }
 
             $links[] = ['route' => 'access', 'label' => 'My access'];
+        }
+
+        if ($company === null) {
+            $links = $own;
         }
 
         if ($this->platform->isAdmin($user)) {

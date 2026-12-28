@@ -5,6 +5,7 @@ namespace App\Modules\Learning\Actions;
 use App\Models\User;
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Certificates\Actions\IssueCertificate;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Learning\Services\CourseProgress;
@@ -12,7 +13,7 @@ use App\Modules\Learning\Services\CourseProgress;
 /** The only place where an enrollment becomes finished. It stays finished, whatever changes in the course later. */
 class FinishCourse
 {
-    public function __construct(private readonly CourseProgress $progress, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly CourseProgress $progress, private readonly IssueCertificate $certificates, private readonly AuditLogger $audit) {}
 
     /**
      * Finishes the enrollment when everything needed is done.
@@ -27,6 +28,7 @@ class FinishCourse
 
         $enrollment->forceFill(['status' => EnrollmentStatus::Completed, 'completed_at' => now()])->save();
         $this->audit->record(AuditAction::EnrollmentStatusChanged, $enrollment, $enrollment->company_id, $by, ['status' => EnrollmentStatus::Active->value], ['status' => EnrollmentStatus::Completed->value]);
+        $this->certificates->for($enrollment);
 
         return true;
     }

@@ -18,7 +18,7 @@ class ApplyCompanyRules implements ShouldBeUniqueUntilProcessing, ShouldQueue
     /** @var list<int> */
     public array $backoff = [60, 300, 900, 1800];
 
-    public int $timeout = 300;
+    public int $timeout = 180;
 
     /** A lost job must not block the next ones for ever. */
     public int $uniqueFor = 3600;
