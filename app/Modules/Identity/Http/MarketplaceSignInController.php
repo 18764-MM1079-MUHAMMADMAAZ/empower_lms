@@ -3,6 +3,7 @@
 namespace App\Modules\Identity\Http;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Identity\Actions\RecordMarketplaceSignIn;
 use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Identity\Enums\SignInFailure;
 use App\Modules\Identity\Exceptions\SignInFailed;
@@ -30,13 +31,14 @@ class MarketplaceSignInController extends Controller
         }
     }
 
-    public function callback(Request $request): RedirectResponse|Response
+    public function callback(Request $request, RecordMarketplaceSignIn $recordSignIn): RedirectResponse|Response
     {
         $state = $request->query('state');
         $code = $request->query('code');
 
         try {
             $identity = $this->signIn->finish($request->session(), is_string($state) ? $state : '', is_string($code) ? $code : null);
+            $user = $recordSignIn->handle($identity);
         } catch (SignInFailed $e) {
             return $this->failed($e);
         }
@@ -44,19 +46,32 @@ class MarketplaceSignInController extends Controller
         // A new person in this browser: nothing of an earlier session may carry over.
         Auth::logout();
         $request->session()->invalidate();
-        $request->session()->put(self::PENDING_IDENTITY, $identity->toClaims());
+
+        if ($user !== null) {
+            Auth::login($user);
+        } else {
+            $request->session()->put(self::PENDING_IDENTITY, $identity->toClaims());
+        }
 
         return redirect()->route('welcome');
     }
 
-    /** Where a verified person lands until onboarding (step 2.3) creates their LMS account. */
+    /** Where people land after signing in, until onboarding (step 2.3) and the dashboards exist. */
     public function welcome(Request $request): View|RedirectResponse
     {
+        if ($request->user() !== null) {
+            return view('auth.welcome', ['name' => $request->user()->name, 'practice' => null, 'hasAccount' => true]);
+        }
+
         $claims = $request->session()->get(self::PENDING_IDENTITY);
 
-        return is_array($claims)
-            ? view('auth.welcome', ['identity' => MarketplaceIdentity::fromClaims($claims)])
-            : redirect()->route('home');
+        if (! is_array($claims)) {
+            return redirect()->route('home');
+        }
+
+        $identity = MarketplaceIdentity::fromClaims($claims);
+
+        return view('auth.welcome', ['name' => $identity->name, 'practice' => $identity->practice?->name, 'hasAccount' => false]);
     }
 
     public function logout(Request $request): RedirectResponse

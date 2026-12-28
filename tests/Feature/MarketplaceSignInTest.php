@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Modules\Identity\Http\MarketplaceSignInController;
 use Firebase\JWT\JWT;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -14,6 +15,8 @@ use Tests\TestCase;
 
 class MarketplaceSignInTest extends TestCase
 {
+    use RefreshDatabase;
+
     private FakeMarketplace $marketplace;
 
     protected function setUp(): void

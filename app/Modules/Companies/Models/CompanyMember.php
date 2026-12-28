@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Modules\Companies\Models;
+
+use App\Models\User;
+use App\Modules\Companies\Enums\MembershipStatus;
+use App\Modules\Roles\Enums\TrainingRoleSource;
+use App\Modules\Roles\Models\TrainingRole;
+use Database\Factories\CompanyMemberFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** One person's place in one company. It is suspended, never deleted. */
+#[Fillable(['partner_role_raw', 'joined_at'])]
+#[UseFactory(CompanyMemberFactory::class)]
+class CompanyMember extends Model
+{
+    /** @use HasFactory<CompanyMemberFactory> */
+    use HasFactory;
+
+    protected $attributes = ['membership_status' => 'active'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'membership_status' => MembershipStatus::class,
+            'role_source' => TrainingRoleSource::class,
+            'joined_at' => 'datetime',
+        ];
+    }
+
+    public function isActive(): bool
+    {
+        return $this->membership_status === MembershipStatus::Active;
+    }
+
+    /** @return BelongsTo<Company, $this> */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<TrainingRole, $this> */
+    public function trainingRole(): BelongsTo
+    {
+        return $this->belongsTo(TrainingRole::class);
+    }
+
+    /** @return HasMany<MembershipSuspension, $this> */
+    public function suspensions(): HasMany
+    {
+        return $this->hasMany(MembershipSuspension::class);
+    }
+}

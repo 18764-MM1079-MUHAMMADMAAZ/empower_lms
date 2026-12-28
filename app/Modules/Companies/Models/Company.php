@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Modules\Companies\Models;
+
+use App\Modules\Companies\Enums\CompanyStatus;
+use App\Modules\Departments\Models\Department;
+use App\Modules\Identity\Enums\MarketplacePartner;
+use Database\Factories\CompanyFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/** A practice, identified by its partner together with the partner's practice ID. */
+#[Fillable(['name', 'slug', 'partner', 'external_practice_id', 'state_code', 'state_source'])]
+#[UseFactory(CompanyFactory::class)]
+class Company extends Model
+{
+    /** @use HasFactory<CompanyFactory> */
+    use HasFactory;
+
+    protected $attributes = ['status' => 'active'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'partner' => MarketplacePartner::class,
+            'status' => CompanyStatus::class,
+            'initial_admin_assigned_at' => 'datetime',
+        ];
+    }
+
+    /** @return HasMany<CompanyMember, $this> */
+    public function members(): HasMany
+    {
+        return $this->hasMany(CompanyMember::class);
+    }
+
+    /** @return HasMany<Department, $this> */
+    public function departments(): HasMany
+    {
+        return $this->hasMany(Department::class);
+    }
+}
