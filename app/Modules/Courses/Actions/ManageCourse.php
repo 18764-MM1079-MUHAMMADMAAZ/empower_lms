@@ -72,6 +72,10 @@ class ManageCourse
                 throw ValidationException::withMessages(['status' => "A course that is {$course->status->value} cannot become {$status->value}."]);
             }
 
+            if ($status === CourseStatus::Published && $course->lessons()->doesntExist()) {
+                throw ValidationException::withMessages(['status' => 'Add at least one lesson before you publish this course.']);
+            }
+
             $before = $course->status;
             $course->forceFill(['status' => $status])->save();
             $this->audit->record(AuditAction::CourseStatusChanged, $course, $course->owner_company_id, $by, ['status' => $before->value], ['status' => $status->value]);

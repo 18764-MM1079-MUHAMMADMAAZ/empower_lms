@@ -1,0 +1,27 @@
+@props(['lesson'])
+
+{{-- The caller has checked that this person may see the lesson. The file route checks it again. --}}
+@switch ($lesson->type)
+    @case (\App\Modules\Courses\Enums\LessonType::Text)
+        {{-- Cleaned by LessonText when it was saved. --}}
+        <div class="lesson-text">{!! $lesson->body !!}</div>
+        @break
+    @case (\App\Modules\Courses\Enums\LessonType::VideoLink)
+        <iframe src="{{ $lesson->videoLink()->playerUrl() }}" title="{{ $lesson->title }}" loading="lazy" allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" class="aspect-video w-full rounded-xl border-0 bg-navy-dark"></iframe>
+        @break
+    @case (\App\Modules\Courses\Enums\LessonType::Video)
+        <video controls preload="metadata" controlslist="nodownload" src="{{ route('lesson-file', $lesson->file) }}" class="aspect-video w-full rounded-xl bg-navy-dark" aria-label="{{ $lesson->title }}"></video>
+        @break
+    @case (\App\Modules\Courses\Enums\LessonType::Pdf)
+        <div class="flex flex-col gap-3">
+            <iframe src="{{ route('lesson-file', $lesson->file) }}" title="{{ $lesson->title }}" loading="lazy" class="h-[70vh] w-full rounded-xl border border-empower-border bg-white"></iframe>
+            <div><x-ui.button variant="secondary" :href="route('lesson-file', $lesson->file)" target="_blank">Open in a new tab</x-ui.button></div>
+        </div>
+        @break
+    @case (\App\Modules\Courses\Enums\LessonType::Document)
+        <div class="flex flex-wrap items-center gap-4 text-sm">
+            <span>{{ $lesson->file->original_name }} ({{ Number::fileSize($lesson->file->size) }})</span>
+            <x-ui.button variant="secondary" :href="route('lesson-file', $lesson->file)">Download</x-ui.button>
+        </div>
+        @break
+@endswitch

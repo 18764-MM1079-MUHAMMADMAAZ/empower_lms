@@ -60,3 +60,38 @@
         }
     }
 }
+
+/* Formatted lesson text. Its elements carry no classes of their own. */
+@layer components {
+    .lesson-text {
+        @apply text-sm leading-relaxed text-empower-text;
+
+        & > * + * {
+            @apply mt-3;
+        }
+
+        & h2 {
+            @apply text-lg font-semibold text-navy;
+        }
+
+        & h3 {
+            @apply font-semibold text-navy;
+        }
+
+        & ul {
+            @apply list-disc pl-6;
+        }
+
+        & ol {
+            @apply list-decimal pl-6;
+        }
+
+        & a {
+            @apply text-accent-dark underline;
+        }
+
+        & blockquote {
+            @apply border-l-4 border-empower-border pl-4;
+        }
+    }
+}

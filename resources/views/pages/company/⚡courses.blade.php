@@ -93,7 +93,7 @@ new #[Layout('layouts::portal'), Title('Courses')] class extends Component
                 <x-slot:head><th scope="col">Title</th><th scope="col">Category</th></x-slot:head>
                 @foreach ($global as $course)
                     <tr wire:key="global-{{ $course->id }}">
-                        <td>{{ $course->title }}</td>
+                        <td><a href="{{ route('company.course.preview', $course) }}" wire:navigate class="font-medium text-accent-dark underline">{{ $course->title }}</a></td>
                         <td>{{ $course->category?->name ?? '—' }}</td>
                     </tr>
                 @endforeach

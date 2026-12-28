@@ -38,6 +38,14 @@ return [
             'report' => false,
         ],
 
+        // Course files. Never public: they leave only through LessonFileController, which checks access.
+        'lessons' => [
+            'driver' => 'local',
+            'root' => env('LESSONS_PATH', storage_path('app/lessons')),
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SetSecurityHeaders;
 use App\Modules\Companies\Http\EnsureCompanyContext;
 use App\Modules\Identity\Http\EnsureUserIsActive;
 use App\Modules\Roles\Http\EnsurePlatformAdmin;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         __DIR__.'/../app/Modules/*/Listeners',
     ])
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(append: [SetSecurityHeaders::class]);
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
             'company' => EnsureCompanyContext::class,

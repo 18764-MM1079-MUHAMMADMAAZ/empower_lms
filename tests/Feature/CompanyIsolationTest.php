@@ -46,7 +46,7 @@ class CompanyIsolationTest extends TestCase
             ->map->getName()->sort()->values()->all();
 
         // Before adding a route to this list, add a test that opens it with a record of another company.
-        $this->assertSame(['access', 'company.approvals', 'company.course', 'company.courses', 'company.invitations', 'company.people', 'company.person', 'dashboard'], $routes);
+        $this->assertSame(['access', 'company.approvals', 'company.course', 'company.course.preview', 'company.courses', 'company.invitations', 'company.people', 'company.person', 'dashboard'], $routes);
     }
 
     public function test_company_pages_need_a_sign_in(): void
@@ -244,9 +244,14 @@ class CompanyIsolationTest extends TestCase
             $this->get(route('company.course', $course))->assertNotFound();
             Livewire::test('course-editor', ['companyId' => $this->riverside->id, 'courseId' => $course->id])->assertNotFound();
             Livewire::test('course-editor', ['courseId' => $course->id])->assertNotFound();
+            Livewire::test('course-content', ['companyId' => $this->riverside->id, 'courseId' => $course->id])->assertNotFound();
+            Livewire::test('course-content', ['courseId' => $course->id])->assertNotFound();
         }
 
+        $this->get(route('company.course.preview', $foreign))->assertNotFound();
+        $this->get(route('platform.course.preview', $global))->assertNotFound();
         Livewire::test('course-editor', ['companyId' => $this->lakeside->id, 'courseId' => $foreign->id])->assertStatus(419);
+        Livewire::test('course-content', ['companyId' => $this->lakeside->id, 'courseId' => $foreign->id])->assertStatus(419);
     }
 
     public function test_only_admins_open_courses(): void
@@ -258,6 +263,8 @@ class CompanyIsolationTest extends TestCase
 
             $this->get(route('company.courses'))->assertForbidden();
             $this->get(route('company.course', $course))->assertForbidden();
+            $this->get(route('company.course.preview', $course))->assertForbidden();
+            Livewire::test('course-content', ['companyId' => $this->riverside->id, 'courseId' => $course->id])->assertNotFound();
             Livewire::test('course-editor', ['companyId' => $this->riverside->id, 'courseId' => $course->id])->assertNotFound();
         }
     }

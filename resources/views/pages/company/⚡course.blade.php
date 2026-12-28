@@ -33,4 +33,5 @@ new #[Layout('layouts::portal'), Title('Course')] class extends Component
         <x-slot:actions><x-ui.button variant="secondary" :href="route('company.courses')" wire:navigate>All courses</x-ui.button></x-slot:actions>
     </x-ui.page-header>
     <livewire:course-editor :company-id="$course->owner_company_id" :course-id="$course->id" />
+    <livewire:course-content :company-id="$course->owner_company_id" :course-id="$course->id" />
 </div>

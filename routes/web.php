@@ -2,6 +2,7 @@
 
 use App\Modules\Companies\Http\CompanySwitchController;
 use App\Modules\Companies\Http\InvitationController;
+use App\Modules\Courses\Http\LessonFileController;
 use App\Modules\Identity\Http\MarketplaceSignInController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,7 @@ Route::livewire('/onboarding', 'pages::onboarding')->name('onboarding')->middlew
 
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/companies', [CompanySwitchController::class, 'choose'])->name('companies.choose');
+    Route::get('/lesson-files/{file}', LessonFileController::class)->name('lesson-file')->whereNumber('file');
     Route::post('/companies/switch', [CompanySwitchController::class, 'switch'])->name('companies.switch');
 
     // Every route in here needs a test in CompanyIsolationTest.
@@ -35,6 +37,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/company/role-requests', 'pages::company.approvals')->name('company.approvals');
         Route::livewire('/company/courses', 'pages::company.courses')->name('company.courses');
         Route::livewire('/company/courses/{course}', 'pages::company.course')->name('company.course')->whereNumber('course');
+        Route::livewire('/company/courses/{course}/preview', 'pages::company.course-preview')->name('company.course.preview')->whereNumber('course');
         Route::livewire('/my-access', 'pages::access')->name('access');
     });
 
@@ -42,6 +45,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/companies', 'pages::platform.companies')->name('companies');
         Route::livewire('/courses', 'pages::platform.courses')->name('courses');
         Route::livewire('/courses/{course}', 'pages::platform.course')->name('course')->whereNumber('course');
+        Route::livewire('/courses/{course}/preview', 'pages::platform.course-preview')->name('course.preview')->whereNumber('course');
         Route::livewire('/course-categories', 'pages::platform.categories')->name('categories');
         Route::livewire('/account-setups', 'pages::platform.setups')->name('setups');
         Route::livewire('/role-requests', 'pages::platform.approvals')->name('approvals');

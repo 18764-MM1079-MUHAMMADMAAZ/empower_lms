@@ -11,6 +11,8 @@ use App\Modules\Courses\Enums\CourseStatus;
 use App\Modules\Courses\Models\CompanyCourse;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Models\CourseCategory;
+use App\Modules\Courses\Models\CourseSection;
+use App\Modules\Courses\Models\Lesson;
 use App\Modules\Roles\Enums\AccessRole;
 use Closure;
 use Database\Seeders\ReferenceDataSeeder;
@@ -48,6 +50,11 @@ class CourseTest extends TestCase
         return Course::query()->availableTo($company ?? $this->company)->orderBy('title')->pluck('title')->all();
     }
 
+    private function addLesson(Course $course): void
+    {
+        Lesson::factory()->for(CourseSection::factory()->for($course), 'section')->create();
+    }
+
     private function assertRefused(Closure $change): void
     {
         try {
@@ -72,7 +79,9 @@ class CourseTest extends TestCase
         $this->get(route('company.course', $course))->assertOk()->assertSee('Front desk');
         Livewire::test('course-editor', ['companyId' => $this->company->id, 'courseId' => $course->id])
             ->set(['title' => 'Front desk basics', 'description' => 'How we greet people', 'category' => (string) $category->id])->call('save')->assertHasNoErrors()->assertSee('Saved.')
-            ->call('publish')->assertHasNoErrors();
+            ->call('publish')->assertHasErrors('status');
+        $this->addLesson($course);
+        Livewire::test('course-editor', ['companyId' => $this->company->id, 'courseId' => $course->id])->call('publish')->assertHasNoErrors();
 
         $this->assertSame(['Front desk basics'], $this->available());
         $this->assertSame([], $this->available(Company::factory()->create()));
@@ -87,6 +96,7 @@ class CourseTest extends TestCase
         $this->assertTrue($course->isGlobal());
 
         $this->get(route('platform.course', $course))->assertOk()->assertSee('Every practice');
+        $this->addLesson($course);
         Livewire::test('course-editor', ['courseId' => $course->id])->call('publish');
 
         $this->assertSame(['HIPAA Privacy'], $this->available());
@@ -116,6 +126,7 @@ class CourseTest extends TestCase
     public function test_only_published_courses_are_available_and_none_goes_back_to_draft(): void
     {
         $course = Course::factory()->create(['title' => 'A', 'status' => CourseStatus::Draft]);
+        $this->addLesson($course);
         $manage = app(ManageCourse::class);
         $this->assertSame([], $this->available());
 

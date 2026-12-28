@@ -80,6 +80,18 @@ class Course extends Model
         return $this->belongsToMany(self::class, 'course_prerequisites', 'course_id', 'required_course_id')->withTimestamps();
     }
 
+    /** @return HasMany<CourseSection, $this> */
+    public function sections(): HasMany
+    {
+        return $this->hasMany(CourseSection::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** @return HasMany<Lesson, $this> */
+    public function lessons(): HasMany
+    {
+        return $this->hasMany(Lesson::class);
+    }
+
     /** @return HasMany<CompanyCourse, $this> */
     public function companySettings(): HasMany
     {
