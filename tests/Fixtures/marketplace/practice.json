@@ -1,0 +1,20 @@
+{
+    "practice": {
+        "partner": "talkehr",
+        "id": "1011163",
+        "name": "Example Clinic",
+        "state": "TX"
+    },
+    "entitlements": [
+        {
+            "entitlement_id": "order:8812",
+            "order_id": "8812",
+            "product": "professional",
+            "access_scope": "practice_wide",
+            "status": "active",
+            "starts_at": "2026-12-01T00:00:00Z",
+            "ends_at": null,
+            "version": 14
+        }
+    ]
+}

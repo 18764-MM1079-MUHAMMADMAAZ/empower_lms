@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Stands in for Empower Marketplace as the sign-in provider, following the proposed contract
- * (discovery, section 10.1). It signs real tokens and, like the contract, checks the PKCE verifier.
+ * Stands in for Empower Marketplace, following the proposed contract (discovery, section 10). It
+ * signs real tokens, checks the PKCE verifier and answers API calls that carry a valid token.
  */
 class FakeMarketplace
 {
@@ -32,6 +32,22 @@ class FakeMarketplace
 
     public int $keyDownloads = 0;
 
+    public const API_CLIENT_ID = 'lms-api-test';
+
+    public const API_CLIENT_SECRET = 'not-a-real-api-secret';
+
+    /** @var array<string, array<string, mixed>> practices the API knows, by "partner/id" */
+    public array $practices = [];
+
+    /** @var list<int|string> answers given before the normal ones: an HTTP status, or "down" */
+    public array $apiFailures = [];
+
+    public string $apiToken = 'api-token-1';
+
+    public int $apiTokenSeconds = 900;
+
+    public int $apiTokensIssued = 0;
+
     public function __construct()
     {
         config(['marketplace.oidc' => [
@@ -44,6 +60,13 @@ class FakeMarketplace
             'logout_url' => self::URL.'/oidc/logout',
         ]]);
 
+        config(['marketplace.api' => [
+            'url' => self::URL.'/api/lms/v1',
+            'token_url' => self::URL.'/oauth/token',
+            'client_id' => self::API_CLIENT_ID,
+            'client_secret' => self::API_CLIENT_SECRET,
+        ]]);
+
         Http::preventStrayRequests();
         Http::fake([
             self::URL.'/oidc/jwks' => function () {
@@ -52,6 +75,7 @@ class FakeMarketplace
                 return Http::response(['keys' => array_map(fn (string $id): array => self::key($id)['jwk'], $this->publishedKeys)]);
             },
             self::URL.'/oauth/token' => fn (Request $request) => $this->tokenReply($request->data()),
+            self::URL.'/api/lms/v1/practices/*' => fn (Request $request) => $this->practiceReply($request),
         ]);
     }
 
@@ -94,9 +118,40 @@ class FakeMarketplace
         return JWT::encode(array_filter($payload, fn (mixed $value): bool => $value !== null), self::key($this->signingKey)['private'], 'RS256', $this->signingKey);
     }
 
+    /** @return array<string, mixed> the example practice of the contract */
+    public static function practiceExample(): array
+    {
+        return json_decode(file_get_contents(__DIR__.'/../Fixtures/marketplace/practice.json'), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    private function practiceReply(Request $request): mixed
+    {
+        $failure = array_shift($this->apiFailures);
+
+        if ($failure !== null) {
+            return $failure === 'down' ? Http::failedConnection()($request) : Http::response(['error' => 'x'], $failure, $failure === 302 ? ['Location' => 'https://elsewhere.test/'] : []);
+        }
+
+        if (! $request->hasHeader('Authorization', 'Bearer '.$this->apiToken)) {
+            return Http::response(['error' => 'invalid_token'], 401);
+        }
+
+        $practice = $this->practices[str($request->url())->after('/practices/')->toString()] ?? null;
+
+        return $practice === null ? Http::response(['error' => 'not_found'], 404) : Http::response($practice);
+    }
+
     /** @param  array<string, string>  $data */
     private function tokenReply(array $data): mixed
     {
+        if ($data['grant_type'] === 'client_credentials') {
+            $this->apiTokensIssued++;
+
+            return $data['client_id'] === self::API_CLIENT_ID && $data['client_secret'] === self::API_CLIENT_SECRET && $data['scope'] === 'lms.sync'
+                ? Http::response(['access_token' => $this->apiToken, 'token_type' => 'Bearer', 'expires_in' => $this->apiTokenSeconds])
+                : Http::response(['error' => 'invalid_client'], 401);
+        }
+
         $grant = $this->codes[$data['code']] ?? null;
         unset($this->codes[$data['code']]);
 

@@ -25,4 +25,22 @@ return [
         'logout_url' => $url.'/oidc/logout',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Empower Marketplace API
+    |--------------------------------------------------------------------------
+    |
+    | The LMS reads practices and their purchases with its own credentials,
+    | which are not the ones used for sign-in. The Marketplace does not offer
+    | this API yet; the client follows the proposed contract.
+    |
+    */
+
+    'api' => [
+        'url' => $url === '' ? null : $url.'/api/lms/v1',
+        'token_url' => $url.'/oauth/token',
+        'client_id' => env('MARKETPLACE_API_CLIENT_ID'),
+        'client_secret' => env('MARKETPLACE_API_CLIENT_SECRET'),
+    ],
+
 ];
