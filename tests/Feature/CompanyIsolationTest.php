@@ -10,6 +10,7 @@ use App\Modules\Companies\Enums\SuspensionReason;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\Invitation;
 use App\Modules\Companies\Models\JoinRequest;
+use App\Modules\Courses\Models\Course;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Roles\Actions\ChangeAccessRole;
 use App\Modules\Roles\Enums\AccessRole;
@@ -45,14 +46,14 @@ class CompanyIsolationTest extends TestCase
             ->map->getName()->sort()->values()->all();
 
         // Before adding a route to this list, add a test that opens it with a record of another company.
-        $this->assertSame(['access', 'company.approvals', 'company.invitations', 'company.people', 'company.person', 'dashboard'], $routes);
+        $this->assertSame(['access', 'company.approvals', 'company.course', 'company.courses', 'company.invitations', 'company.people', 'company.person', 'dashboard'], $routes);
     }
 
     public function test_company_pages_need_a_sign_in(): void
     {
         $member = $this->member($this->riverside);
 
-        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
+        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('company.courses'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -224,6 +225,41 @@ class CompanyIsolationTest extends TestCase
         Livewire::test('role-requests')->assertNotFound();
         Livewire::test('pages::access')->call('withdraw', $request->id)->assertNotFound();
         $this->assertSame('pending', $request->fresh()->status->value);
+    }
+
+    public function test_an_admin_cannot_touch_courses_of_another_company(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $this->member($this->lakeside, AccessRole::CompanyAdmin, $admin->user);
+        $foreign = Course::factory()->for($this->lakeside, 'owner')->create(['title' => 'Lakeside secrets']);
+        $global = Course::factory()->create();
+        $this->actingAs($admin->user)->withSession(['company_id' => $this->riverside->id]);
+
+        $this->get(route('company.courses'))->assertOk()->assertDontSee('Lakeside secrets')->assertSee($global->title);
+        $this->get(route('platform.courses'))->assertNotFound();
+        $this->get(route('platform.course', $global))->assertNotFound();
+        $this->get(route('platform.categories'))->assertNotFound();
+
+        foreach ([$foreign, $global] as $course) {
+            $this->get(route('company.course', $course))->assertNotFound();
+            Livewire::test('course-editor', ['companyId' => $this->riverside->id, 'courseId' => $course->id])->assertNotFound();
+            Livewire::test('course-editor', ['courseId' => $course->id])->assertNotFound();
+        }
+
+        Livewire::test('course-editor', ['companyId' => $this->lakeside->id, 'courseId' => $foreign->id])->assertStatus(419);
+    }
+
+    public function test_only_admins_open_courses(): void
+    {
+        $course = Course::factory()->for($this->riverside, 'owner')->create();
+
+        foreach ([null, AccessRole::CompanyManager] as $role) {
+            $this->actingAs($this->member($this->riverside, $role)->user);
+
+            $this->get(route('company.courses'))->assertForbidden();
+            $this->get(route('company.course', $course))->assertForbidden();
+            Livewire::test('course-editor', ['companyId' => $this->riverside->id, 'courseId' => $course->id])->assertNotFound();
+        }
     }
 
     public function test_only_admins_open_role_requests(): void

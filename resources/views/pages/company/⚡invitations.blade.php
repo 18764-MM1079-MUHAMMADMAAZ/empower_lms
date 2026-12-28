@@ -60,6 +60,7 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
 
     public function resend(int $invitationId, InviteMember $invite): void
     {
+        $this->resetErrorBag();
         $invitation = $this->company()->invitations()->findOrFail($invitationId);
         $invite->resend($invitation, auth()->user());
         $this->notice = "A new invitation to {$invitation->email} is on its way. The earlier link no longer works.";
@@ -67,6 +68,7 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
 
     public function cancel(int $invitationId, InviteMember $invite): void
     {
+        $this->resetErrorBag();
         $invitation = $this->company()->invitations()->findOrFail($invitationId);
         $invite->cancel($invitation, auth()->user());
         $this->notice = "The invitation to {$invitation->email} is cancelled.";
@@ -74,6 +76,7 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
 
     public function approve(int $requestId, DecideJoinRequest $decide): void
     {
+        $this->resetErrorBag();
         $request = $this->company()->joinRequests()->findOrFail($requestId);
         $decide->approve($request, auth()->user());
         $this->notice = "{$request->name} can join now and gets an email.";
@@ -81,6 +84,7 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
 
     public function decline(int $requestId, DecideJoinRequest $decide): void
     {
+        $this->resetErrorBag();
         $request = $this->company()->joinRequests()->findOrFail($requestId);
         $decide->decline($request, auth()->user());
         $this->notice = "The request of {$request->name} is declined.";

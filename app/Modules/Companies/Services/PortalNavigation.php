@@ -38,11 +38,17 @@ class PortalNavigation
                 $links[] = ['route' => 'company.approvals', 'label' => 'Role requests'];
             }
 
+            if ($this->access->allows($user, $company->id, CompanyPermission::ManageCourses)) {
+                $links[] = ['route' => 'company.courses', 'label' => 'Courses'];
+            }
+
             $links[] = ['route' => 'access', 'label' => 'My access'];
         }
 
         if ($this->platform->isAdmin($user)) {
             $links[] = ['route' => 'platform.companies', 'label' => 'All companies'];
+            $links[] = ['route' => 'platform.courses', 'label' => 'Global courses'];
+            $links[] = ['route' => 'platform.categories', 'label' => 'Course categories'];
             $links[] = ['route' => 'platform.setups', 'label' => 'Account setups'];
             $links[] = ['route' => 'platform.approvals', 'label' => 'All role requests'];
         }

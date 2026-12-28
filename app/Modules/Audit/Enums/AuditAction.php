@@ -22,6 +22,13 @@ enum AuditAction: string
     case RoleRequestRejected = 'role_request.rejected';
     case RoleRequestCancelled = 'role_request.cancelled';
     case EntitlementChanged = 'entitlement.changed';
+    case CourseCreated = 'course.created';
+    case CourseUpdated = 'course.updated';
+    case CourseStatusChanged = 'course.status_changed';
+    case CoursePrerequisiteAdded = 'course.prerequisite_added';
+    case CoursePrerequisiteRemoved = 'course.prerequisite_removed';
+    case CourseAvailabilityChanged = 'course.availability_changed';
+    case CourseCategoryChanged = 'course_category.changed';
     case PlatformAdminGranted = 'platform_admin.granted';
     case PlatformAdminRevoked = 'platform_admin.revoked';
 }

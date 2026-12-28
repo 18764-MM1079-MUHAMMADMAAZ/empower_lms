@@ -24,11 +24,13 @@ new #[Layout('layouts::portal'), Title('Account setups')] class extends Componen
 
     public function approve(int $requestId, DecideJoinRequest $decide): void
     {
+        $this->resetErrorBag();
         $decide->approve(JoinRequest::query()->findOrFail($requestId), auth()->user());
     }
 
     public function decline(int $requestId, DecideJoinRequest $decide): void
     {
+        $this->resetErrorBag();
         $decide->decline(JoinRequest::query()->findOrFail($requestId), auth()->user());
     }
 

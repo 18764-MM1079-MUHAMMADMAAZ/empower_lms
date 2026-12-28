@@ -242,7 +242,8 @@ class InvitationTest extends TestCase
     {
         $invitation = $this->invite();
         $old = $this->link();
-        $this->managing()->call('resend', $invitation->id)->assertHasErrors('invitation')->assertSee('less than 5 minutes ago');
+        $this->managing()->call('resend', $invitation->id)->assertHasErrors('invitation')->assertSee('less than 5 minutes ago')
+            ->call('cancel', $this->invite('other@practice.test')->id)->assertHasNoErrors();
 
         $this->travel(20)->days();
         $this->managing()->assertSee('Expired')->call('resend', $invitation->id)->assertHasNoErrors();

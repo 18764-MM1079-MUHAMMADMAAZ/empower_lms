@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Modules\Courses\Actions;
+
+use App\Models\User;
+use App\Modules\Audit\Enums\AuditAction;
+use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Companies\Models\Company;
+use App\Modules\Courses\Enums\CourseStatus;
+use App\Modules\Courses\Models\Course;
+use App\Modules\Courses\Services\CourseAccess;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/** Creates and changes a course. Prerequisites and availability have their own actions. */
+class ManageCourse
+{
+    public function __construct(private readonly CourseAccess $access, private readonly AuditLogger $audit) {}
+
+    /**
+     * @param  Company|null  $owner  null for a global course
+     *
+     * @throws AuthorizationException
+     */
+    public function create(?Company $owner, string $title, User $by): Course
+    {
+        $this->access->authorize($by, $owner?->id);
+
+        return DB::transaction(function () use ($owner, $title, $by): Course {
+            $course = (new Course)->forceFill(['owner_company_id' => $owner?->id, 'title' => trim($title)]);
+            $course->save();
+            $this->audit->record(AuditAction::CourseCreated, $course, $owner?->id, $by, after: ['title' => $course->title]);
+
+            return $course;
+        });
+    }
+
+    /** @throws AuthorizationException */
+    public function update(Course $course, string $title, ?string $description, ?int $categoryId, User $by): void
+    {
+        DB::transaction(function () use ($course, $title, $description, $categoryId, $by): void {
+            $course = $this->locked($course, $by);
+            $course->forceFill(['title' => trim($title), 'description' => trim((string) $description) ?: null, 'category_id' => $categoryId]);
+            $changed = array_keys($course->getDirty());
+
+            if ($changed === []) {
+                return;
+            }
+
+            $before = array_intersect_key($course->getOriginal(), array_flip($changed));
+            $after = $course->getDirty();
+            $course->save();
+            $this->audit->record(AuditAction::CourseUpdated, $course, $course->owner_company_id, $by, $before, $after);
+        });
+    }
+
+    /**
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function changeStatus(Course $course, CourseStatus $status, User $by): void
+    {
+        DB::transaction(function () use ($course, $status, $by): void {
+            $course = $this->locked($course, $by);
+
+            if ($course->status === $status) {
+                return;
+            }
+
+            if (! $course->status->canBecome($status)) {
+                throw ValidationException::withMessages(['status' => "A course that is {$course->status->value} cannot become {$status->value}."]);
+            }
+
+            $before = $course->status;
+            $course->forceFill(['status' => $status])->save();
+            $this->audit->record(AuditAction::CourseStatusChanged, $course, $course->owner_company_id, $by, ['status' => $before->value], ['status' => $status->value]);
+        });
+    }
+
+    /** @throws AuthorizationException */
+    private function locked(Course $course, User $by): Course
+    {
+        $course = Course::query()->lockForUpdate()->findOrFail($course->id);
+        $this->access->authorize($by, $course->owner_company_id);
+
+        return $course;
+    }
+}
