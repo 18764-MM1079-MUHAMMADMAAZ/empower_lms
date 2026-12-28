@@ -32,18 +32,19 @@ class CompanyEntitlement extends Model
             'ends_at' => 'immutable_datetime',
             'external_version' => 'integer',
             'last_synced_at' => 'immutable_datetime',
+            'missing_since' => 'immutable_datetime',
         ];
     }
 
     /**
-     * Entitlements that give access at this moment: active, started and not ended.
+     * Entitlements that give access at this moment: active, started, not ended and still listed.
      *
      * @param  Builder<self>  $query
      */
     #[Scope]
     protected function effective(Builder $query): void
     {
-        $query->where('status', EntitlementStatus::Active)
+        $query->where('status', EntitlementStatus::Active)->whereNull('missing_since')
             ->where('starts_at', '<=', now())
             ->where(fn (Builder $end) => $end->whereNull('ends_at')->orWhere('ends_at', '>', now()));
     }

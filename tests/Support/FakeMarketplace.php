@@ -39,8 +39,27 @@ class FakeMarketplace
     /** @var array<string, array<string, mixed>> practices the API knows, by "partner/id" */
     public array $practices = [];
 
+    /** @var list<array<string, mixed>> what the list of entitlements has */
+    public array $entitlements = [];
+
+    /** As a value in $pageChanges: the answer does not have this field. */
+    public const LEFT_OUT = '(left out)';
+
+    /** @var list<array<string, mixed>> replaces fields of each page of the list, in order */
+    public array $pageChanges = [];
+
+    public int $pageSize = 2;
+
+    /** @var array<int|string, array<string, mixed>|null> state by user ID; others are active, null leaves one out */
+    public array $users = [];
+
     /** @var list<int|string> answers given before the normal ones: an HTTP status, or "down" */
     public array $apiFailures = [];
+
+    /** @var int|null the number of the API call from which on the server fails */
+    public ?int $failFromCall = null;
+
+    private int $apiCalls = 0;
 
     public string $apiToken = 'api-token-1';
 
@@ -75,6 +94,8 @@ class FakeMarketplace
                 return Http::response(['keys' => array_map(fn (string $id): array => self::key($id)['jwk'], $this->publishedKeys)]);
             },
             self::URL.'/oauth/token' => fn (Request $request) => $this->tokenReply($request->data()),
+            self::URL.'/api/lms/v1/entitlements*' => fn (Request $request) => $this->refusal($request) ?? $this->listReply($request),
+            self::URL.'/api/lms/v1/users/status' => fn (Request $request) => $this->refusal($request) ?? $this->usersReply($request),
             self::URL.'/api/lms/v1/practices/*' => fn (Request $request) => $this->practiceReply($request),
         ]);
     }
@@ -124,9 +145,33 @@ class FakeMarketplace
         return json_decode(file_get_contents(__DIR__.'/../Fixtures/marketplace/practice.json'), true, flags: JSON_THROW_ON_ERROR);
     }
 
-    private function practiceReply(Request $request): mixed
+    private function listReply(Request $request): mixed
     {
-        $failure = array_shift($this->apiFailures);
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+        $page = (int) str_replace('page-', '', $query['cursor'] ?? 'page-0');
+        $hasMore = count($this->entitlements) > ($page + 1) * $this->pageSize;
+
+        return Http::response(array_filter(($this->pageChanges[$page] ?? []) + [
+            'snapshot_id' => 'snapshot-1',
+            'total' => count($this->entitlements),
+            'next_cursor' => $hasMore ? 'page-'.($page + 1) : null,
+            'entitlements' => array_slice($this->entitlements, $page * $this->pageSize, $this->pageSize),
+        ], fn (mixed $value): bool => $value !== self::LEFT_OUT));
+    }
+
+    private function usersReply(Request $request): mixed
+    {
+        $users = array_map(fn (string $id): ?array => array_key_exists($id, $this->users) && $this->users[$id] === null ? null
+            : ($this->users[$id] ?? []) + ['user_id' => $id, 'status' => 'active', 'lms_access' => true, 'version' => 1], $request->data()['user_ids']);
+
+        return Http::response(['users' => array_values(array_filter($users))]);
+    }
+
+    /** A failure, or null when the request may be answered. */
+    private function refusal(Request $request): mixed
+    {
+        $this->apiCalls++;
+        $failure = array_shift($this->apiFailures) ?? ($this->failFromCall !== null && $this->apiCalls >= $this->failFromCall ? 500 : null);
 
         if ($failure !== null) {
             return $failure === 'down' ? Http::failedConnection()($request) : Http::response(['error' => 'x'], $failure, $failure === 302 ? ['Location' => 'https://elsewhere.test/'] : []);
@@ -134,6 +179,17 @@ class FakeMarketplace
 
         if (! $request->hasHeader('Authorization', 'Bearer '.$this->apiToken)) {
             return Http::response(['error' => 'invalid_token'], 401);
+        }
+
+        return null;
+    }
+
+    private function practiceReply(Request $request): mixed
+    {
+        $refusal = $this->refusal($request);
+
+        if ($refusal !== null) {
+            return $refusal;
         }
 
         $practice = $this->practices[str($request->url())->after('/practices/')->toString()] ?? null;

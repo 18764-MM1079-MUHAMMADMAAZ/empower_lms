@@ -3,7 +3,10 @@
 namespace App\Modules\Integrations\Marketplace\Services;
 
 use App\Modules\Identity\Enums\MarketplacePartner;
+use App\Modules\Integrations\Marketplace\Data\EntitlementList;
+use App\Modules\Integrations\Marketplace\Data\EntitlementPage;
 use App\Modules\Integrations\Marketplace\Data\PracticeRecord;
+use App\Modules\Integrations\Marketplace\Data\UserRecord;
 use App\Modules\Integrations\Marketplace\Enums\MarketplaceFailure;
 use App\Modules\Integrations\Marketplace\Exceptions\MarketplaceRequestFailed;
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
@@ -25,6 +28,11 @@ use Illuminate\Support\Str;
  */
 class MarketplaceClient
 {
+    /** The most IDs that one question about people may have. */
+    public const int USERS_AT_ONCE = 200;
+
+    private const int PAGE_SIZE = 500;
+
     private const ATTEMPTS = 2;
 
     private const PAUSE_MILLISECONDS = 300;
@@ -58,18 +66,116 @@ class MarketplaceClient
         return $record;
     }
 
-    /** @throws MarketplaceRequestFailed */
-    private function get(string $operation, string $path): Response
+    /**
+     * The whole list, or an exception. A page that is missing, twice there or from another moment makes
+     * it worthless: the LMS would take away access that people have.
+     *
+     * @throws MarketplaceRequestFailed
+     */
+    public function entitlements(): EntitlementList
+    {
+        $entries = $cursors = [];
+        [$cursor, $first, $received] = [null, null, 0];
+
+        do {
+            $query = http_build_query(array_filter(['limit' => self::PAGE_SIZE, 'cursor' => $cursor], fn (mixed $value): bool => $value !== null));
+            $page = EntitlementPage::fromResponse($this->found($this->get('entitlements.list', '/entitlements?'.$query), 'entitlements.list')->json());
+            $first ??= $page;
+
+            if ($page->snapshotId !== $first->snapshotId || $page->total !== $first->total) {
+                throw new MarketplaceRequestFailed(MarketplaceFailure::IncompleteList, 'the list changed on the way');
+            }
+
+            foreach ($page->entries as $entry) {
+                $entries[$entry->entitlements[0]->externalId] = $entry;
+                $received++;
+            }
+
+            $cursor = $page->nextCursor;
+
+            // The same page again would go on for ever.
+            if ($cursor !== null && in_array($cursor, $cursors, true)) {
+                throw new MarketplaceRequestFailed(MarketplaceFailure::IncompleteList, 'a page came twice');
+            }
+
+            $cursors[] = $cursor;
+        } while ($cursor !== null);
+
+        if ($received !== $first->total || count($entries) !== $first->total) {
+            throw new MarketplaceRequestFailed(MarketplaceFailure::IncompleteList, 'the number does not match');
+        }
+
+        return new EntitlementList($first->snapshotId, $entries);
+    }
+
+    /**
+     * The state of each of these people, or an exception. Someone left out of the answer is not taken
+     * for deleted.
+     *
+     * @param  list<string>  $ids  Marketplace user IDs, at most USERS_AT_ONCE
+     * @return array<string, UserRecord> by user ID
+     *
+     * @throws MarketplaceRequestFailed
+     */
+    public function userStatus(array $ids): array
+    {
+        $body = $this->found($this->request('users.status', fn (PendingRequest $http, string $url): Response => $http->post($url.'/users/status', ['user_ids' => $ids])), 'users.status')->json();
+        $users = is_array($body) ? ($body['users'] ?? null) : null;
+
+        if (! is_array($users)) {
+            throw new MarketplaceRequestFailed(MarketplaceFailure::InvalidResponse, 'users');
+        }
+
+        $records = [];
+
+        foreach ($users as $user) {
+            $record = UserRecord::fromArray($user);
+            $records[$record->id] = $record;
+        }
+
+        // Array keys turn "53" into a number.
+        $known = array_map(strval(...), array_keys($records));
+
+        if (count($users) !== count($ids) || array_diff($ids, $known) !== [] || array_diff($known, $ids) !== []) {
+            throw new MarketplaceRequestFailed(MarketplaceFailure::IncompleteList, 'users');
+        }
+
+        return $records;
+    }
+
+    public function isConfigured(): bool
     {
         $config = config('marketplace.api');
 
-        if (blank($config['url']) || blank($config['client_id']) || blank($config['client_secret'])) {
+        return filled($config['url']) && filled($config['client_id']) && filled($config['client_secret']);
+    }
+
+    /** @throws MarketplaceRequestFailed */
+    private function found(Response $response, string $operation): Response
+    {
+        return $response->status() === 404 ? throw new MarketplaceRequestFailed(MarketplaceFailure::UnexpectedStatus, $operation) : $response;
+    }
+
+    /** @throws MarketplaceRequestFailed */
+    private function get(string $operation, string $path): Response
+    {
+        return $this->request($operation, fn (PendingRequest $http, string $url): Response => $http->get($url.$path));
+    }
+
+    /**
+     * @param  Closure(PendingRequest, string): Response  $request  gets the address of the API
+     *
+     * @throws MarketplaceRequestFailed
+     */
+    private function request(string $operation, Closure $request): Response
+    {
+        if (! $this->isConfigured()) {
             throw new MarketplaceRequestFailed(MarketplaceFailure::NotConfigured);
         }
 
         $correlationId = (string) Str::uuid();
         $call = fn (): Response => $this->send($operation, $correlationId,
-            fn (PendingRequest $http): Response => $http->withToken($this->token($correlationId))->get($config['url'].$path), accept404: true);
+            fn (PendingRequest $http): Response => $request($http->withToken($this->token($correlationId)), config('marketplace.api.url')), accept404: true);
 
         try {
             return $call();

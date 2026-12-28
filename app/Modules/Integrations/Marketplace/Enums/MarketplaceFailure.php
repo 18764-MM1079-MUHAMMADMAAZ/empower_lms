@@ -16,9 +16,12 @@ enum MarketplaceFailure: string
     /** The answer does not follow the agreed format. */
     case InvalidResponse = 'invalid_response';
 
+    /** Parts of a list are missing, so it says nothing about what is not in it. */
+    case IncompleteList = 'incomplete_list';
+
     /** Whether the same request may work later without anybody fixing something. */
     public function isTemporary(): bool
     {
-        return in_array($this, [self::NoConnection, self::ServerError, self::TooManyRequests], true);
+        return in_array($this, [self::NoConnection, self::ServerError, self::TooManyRequests, self::IncompleteList], true);
     }
 }

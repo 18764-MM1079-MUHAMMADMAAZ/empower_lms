@@ -59,4 +59,20 @@ return [
         'previous_secret' => env('MARKETPLACE_WEBHOOK_PREVIOUS_SECRET'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Nightly comparison with the Marketplace
+    |--------------------------------------------------------------------------
+    |
+    | It runs at 3:30 in this time zone. When more than this percentage of the
+    | practices or people would lose access at once, it changes nothing and
+    | asks a platform admin: the list may be wrong.
+    |
+    */
+
+    'reconcile' => [
+        'timezone' => env('LMS_RECONCILE_TIMEZONE', 'America/New_York'),
+        'max_loss_percent' => (int) env('LMS_RECONCILE_MAX_LOSS_PERCENT', 10),
+    ],
+
 ];

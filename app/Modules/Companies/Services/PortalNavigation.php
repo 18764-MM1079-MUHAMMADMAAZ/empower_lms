@@ -66,6 +66,7 @@ class PortalNavigation
             $links[] = ['route' => 'platform.categories', 'label' => 'Course categories'];
             $links[] = ['route' => 'platform.setups', 'label' => 'Account setups'];
             $links[] = ['route' => 'platform.events', 'label' => 'Marketplace events'];
+            $links[] = ['route' => 'platform.reconciliation', 'label' => 'Marketplace comparison'];
             $links[] = ['route' => 'platform.approvals', 'label' => 'All role requests'];
         }
 

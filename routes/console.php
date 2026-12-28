@@ -3,6 +3,7 @@
 use App\Modules\Enrollments\Jobs\ApplyAllRules;
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
 use App\Modules\Integrations\Marketplace\Models\WebhookEvent;
+use App\Modules\Integrations\Marketplace\Services\MarketplaceClient;
 use App\Modules\Learning\Jobs\FinishDoneCourses;
 use App\Modules\Quizzes\Jobs\CloseOverdueAttempts;
 use Illuminate\Foundation\Inspiring;
@@ -16,4 +17,10 @@ Artisan::command('inspire', function () {
 Schedule::job(new ApplyAllRules)->name('apply-assignment-rules')->dailyAt('00:15')->onOneServer();
 Schedule::job(new FinishDoneCourses)->name('finish-done-courses')->dailyAt('01:00')->onOneServer();
 Schedule::job(new CloseOverdueAttempts)->name('close-overdue-attempts')->everyTenMinutes()->onOneServer();
+// The second time only when the first was broken off by a fault that may have passed.
+foreach (['03:30' => '', '04:30' => ' --if-broken-off'] as $time => $option) {
+    Schedule::command('lms:reconcile-marketplace-access'.$option)->dailyAt($time)->timezone(config('marketplace.reconcile.timezone'))
+        ->when(fn (): bool => app(MarketplaceClient::class)->isConfigured())->withoutOverlapping(60)->onOneServer();
+}
+
 Schedule::command('model:prune', ['--model' => [IntegrationLog::class, WebhookEvent::class]])->daily()->onOneServer();

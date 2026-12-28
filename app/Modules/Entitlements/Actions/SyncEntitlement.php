@@ -38,7 +38,14 @@ class SyncEntitlement
             }
 
             if ($entitlement->exists && $state->version <= $entitlement->external_version) {
-                $entitlement->forceFill(['last_synced_at' => now()])->save();
+                $isBack = $entitlement->missing_since !== null && $state->version === $entitlement->external_version;
+                $entitlement->forceFill(['last_synced_at' => now(), 'missing_since' => $isBack ? null : $entitlement->missing_since])->save();
+
+                if ($isBack) {
+                    $this->audit->record(AuditAction::EntitlementChanged, $entitlement, $company->id, before: ['listed' => false], after: ['entitlement' => $state->externalId, 'listed' => true]);
+
+                    return SyncResult::Applied;
+                }
 
                 return SyncResult::AlreadyKnown;
             }
@@ -58,6 +65,7 @@ class SyncEntitlement
                 'ends_at' => $state->endsAt === null ? null : $this->utc($state->endsAt),
                 'external_version' => $state->version,
                 'last_synced_at' => now(),
+                'missing_since' => null,
             ])->save();
 
             $after = $this->summary($entitlement);
@@ -67,6 +75,29 @@ class SyncEntitlement
             }
 
             return SyncResult::Applied;
+        });
+    }
+
+    /**
+     * A complete list of the Marketplace no longer has this entitlement, so it gives no access until it
+     * is reported again.
+     *
+     * @param  DateTimeInterface  $listedAt  when the list was asked for; what was reported later stays
+     */
+    public function markMissing(CompanyEntitlement $entitlement, DateTimeInterface $listedAt): bool
+    {
+        return DB::transaction(function () use ($entitlement, $listedAt): bool {
+            Company::query()->lockForUpdate()->findOrFail($entitlement->company_id);
+            $entitlement = CompanyEntitlement::query()->lockForUpdate()->findOrFail($entitlement->id);
+
+            if ($entitlement->missing_since !== null || $entitlement->last_synced_at->gte($listedAt)) {
+                return false;
+            }
+
+            $entitlement->forceFill(['missing_since' => now()])->save();
+            $this->audit->record(AuditAction::EntitlementChanged, $entitlement, $entitlement->company_id, before: ['listed' => true], after: ['entitlement' => $entitlement->external_entitlement_id, 'listed' => false]);
+
+            return true;
         });
     }
 
