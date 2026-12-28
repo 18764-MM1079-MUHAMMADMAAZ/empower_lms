@@ -1,6 +1,10 @@
 <x-layouts::portal title="Choose a practice">
     <x-ui.page-header title="Choose a practice" />
 
+    @if ($suspendedIn->isNotEmpty())
+        <x-ui.alert tone="warning" title="Your access is suspended">You cannot open {{ $suspendedIn->join(', ', ' and ') }} at the moment. Your training records are kept. Ask your practice's admin about it.</x-ui.alert>
+    @endif
+
     @if ($companies->isEmpty())
         <x-ui.empty-state title="No active practice">
             You are not an active member of any practice. Ask your practice's admin, or contact Empower support.

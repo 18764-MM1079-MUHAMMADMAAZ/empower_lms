@@ -2,6 +2,7 @@
 
 namespace App\Modules\Companies\Models;
 
+use App\Models\User;
 use App\Modules\Companies\Enums\SuspensionReason;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,18 @@ class MembershipSuspension extends Model
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
         ];
+    }
+
+    /** @return BelongsTo<User, $this> empty when the system did it */
+    public function starter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'started_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function ender(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'ended_by');
     }
 
     /** @return BelongsTo<CompanyMember, $this> */

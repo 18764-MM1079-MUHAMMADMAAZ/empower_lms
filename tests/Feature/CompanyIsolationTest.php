@@ -96,6 +96,15 @@ class CompanyIsolationTest extends TestCase
         $this->actingAs($admin->user)->withSession(['company_id' => $this->riverside->id]);
 
         $this->get(route('company.person', $other))->assertNotFound();
+
+        foreach (['suspend', 'reactivate', 'giveRole'] as $action) {
+            $this->withSession(['company_id' => $this->lakeside->id]);
+            $open = Livewire::test('pages::company.person', ['member' => $other])->assertOk();
+            $this->withSession(['company_id' => $this->riverside->id]);
+            $open->call($action)->assertNotFound();
+        }
+
+        $this->assertTrue($other->fresh()->isActive());
     }
 
     public function test_a_learner_cannot_open_people(): void

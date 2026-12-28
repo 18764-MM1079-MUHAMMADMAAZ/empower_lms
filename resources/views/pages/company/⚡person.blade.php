@@ -1,9 +1,19 @@
 <?php
 
+use App\Modules\Approvals\Actions\DecideRoleRequest;
+use App\Modules\Approvals\Enums\RoleRequestStatus;
+use App\Modules\Approvals\Models\RoleRequest;
+use App\Modules\Companies\Actions\ManageMembership;
+use App\Modules\Companies\Enums\SuspensionReason;
 use App\Modules\Companies\Models\CompanyMember;
+use App\Modules\Companies\Models\MembershipSuspension;
 use App\Modules\Companies\Services\CompanyContext;
+use App\Modules\Roles\Actions\ChangeAccessRole;
+use App\Modules\Roles\Enums\AccessRole;
+use App\Modules\Roles\Enums\CompanyPermission;
 use App\Modules\Roles\Services\CompanyAccess;
 use Illuminate\Contracts\View\View;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -11,23 +21,92 @@ use Livewire\Component;
 
 new #[Layout('layouts::portal'), Title('Person')] class extends Component
 {
+    /** Department managers and instructors are appointed where they work, once those pages exist. */
+    private const ROLES = [AccessRole::CompanyAdmin, AccessRole::CompanyManager, AccessRole::OfficeManager];
+
     #[Locked]
     public int $memberId;
+
+    public string $role = '';
+
+    public string $notice = '';
 
     public function mount(CompanyMember $member): void
     {
         $this->memberId = $member->id;
     }
 
-    public function render(CompanyContext $context, CompanyAccess $access): View
+    public function suspend(ManageMembership $manage): void
     {
-        // Only within the open practice, even for someone who manages several.
+        $member = $manage->suspend($this->member(), auth()->user());
+        $this->notice = "{$member->user->name} is suspended. Their training records are kept.";
+    }
+
+    public function reactivate(ManageMembership $manage): void
+    {
+        $member = $manage->reactivate($this->member(), auth()->user());
+        $this->notice = $member->isActive()
+            ? "{$member->user->name} is active again."
+            : "Your practice's suspension is lifted, but {$member->user->name} stays suspended for another reason. See below.";
+    }
+
+    public function giveRole(ChangeAccessRole $roles, DecideRoleRequest $decide): void
+    {
+        $member = $this->member();
+        $this->validate(['role' => ['required', Rule::in(array_column(self::ROLES, 'value'))]], ['role.*' => 'Choose a role.']);
+        $role = AccessRole::from($this->role);
+
+        if (! $member->isActive()) {
+            $this->addError('role', 'This person is suspended. Reactivate them first.');
+
+            return;
+        }
+
+        $request = RoleRequest::query()->where('company_member_id', $member->id)->where('role', $role)->where('status', RoleRequestStatus::Pending)->first();
+
+        // Giving the role someone is waiting for is the same as approving their request.
+        $request === null ? $roles->grant($member, $role, auth()->user()) : $decide->approve($request, auth()->user());
+        $this->reset('role');
+        $this->notice = "{$member->user->name} is now {$role->label()}.";
+    }
+
+    public function removeRole(string $role, ChangeAccessRole $roles): void
+    {
+        $member = $this->member();
+        $role = AccessRole::tryFrom($role) ?? abort(404);
+        $roles->revoke($member, $role, auth()->user());
+        $this->notice = "{$member->user->name} is no longer {$role->label()}.";
+    }
+
+    /** Only within the open practice, even for someone who manages several. */
+    private function member(): CompanyMember
+    {
+        $this->notice = '';
         $member = CompanyMember::query()->with(['user', 'trainingRole', 'company'])
-            ->where('company_id', $context->current()?->id)
+            ->where('company_id', app(CompanyContext::class)->current()?->id)
             ->findOrFail($this->memberId);
         $this->authorize('view', $member);
 
-        return $this->view(['member' => $member, 'roles' => $access->rolesOf($member)]);
+        return $member;
+    }
+
+    public function render(CompanyAccess $access, ManageMembership $manage): View
+    {
+        $notice = $this->notice;
+        $member = $this->member();
+        $this->notice = $notice;
+        $roles = $access->rolesOf($member);
+        $suspensions = $member->suspensions()->with(['starter', 'ender'])->latest('id')->get();
+
+        return $this->view([
+            'member' => $member,
+            'roles' => $roles,
+            'suspensions' => $suspensions,
+            'canManage' => $manage->allows($member, auth()->user()),
+            'suspendedByPractice' => $suspensions->contains(fn (MembershipSuspension $suspension): bool => $suspension->reason === SuspensionReason::RemovedByCompany && $suspension->ended_at === null),
+            'canChangeRoles' => $member->user_id !== auth()->id() && $access->allows(auth()->user(), $member->company_id, CompanyPermission::ManageRoles),
+            'choices' => array_filter(self::ROLES, fn (AccessRole $role): bool => ! in_array($role, $roles, true)),
+        ]);
     }
 };
 ?>
@@ -36,6 +115,10 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
     <x-ui.page-header :title="$member->user->name" :description="$member->user->email">
         <x-slot:actions><x-ui.button variant="secondary" :href="route('company.people')" wire:navigate>All people</x-ui.button></x-slot:actions>
     </x-ui.page-header>
+
+    @if ($notice !== '')
+        <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
+    @endif
 
     <x-ui.card title="Membership">
         <dl class="grid gap-4 text-sm sm:grid-cols-2">
@@ -55,5 +138,70 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
             @endif
             <div><dt class="text-empower-muted">Access</dt><dd class="pt-1">{{ $roles === [] ? 'Learner' : collect($roles)->map->label()->join(', ') }}</dd></div>
         </dl>
+
+        @if ($canManage)
+            <div class="flex flex-wrap gap-2">
+                @if ($suspendedByPractice)
+                    <x-ui.button wire:click="reactivate">Reactivate</x-ui.button>
+                @else
+                    <x-ui.button variant="danger" wire:click="suspend" wire:confirm="Suspend {{ $member->user->name }}? They cannot open this practice until you reactivate them. Their training records are kept.">Suspend</x-ui.button>
+                @endif
+            </div>
+        @endif
     </x-ui.card>
+
+    @if ($canChangeRoles && ($roles !== [] || $member->isActive()))
+        <x-ui.card title="Access roles">
+            @error('request')
+                <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
+            @enderror
+
+            @if ($roles !== [])
+                <ul class="flex flex-col divide-y divide-empower-border text-sm">
+                    @foreach ($roles as $held)
+                        <li class="flex items-center justify-between gap-4 py-2" wire:key="role-{{ $held->value }}">
+                            {{ $held->label() }}
+                            <x-ui.button variant="ghost" wire:click="removeRole('{{ $held->value }}')" wire:confirm="Remove the {{ $held->label() }} role from {{ $member->user->name }}?">Remove<span class="sr-only"> {{ $held->label() }}</span></x-ui.button>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+
+            @if ($choices !== [] && $member->isActive())
+                <form wire:submit="giveRole" class="flex max-w-lg flex-col gap-4">
+                    <x-ui.field name="role" label="Give a role" hint="A Company Admin can do everything in this practice. A Company Manager invites and suspends people, but does not decide about roles." required>
+                        <x-ui.select name="role" wire:model="role">
+                            <option value="">Choose a role</option>
+                            @foreach ($choices as $choice)
+                                <option value="{{ $choice->value }}">{{ $choice->label() }}</option>
+                            @endforeach
+                        </x-ui.select>
+                    </x-ui.field>
+                    <div><x-ui.button type="submit">Give role</x-ui.button></div>
+                </form>
+            @endif
+        </x-ui.card>
+    @endif
+
+    @if ($suspensions->isNotEmpty())
+        <section class="flex flex-col gap-3">
+            <h2 class="text-lg font-semibold text-navy">Suspensions</h2>
+            <x-ui.table caption="Suspensions">
+                <x-slot:head><th scope="col">Reason</th><th scope="col">From</th><th scope="col">Until</th></x-slot:head>
+                @foreach ($suspensions as $suspension)
+                    <tr wire:key="suspension-{{ $suspension->id }}">
+                        <td>{{ $suspension->reason->label() }}</td>
+                        <td>{{ $suspension->started_at->format('M j, Y') }}<span class="block text-xs text-empower-muted">{{ $suspension->starter?->name ?? 'Automatic' }}</span></td>
+                        <td>
+                            @if ($suspension->ended_at === null)
+                                <x-ui.badge tone="danger">Still open</x-ui.badge>
+                            @else
+                                {{ $suspension->ended_at->format('M j, Y') }}<span class="block text-xs text-empower-muted">{{ $suspension->ender?->name ?? 'Automatic' }}</span>
+                            @endif
+                        </td>
+                    </tr>
+                @endforeach
+            </x-ui.table>
+        </section>
+    @endif
 </div>
