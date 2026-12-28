@@ -4,6 +4,7 @@ namespace App\Modules\Learning\Actions;
 
 use App\Models\User;
 use App\Modules\Companies\Models\Company;
+use App\Modules\Courses\Enums\LessonType;
 use App\Modules\Courses\Models\Lesson;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Learning\Models\LessonProgress;
@@ -29,7 +30,13 @@ class RecordLesson
     public function complete(User $user, Company $company, int $enrollmentId, int $lessonId): bool
     {
         return $this->course->change($user, $company, $enrollmentId, function (Enrollment $enrollment) use ($user, $lessonId): bool {
-            $this->save($enrollment, $this->lesson($enrollment, $lessonId), true);
+            $lesson = $this->lesson($enrollment, $lessonId);
+
+            if ($lesson->type === LessonType::Quiz) {
+                throw ValidationException::withMessages(['lesson' => 'Pass the quiz to finish this lesson.']);
+            }
+
+            $this->save($enrollment, $lesson, true);
 
             return $this->finish->whenComplete($enrollment, $user);
         });

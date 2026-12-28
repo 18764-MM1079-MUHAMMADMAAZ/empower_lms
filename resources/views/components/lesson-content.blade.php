@@ -1,4 +1,4 @@
-@props(['lesson'])
+@props(['lesson', 'showAnswers' => false])
 
 {{-- The caller has checked that this person may see the lesson. The file route checks it again. --}}
 @switch ($lesson->type)
@@ -22,6 +22,20 @@
         <div class="flex flex-wrap items-center gap-4 text-sm">
             <span>{{ $lesson->file->original_name }} ({{ Number::fileSize($lesson->file->size) }})</span>
             <x-ui.button variant="secondary" :href="route('lesson-file', $lesson->file)">Download</x-ui.button>
+        </div>
+        @break
+    @case (\App\Modules\Courses\Enums\LessonType::Quiz)
+        {{-- Only in a preview: learners get the take-quiz component. --}}
+        <div class="flex flex-col gap-3 text-sm">
+            <p>{{ trans_choice('{1} 1 question|[2,*] :count questions', $lesson->quiz->questions->count()) }}. {{ $lesson->quiz->pass_percent }}% is needed to pass.</p>
+            @if ($showAnswers)
+                <ol class="flex flex-col gap-3">
+                    @foreach ($lesson->quiz->questions as $question)
+                        <li><p class="font-medium">{{ $loop->iteration }}. {{ $question->text }}</p>
+                            <ul class="mt-1 flex flex-col gap-1">@foreach ($question->options as $option)<li>{{ $option['correct'] ? '✓' : '–' }} {{ $option['text'] }}@if ($option['correct'])<span class="text-success"> (right)</span>@endif</li>@endforeach</ul></li>
+                    @endforeach
+                </ol>
+            @endif
         </div>
         @break
 @endswitch

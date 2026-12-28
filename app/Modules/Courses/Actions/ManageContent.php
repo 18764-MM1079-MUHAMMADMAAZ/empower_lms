@@ -16,6 +16,7 @@ use App\Modules\Courses\Models\LessonFile;
 use App\Modules\Courses\Services\CourseAccess;
 use App\Modules\Courses\Services\LessonFileInspector;
 use App\Modules\Courses\Services\LessonText;
+use App\Modules\Quizzes\Services\QuizWriter;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -32,6 +33,7 @@ class ManageContent
         private readonly CourseAccess $access,
         private readonly LessonText $text,
         private readonly LessonFileInspector $inspector,
+        private readonly QuizWriter $quizzes,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -99,6 +101,7 @@ class ManageContent
         $this->access->authorize($by, $section->course()->firstOrFail()->owner_company_id);
         $type = $lesson?->type ?? $draft->type;
         $content = $this->content($type, $draft);
+        $quiz = $type === LessonType::Quiz ? $this->quizzes->check($draft->quiz ?? []) : null;
         $stored = $type->hasFile() && $draft->file !== null ? $this->store($draft->file, $type, $by) : null;
 
         if ($type->hasFile() && $stored === null && $lesson === null) {
@@ -106,7 +109,7 @@ class ManageContent
         }
 
         try {
-            return $this->change($section->course_id, $by, function (Course $course) use ($section, $lesson, $draft, $type, $content, $stored, $by): Lesson {
+            return $this->change($section->course_id, $by, function (Course $course) use ($section, $lesson, $draft, $type, $content, $quiz, $stored, $by): Lesson {
                 $section = $course->sections()->findOrFail($section->id);
                 $isNew = $lesson === null;
                 $lesson = $isNew ? (new Lesson)->forceFill(['course_id' => $course->id, 'type' => $type]) : $course->lessons()->findOrFail($lesson->id);
@@ -119,6 +122,10 @@ class ManageContent
 
                 if ($stored !== null) {
                     $this->replaceFile($lesson, $stored);
+                }
+
+                if ($quiz !== null) {
+                    $this->quizzes->save($lesson, $quiz);
                 }
 
                 $this->audit->record(AuditAction::CourseContentChanged, $lesson, $course->owner_company_id, $by, after: [

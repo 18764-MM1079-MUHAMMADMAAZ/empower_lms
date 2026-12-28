@@ -30,7 +30,7 @@ new #[Layout('layouts::portal'), Title('Course preview')] class extends Componen
         $course = Course::query()->where(fn (Builder $either) => $either->where('owner_company_id', $company->id)->orWhereNull('owner_company_id'))->findOrFail($this->courseId);
         abort_unless($access->canPreview(auth()->user(), $course, $company), 404);
 
-        return $this->view(['course' => $course, 'sections' => $course->sections()->with('lessons.file')->get()]);
+        return $this->view(['course' => $course, 'sections' => $course->sections()->with(['lessons.file', 'lessons.quiz.questions'])->get()]);
     }
 };
 ?>
@@ -40,5 +40,6 @@ new #[Layout('layouts::portal'), Title('Course preview')] class extends Componen
         <x-slot:actions><x-ui.button variant="secondary" :href="$course->isGlobal() ? route('company.courses') : route('company.course', $course)" wire:navigate>Back</x-ui.button></x-slot:actions>
     </x-ui.page-header>
     <x-ui.alert>This is a preview. Nothing you do here is recorded as training.</x-ui.alert>
-    <x-course-outline :$sections />
+    {{-- People who only use a global course may have to take its quizzes themselves. --}}
+    <x-course-outline :$sections :show-answers="! $course->isGlobal()" />
 </div>

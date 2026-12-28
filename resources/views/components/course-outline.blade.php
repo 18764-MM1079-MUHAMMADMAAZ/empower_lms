@@ -1,4 +1,4 @@
-@props(['sections'])
+@props(['sections', 'showAnswers' => false])
 
 @if ($sections->every(fn ($section) => $section->lessons->isEmpty()))
     <x-ui.empty-state title="No lessons yet">This course has no content.</x-ui.empty-state>
@@ -11,7 +11,7 @@
                     @unless ($lesson->is_required)
                         <x-slot:actions><x-ui.badge>Optional</x-ui.badge></x-slot:actions>
                     @endunless
-                    <x-lesson-content :$lesson />
+                    <x-lesson-content :$lesson :$showAnswers />
                 </x-ui.card>
             @endforeach
         </section>

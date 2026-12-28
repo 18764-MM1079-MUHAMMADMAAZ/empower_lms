@@ -9,6 +9,7 @@ enum LessonType: string
     case VideoLink = 'video_link';
     case Pdf = 'pdf';
     case Document = 'document';
+    case Quiz = 'quiz';
 
     public function label(): string
     {
@@ -18,6 +19,7 @@ enum LessonType: string
             self::VideoLink => 'Video on YouTube or Vimeo',
             self::Pdf => 'PDF',
             self::Document => 'Word, Excel or PowerPoint file',
+            self::Quiz => 'Quiz',
         };
     }
 
@@ -29,6 +31,7 @@ enum LessonType: string
             self::Video, self::VideoLink => 'Video',
             self::Pdf => 'PDF',
             self::Document => 'File to download',
+            self::Quiz => 'Quiz',
         };
     }
 

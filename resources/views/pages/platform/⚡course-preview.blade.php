@@ -23,7 +23,7 @@ new #[Layout('layouts::portal'), Title('Course preview')] class extends Componen
         abort_unless($platform->isAdmin(auth()->user()), 404);
         $course = Course::query()->whereNull('owner_company_id')->findOrFail($this->courseId);
 
-        return $this->view(['course' => $course, 'sections' => $course->sections()->with('lessons.file')->get()]);
+        return $this->view(['course' => $course, 'sections' => $course->sections()->with(['lessons.file', 'lessons.quiz.questions'])->get()]);
     }
 };
 ?>
@@ -33,5 +33,5 @@ new #[Layout('layouts::portal'), Title('Course preview')] class extends Componen
         <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.course', $course)" wire:navigate>Back</x-ui.button></x-slot:actions>
     </x-ui.page-header>
     <x-ui.alert>This is a preview. Nothing you do here is recorded as training.</x-ui.alert>
-    <x-course-outline :$sections />
+    <x-course-outline :$sections show-answers />
 </div>

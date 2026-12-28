@@ -7,6 +7,10 @@ use App\Modules\Enrollments\Enums\AssignmentSource;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Learning\Services\CourseProgress;
+use App\Modules\Quizzes\Actions\AllowExtraAttempt;
+use App\Modules\Quizzes\Models\Quiz;
+use App\Modules\Quizzes\Models\QuizAttempt;
+use App\Modules\Quizzes\Services\AttemptLimit;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -30,6 +34,30 @@ new class extends Component
     public function withdraw(int $enrollmentId, ChangeEnrollment $change): void
     {
         $change->handle($this->enrollment($enrollmentId), EnrollmentStatus::Withdrawn, auth()->user());
+    }
+
+    public function allowAttempt(int $enrollmentId, int $quizId, AllowExtraAttempt $allow): void
+    {
+        $allow->handle($this->enrollment($enrollmentId), Quiz::query()->with('lesson')->findOrFail($quizId), auth()->user());
+    }
+
+    /**
+     * What this person did in quizzes, by enrollment.
+     *
+     * @param  \Illuminate\Support\Collection<int, Enrollment>  $enrollments
+     * @return array<int, list<array{quiz: Quiz, attempts: int, best: int, isPassed: bool, isStuck: bool}>>
+     */
+    private function quizzes(\Illuminate\Support\Collection $enrollments): array
+    {
+        return QuizAttempt::query()->with('quiz.lesson')->whereIn('enrollment_id', $enrollments->pluck('id'))->whereNotNull('submitted_at')
+            ->select(['id', 'enrollment_id', 'quiz_id', 'score_percent', 'passed'])->get()
+            ->groupBy('enrollment_id')->map(fn ($mine, int $enrollmentId): array => $mine->groupBy('quiz_id')->map(fn ($attempts): array => [
+                'quiz' => $attempts->first()->quiz,
+                'attempts' => $attempts->count(),
+                'best' => (int) $attempts->max('score_percent'),
+                'isPassed' => $isPassed = $attempts->contains('passed', true),
+                'isStuck' => ! $isPassed && app(AttemptLimit::class)->left($attempts->first()->quiz, $enrollmentId) === 0,
+            ])->values()->all())->all();
     }
 
     private function enrollment(int $enrollmentId): Enrollment
@@ -59,6 +87,7 @@ new class extends Component
             'canManage' => auth()->user()->can('manageEnrollments', $member->company),
             'enrollments' => $enrollments,
             'progress' => $progress->for($enrollments),
+            'quizzes' => $this->quizzes($enrollments),
         ]);
     }
 };
@@ -83,7 +112,14 @@ new class extends Component
             <x-slot:head><th scope="col">Course</th><th scope="col">Enrolled</th><th scope="col">Progress</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
             @foreach ($enrollments as $enrollment)
                 <tr wire:key="enrollment-{{ $enrollment->id }}">
-                    <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-muted">Time {{ $enrollment->cycle }}</span>@endif</td>
+                    <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-muted">Time {{ $enrollment->cycle }}</span>@endif
+                        @foreach ($quizzes[$enrollment->id] ?? [] as $result)
+                            <span class="block text-xs text-empower-muted">{{ $result['quiz']->lesson->title }}: {{ $result['isPassed'] ? 'passed' : 'not passed' }}, best {{ $result['best'] }}%, {{ trans_choice('{1} 1 attempt|[2,*] :count attempts', $result['attempts']) }}</span>
+                            @if ($canManage && $result['isStuck'] && $enrollment->status->isOpen() && $member->user_id !== auth()->id())
+                                <x-ui.button variant="ghost" wire:click="allowAttempt({{ $enrollment->id }}, {{ $result['quiz']->id }})">Allow another attempt<span class="sr-only"> at {{ $result['quiz']->lesson->title }}</span></x-ui.button>
+                            @endif
+                        @endforeach
+                    </td>
                     <td>{{ $enrollment->enrolled_at->format('M j, Y') }}@if ($enrollment->assignment_source === AssignmentSource::Rule)<span class="block text-xs text-empower-muted">By a rule</span>@endif</td>
                     <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" />@if ($enrollment->completed_at !== null)<span class="block text-xs text-empower-muted">Finished {{ $enrollment->completed_at->format('M j, Y') }}</span>@endif</td>
                     <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>

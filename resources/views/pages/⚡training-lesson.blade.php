@@ -2,6 +2,7 @@
 
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Services\CompanyContext;
+use App\Modules\Courses\Enums\LessonType;
 use App\Modules\Courses\Models\Lesson;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Enrollments\Services\CourseEntry;
@@ -11,6 +12,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -44,6 +46,10 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
 
         $this->redirect($next === null ? route('training', $this->enrollmentId) : route('training.lesson', [$this->enrollmentId, $next]), navigate: true);
     }
+
+    /** Draws the page again, with the new progress. */
+    #[On('quiz-handed-in')]
+    public function refreshProgress(): void {}
 
     private function company(): Company
     {
@@ -81,7 +87,13 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
                     <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
                 @enderror
 
-                <x-ui.card><x-lesson-content :$lesson /></x-ui.card>
+                <x-ui.card>
+                    @if ($lesson->type === LessonType::Quiz)
+                        <livewire:take-quiz :enrollment-id="$enrollment->id" :lesson-id="$lesson->id" wire:key="quiz-{{ $lesson->id }}" />
+                    @else
+                        <x-lesson-content :$lesson />
+                    @endif
+                </x-ui.card>
 
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
@@ -90,13 +102,15 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
                         @endif
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
-                        @if (! $outline->isDone($lesson))
-                            <x-ui.button wire:click="done">Mark as done</x-ui.button>
-                        @else
+                        @if ($outline->isDone($lesson))
                             <x-ui.badge tone="success">Done</x-ui.badge>
+                        @elseif ($lesson->type !== LessonType::Quiz)
+                            <x-ui.button wire:click="done">Mark as done</x-ui.button>
                         @endif
                         @if ($next = $outline->next($lesson))
                             <x-ui.button :variant="$outline->isDone($lesson) ? 'primary' : 'ghost'" :href="route('training.lesson', [$enrollment, $next])" wire:navigate>Next</x-ui.button>
+                        @elseif ($outline->isDone($lesson))
+                            <x-ui.button :href="route('training', $enrollment)" wire:navigate>Back to the course</x-ui.button>
                         @endif
                     </div>
                 </div>

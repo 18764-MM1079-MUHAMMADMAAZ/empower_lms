@@ -4,6 +4,7 @@ namespace App\Modules\Courses\Models;
 
 use App\Modules\Courses\Data\VideoLink;
 use App\Modules\Courses\Enums\LessonType;
+use App\Modules\Quizzes\Models\Quiz;
 use Database\Factories\LessonFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-/** Always complete: ManageContent saves a lesson only together with its text, video or file. */
+/** Always complete: ManageContent saves a lesson only together with its text, video, file or questions. */
 #[UseFactory(LessonFactory::class)]
 class Lesson extends Model
 {
@@ -42,6 +43,12 @@ class Lesson extends Model
     public function section(): BelongsTo
     {
         return $this->belongsTo(CourseSection::class, 'course_section_id');
+    }
+
+    /** @return HasOne<Quiz, $this> */
+    public function quiz(): HasOne
+    {
+        return $this->hasOne(Quiz::class);
     }
 
     /** @return HasOne<LessonFile, $this> */

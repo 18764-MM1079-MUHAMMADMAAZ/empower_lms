@@ -8,6 +8,7 @@ use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Models\CourseSection;
 use App\Modules\Courses\Models\Lesson;
 use App\Modules\Courses\Services\CourseAccess;
+use App\Modules\Quizzes\Services\QuizWriter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -53,6 +54,9 @@ new class extends Component
 
     public $file = null;
 
+    /** @var array<string, mixed> see QuizWriter::form() */
+    public array $quiz = [];
+
     public function addSection(ManageContent $content): void
     {
         $course = $this->course();
@@ -96,6 +100,7 @@ new class extends Component
         $section = $this->section($sectionId);
         $this->closeLesson();
         $this->section = (string) $section->id;
+        $this->quiz = app(QuizWriter::class)->form(null);
         $this->isEditing = true;
     }
 
@@ -110,12 +115,13 @@ new class extends Component
         $this->required = $lesson->is_required;
         $this->body = (string) $lesson->body;
         $this->videoUrl = (string) $lesson->videoLink()?->pageUrl();
+        $this->quiz = $lesson->type === LessonType::Quiz ? app(QuizWriter::class)->form($lesson->quiz()->firstOrFail()) : [];
         $this->isEditing = true;
     }
 
     public function closeLesson(): void
     {
-        $this->reset('isEditing', 'lessonId', 'section', 'type', 'lessonTitle', 'required', 'body', 'videoUrl', 'file');
+        $this->reset('isEditing', 'lessonId', 'section', 'type', 'lessonTitle', 'required', 'body', 'videoUrl', 'file', 'quiz');
         $this->resetErrorBag();
     }
 
@@ -137,6 +143,7 @@ new class extends Component
             body: $this->body,
             videoUrl: $this->videoUrl,
             file: $upload,
+            quiz: $this->quiz,
         ), auth()->user());
         rescue(fn () => $upload?->delete());
         $this->closeLesson();
@@ -151,6 +158,73 @@ new class extends Component
     {
         $content->removeLesson($this->lesson($lessonId), auth()->user());
         $this->closeLesson();
+    }
+
+    public function addQuestion(QuizWriter $quizzes): void
+    {
+        $this->quiz['questions'][] = $quizzes->emptyQuestion();
+    }
+
+    public function removeQuestion(int $index): void
+    {
+        $this->changeQuestions(function (array $questions) use ($index): array {
+            unset($questions[$index]);
+
+            return $questions;
+        });
+    }
+
+    public function moveQuestion(int $index, int $step): void
+    {
+        $this->changeQuestions(function (array $questions) use ($index, $step): array {
+            $to = $index + ($step < 0 ? -1 : 1);
+
+            if (isset($questions[$index], $questions[$to])) {
+                [$questions[$index], $questions[$to]] = [$questions[$to], $questions[$index]];
+            }
+
+            return $questions;
+        });
+    }
+
+    public function addOption(int $index): void
+    {
+        $this->changeQuestions(function (array $questions) use ($index): array {
+            if (isset($questions[$index])) {
+                $questions[$index]['options'][] = '';
+            }
+
+            return $questions;
+        });
+    }
+
+    public function removeOption(int $index, int $option): void
+    {
+        $this->changeQuestions(function (array $questions) use ($index, $option): array {
+            if (isset($questions[$index]['options'][$option])) {
+                $question = $questions[$index];
+                unset($question['options'][$option]);
+                // The marks go with their answers, which move up by one.
+                $moved = fn (string $right): ?string => match (true) {
+                    (int) $right === $option => null,
+                    (int) $right > $option => (string) ((int) $right - 1),
+                    default => $right,
+                };
+                $question['options'] = array_values($question['options']);
+                $question['one'] = $question['one'] === '' ? '' : (string) $moved($question['one']);
+                $question['many'] = array_values(array_filter(array_map($moved, $question['many']), fn (?string $right): bool => $right !== null));
+                $questions[$index] = $question;
+            }
+
+            return $questions;
+        });
+    }
+
+    private function changeQuestions(Closure $change): void
+    {
+        // The messages belong to positions, which change here.
+        $this->resetErrorBag();
+        $this->quiz['questions'] = array_values($change($this->quiz['questions'] ?? []));
     }
 
     private function section(int $sectionId): CourseSection
@@ -265,6 +339,8 @@ new class extends Component
                     </div>
                 @elseif ($chosenType === LessonType::VideoLink)
                     <x-ui.field name="videoUrl" label="Address of the video" hint="From YouTube or Vimeo. Anyone with the address can also watch it there." required><x-ui.input name="videoUrl" type="url" wire:model="videoUrl" /></x-ui.field>
+                @elseif ($chosenType === LessonType::Quiz)
+                    <x-quiz-form :$quiz />
                 @else
                     <div x-data="{ progress: null }" x-on:livewire-upload-start="progress = 0" x-on:livewire-upload-progress="progress = $event.detail.progress" x-on:livewire-upload-finish="progress = null" x-on:livewire-upload-error="progress = null" class="flex flex-col gap-2">
                         <x-ui.field name="file" :label="$lessonId === null ? 'File' : 'New file (leave empty to keep the present one)'" :hint="$chosenType->label().', up to '.$chosenType->maxMegabytes().' MB'" :required="$lessonId === null"><x-ui.input name="file" type="file" wire:model="file" :accept="$chosenType->accept()" /></x-ui.field>
