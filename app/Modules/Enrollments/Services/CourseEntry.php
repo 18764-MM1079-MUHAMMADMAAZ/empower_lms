@@ -22,13 +22,6 @@ class CourseEntry
         return Enrollment::query()->where('company_id', $company->id)->whereRelation('member', 'user_id', $user->id);
     }
 
-    public function canOpen(User $user, Company $company, Course $course): bool
-    {
-        $enrollments = $this->enrollments($user, $company)->where('course_id', $course->id)->get();
-
-        return count($this->closed($user, $company, $enrollments)) < $enrollments->count();
-    }
-
     /**
      * Why enrollments cannot be opened now, by enrollment ID. One that is missing here is open.
      *

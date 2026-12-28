@@ -16,6 +16,7 @@ use App\Modules\Courses\Models\LessonFile;
 use App\Modules\Courses\Services\CourseAccess;
 use App\Modules\Courses\Services\LessonFileInspector;
 use App\Modules\Courses\Services\LessonText;
+use App\Modules\Learning\Jobs\FinishDoneCourses;
 use App\Modules\Quizzes\Services\QuizWriter;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -132,6 +133,10 @@ class ManageContent
                     'change' => $isNew ? 'lesson added' : 'lesson changed', 'title' => $lesson->title, 'new_file' => $stored['checksum'] ?? null,
                 ]);
 
+                if (! $isNew) {
+                    FinishDoneCourses::dispatch($course->id);
+                }
+
                 return $lesson;
             });
         } catch (Throwable $e) {
@@ -171,6 +176,8 @@ class ManageContent
 
             $lesson->delete();
             $this->audit->record(AuditAction::CourseContentChanged, $lesson, $course->owner_company_id, $by, ['title' => $lesson->title], ['change' => 'lesson removed']);
+            // It may have been the last one that someone was missing.
+            FinishDoneCourses::dispatch($course->id);
         });
     }
 

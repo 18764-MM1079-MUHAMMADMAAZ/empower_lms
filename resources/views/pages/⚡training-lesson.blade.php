@@ -67,7 +67,8 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
             'enrollment' => $enrollment,
             'closed' => $closed,
             'outline' => $outline,
-            'lesson' => $outline === null ? null : ($outline->lesson($this->lessonId) ?? abort(404)),
+            'lesson' => $lesson = $outline === null ? null : ($outline->lesson($this->lessonId) ?? abort(404)),
+            'isLocked' => $lesson !== null && $outline->isLocked($lesson),
         ]);
     }
 };
@@ -88,7 +89,9 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
                 @enderror
 
                 <x-ui.card>
-                    @if ($lesson->type === LessonType::Quiz)
+                    @if ($isLocked)
+                        <p class="text-sm">Finish the lessons before this one first.</p>
+                    @elseif ($lesson->type === LessonType::Quiz)
                         <livewire:take-quiz :enrollment-id="$enrollment->id" :lesson-id="$lesson->id" wire:key="quiz-{{ $lesson->id }}" />
                     @else
                         <x-lesson-content :$lesson />
@@ -104,12 +107,12 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
                     <div class="flex flex-wrap items-center gap-3">
                         @if ($outline->isDone($lesson))
                             <x-ui.badge tone="success">Done</x-ui.badge>
-                        @elseif ($lesson->type !== LessonType::Quiz)
+                        @elseif ($lesson->type !== LessonType::Quiz && ! $isLocked)
                             <x-ui.button wire:click="done">Mark as done</x-ui.button>
                         @endif
-                        @if ($next = $outline->next($lesson))
+                        @if (($next = $outline->next($lesson)) && ! $outline->isLocked($next))
                             <x-ui.button :variant="$outline->isDone($lesson) ? 'primary' : 'ghost'" :href="route('training.lesson', [$enrollment, $next])" wire:navigate>Next</x-ui.button>
-                        @elseif ($outline->isDone($lesson))
+                        @elseif ($next === null && $outline->isDone($lesson))
                             <x-ui.button :href="route('training', $enrollment)" wire:navigate>Back to the course</x-ui.button>
                         @endif
                     </div>

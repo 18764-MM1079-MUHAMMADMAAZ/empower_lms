@@ -54,6 +54,8 @@ class TakeQuiz
                 throw ValidationException::withMessages(['quiz' => 'You have no attempts left. Your practice can allow another one.']);
             }
 
+            // Also checks the order of the lessons.
+            $this->course->lesson($enrollment, $quiz->lesson_id);
             $attempt = (new QuizAttempt)->forceFill([
                 'enrollment_id' => $enrollment->id,
                 'quiz_id' => $quiz->id,

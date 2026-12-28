@@ -8,11 +8,12 @@
             <ol class="flex flex-col">
                 @foreach ($section->lessons as $lesson)
                     <li>
-                        <a href="{{ route('training.lesson', [$outline->enrollment, $lesson]) }}" wire:navigate @if ($lesson->id === $current?->id) aria-current="page" @endif
-                            @class(['flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-page', 'bg-page font-semibold text-navy' => $lesson->id === $current?->id])>
+                        @php($isLocked = $outline->isLocked($lesson))
+                        <a @if ($isLocked) role="link" aria-disabled="true" @else href="{{ route('training.lesson', [$outline->enrollment, $lesson]) }}" wire:navigate @endif @if ($lesson->id === $current?->id) aria-current="page" @endif
+                            @class(['flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm', $isLocked ? 'cursor-not-allowed text-empower-muted' : 'hover:bg-page', 'bg-page font-semibold text-navy' => $lesson->id === $current?->id])>
                             <span aria-hidden="true" @class(['flex size-5 shrink-0 items-center justify-center rounded-full border text-xs', $outline->isDone($lesson) ? 'border-success bg-success text-white' : 'border-empower-field'])>{{ $outline->isDone($lesson) ? '✓' : '' }}</span>
                             <span class="min-w-0">{{ $lesson->title }}@if ($outline->isDone($lesson))<span class="sr-only"> (done)</span>@endif
-                                <span class="block text-xs font-normal text-empower-muted">{{ $lesson->type->shortLabel() }}{{ $lesson->is_required ? '' : ', optional' }}</span></span>
+                                <span class="block text-xs font-normal text-empower-muted">{{ $lesson->type->shortLabel() }}{{ $lesson->is_required ? '' : ', optional' }}{{ $isLocked ? ', opens after the lessons before it' : '' }}</span></span>
                         </a>
                     </li>
                 @endforeach

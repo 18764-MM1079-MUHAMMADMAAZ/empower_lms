@@ -2,6 +2,7 @@
 
 use App\Modules\Enrollments\Jobs\ApplyAllRules;
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
+use App\Modules\Learning\Jobs\FinishDoneCourses;
 use App\Modules\Quizzes\Jobs\CloseOverdueAttempts;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -12,5 +13,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::job(new ApplyAllRules)->name('apply-assignment-rules')->dailyAt('00:15')->onOneServer();
+Schedule::job(new FinishDoneCourses)->name('finish-done-courses')->dailyAt('01:00')->onOneServer();
 Schedule::job(new CloseOverdueAttempts)->name('close-overdue-attempts')->everyTenMinutes()->onOneServer();
 Schedule::command('model:prune', ['--model' => [IntegrationLog::class]])->daily()->onOneServer();

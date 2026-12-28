@@ -34,6 +34,13 @@ final readonly class CourseOutline
         return $this->progress->get($lesson->id)?->completed_at !== null;
     }
 
+    /** In a course with a fixed order: something needed before this lesson is not done yet. */
+    public function isLocked(Lesson $lesson): bool
+    {
+        return $this->enrollment->course->lessons_in_order && $this->enrollment->status !== EnrollmentStatus::Completed && ! $this->isDone($lesson)
+            && $this->lessons->take($this->position($lesson))->contains(fn (Lesson $earlier): bool => $earlier->is_required && ! $this->isDone($earlier));
+    }
+
     public function isStarted(): bool
     {
         return $this->progress->isNotEmpty();

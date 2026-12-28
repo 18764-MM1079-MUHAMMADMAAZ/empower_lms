@@ -19,7 +19,7 @@ class RecordLesson
     /** @throws ValidationException */
     public function open(User $user, Company $company, int $enrollmentId, int $lessonId): void
     {
-        $this->course->change($user, $company, $enrollmentId, fn (Enrollment $enrollment) => $this->save($enrollment, $this->lesson($enrollment, $lessonId), false));
+        $this->course->change($user, $company, $enrollmentId, fn (Enrollment $enrollment) => $this->save($enrollment, $this->course->lesson($enrollment, $lessonId), false));
     }
 
     /**
@@ -30,7 +30,7 @@ class RecordLesson
     public function complete(User $user, Company $company, int $enrollmentId, int $lessonId): bool
     {
         return $this->course->change($user, $company, $enrollmentId, function (Enrollment $enrollment) use ($user, $lessonId): bool {
-            $lesson = $this->lesson($enrollment, $lessonId);
+            $lesson = $this->course->lesson($enrollment, $lessonId);
 
             if ($lesson->type === LessonType::Quiz) {
                 throw ValidationException::withMessages(['lesson' => 'Pass the quiz to finish this lesson.']);
@@ -56,10 +56,5 @@ class RecordLesson
         if ($progress->isDirty()) {
             $progress->save();
         }
-    }
-
-    private function lesson(Enrollment $enrollment, int $lessonId): Lesson
-    {
-        return $enrollment->course->lessons()->findOrFail($lessonId);
     }
 }

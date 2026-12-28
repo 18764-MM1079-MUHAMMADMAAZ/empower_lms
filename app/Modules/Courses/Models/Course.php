@@ -21,14 +21,14 @@ class Course extends Model
     /** @use HasFactory<CourseFactory> */
     use HasFactory;
 
-    protected $attributes = ['status' => 'draft', 'is_available_by_default' => true];
+    protected $attributes = ['status' => 'draft', 'is_available_by_default' => true, 'lessons_in_order' => false];
 
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['status' => CourseStatus::class, 'is_available_by_default' => 'boolean'];
+        return ['status' => CourseStatus::class, 'is_available_by_default' => 'boolean', 'lessons_in_order' => 'boolean'];
     }
 
     public function isGlobal(): bool

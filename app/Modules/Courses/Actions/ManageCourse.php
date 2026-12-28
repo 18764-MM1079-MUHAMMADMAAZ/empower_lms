@@ -36,12 +36,16 @@ class ManageCourse
         });
     }
 
-    /** @throws AuthorizationException */
-    public function update(Course $course, string $title, ?string $description, ?int $categoryId, User $by): void
+    /**
+     * @param  bool|null  $inOrder  whether lessons must be done one after the other; null leaves it
+     *
+     * @throws AuthorizationException
+     */
+    public function update(Course $course, string $title, ?string $description, ?int $categoryId, User $by, ?bool $inOrder = null): void
     {
-        DB::transaction(function () use ($course, $title, $description, $categoryId, $by): void {
+        DB::transaction(function () use ($course, $title, $description, $categoryId, $by, $inOrder): void {
             $course = $this->locked($course, $by);
-            $course->forceFill(['title' => trim($title), 'description' => trim((string) $description) ?: null, 'category_id' => $categoryId]);
+            $course->forceFill(['title' => trim($title), 'description' => trim((string) $description) ?: null, 'category_id' => $categoryId, 'lessons_in_order' => $inOrder ?? $course->lessons_in_order]);
             $changed = array_keys($course->getDirty());
 
             if ($changed === []) {
