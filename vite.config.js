@@ -9,8 +9,8 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
             fonts: [
-                fontsource('Instrument Sans', {
-                    weights: [400, 500, 600],
+                fontsource('Inter', {
+                    weights: [400, 500, 600, 700],
                 }),
             ],
         }),

@@ -4,6 +4,59 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Same brand colours as Empower Marketplace (its resources/css/app.css). */
+    --color-navy: #0e3a61;
+    --color-navy-dark: #0b2e4b;
+    --color-accent: #0b9ed0;
+    --color-accent-dark: #087fa9;
+    --color-page: #f2f8fd;
+    --color-empower-text: #173a59;
+    --color-empower-muted: #5c778d;
+    --color-empower-border: #d4e5f1;
+
+    /* Muted text on the page background, where empower-muted is too light to read (4.4:1). */
+    --color-empower-subtle: #4d667a;
+    /* Outline of form fields: 3:1 against white, so the field itself can be seen. */
+    --color-empower-field: #7b93a6;
+
+    /* Status colours of the Marketplace admin screens. */
+    --color-success: #0f7a4f;
+    --color-success-soft: #dff7f0;
+    --color-warning: #8a5a00;
+    --color-warning-soft: #fff3d6;
+    --color-danger: #b42318;
+    --color-danger-soft: #fee4e2;
+    --color-info: #0e3a61;
+    --color-info-soft: #eaf4ff;
+    --color-neutral-soft: #edf3f8;
+}
+
+@layer base {
+    [x-cloak] {
+        display: none !important;
+    }
+
+    a,
+    button:not(:disabled),
+    select:not(:disabled),
+    label:has(input) {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-accent-dark);
+        outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
 }
