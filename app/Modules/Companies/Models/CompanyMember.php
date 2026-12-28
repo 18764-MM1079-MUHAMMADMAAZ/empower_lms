@@ -4,11 +4,13 @@ namespace App\Modules\Companies\Models;
 
 use App\Models\User;
 use App\Modules\Companies\Enums\MembershipStatus;
+use App\Modules\Companies\Policies\CompanyMemberPolicy;
 use App\Modules\Roles\Enums\TrainingRoleSource;
 use App\Modules\Roles\Models\TrainingRole;
 use Database\Factories\CompanyMemberFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** One person's place in one company. It is suspended, never deleted. */
 #[Fillable(['partner_role_raw', 'joined_at'])]
+#[UsePolicy(CompanyMemberPolicy::class)]
 #[UseFactory(CompanyMemberFactory::class)]
 class CompanyMember extends Model
 {

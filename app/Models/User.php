@@ -11,13 +11,18 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use LogicException;
+use Spatie\Permission\Traits\HasRoles;
 
-/** A person. They sign in through the Marketplace, so there is no password or "remember me". */
+/**
+ * A person. They sign in through the Marketplace, so there is no password or "remember me".
+ * Ask CompanyAccess what they may do in a company, not the role methods of this model.
+ */
 #[Fillable(['name', 'email'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasRoles, Notifiable;
 
     protected $rememberTokenName = '';
 
@@ -32,6 +37,12 @@ class User extends Authenticatable
             'status' => UserStatus::class,
             'last_login_at' => 'datetime',
         ];
+    }
+
+    /** Training records belong to people, so a user is blocked instead. */
+    public function delete(): never
+    {
+        throw new LogicException('Users are never deleted. Block them instead.');
     }
 
     /** Laravel reads this when signing someone in; null means there is no password to check. */

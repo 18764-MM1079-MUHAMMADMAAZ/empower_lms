@@ -8,6 +8,8 @@ use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Departments\Models\Department;
 use App\Modules\Identity\Enums\MarketplacePartner;
 use App\Modules\Identity\Models\ExternalIdentity;
+use App\Modules\Roles\Actions\ChangeAccessRole;
+use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\TrainingRoleKey;
 use App\Modules\Roles\Models\TrainingRole;
 use Illuminate\Database\Seeder;
@@ -41,6 +43,8 @@ class DemoSeeder extends Seeder
 
         // Alice works in both practices.
         CompanyMember::factory()->for($lakeside)->for($people[0]->user)->create(['training_role_id' => $roles[TrainingRoleKey::Provider->value]]);
+
+        app(ChangeAccessRole::class)->grant($people[0], AccessRole::CompanyAdmin, by: null);
 
         $clinical = Department::factory()->for($riverside)->create(['name' => 'Clinical']);
         $clinical->managers()->attach($people[1], ['company_id' => $riverside->id]);

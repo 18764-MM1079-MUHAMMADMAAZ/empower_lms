@@ -3,6 +3,8 @@
 namespace App\Modules\Identity\Actions;
 
 use App\Models\User;
+use App\Modules\Audit\Enums\AuditAction;
+use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Identity\Enums\SignInFailure;
 use App\Modules\Identity\Enums\UserStatus;
@@ -16,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  */
 class RecordMarketplaceSignIn
 {
+    public function __construct(private readonly AuditLogger $audit) {}
+
     /** @throws SignInFailed */
     public function handle(MarketplaceIdentity $identity): ?User
     {
@@ -35,12 +39,17 @@ class RecordMarketplaceSignIn
                 throw new SignInFailed(SignInFailure::Blocked);
             }
 
-            $external->update(['external_email' => $identity->email, 'last_authenticated_at' => now()]);
-            $external->user->fill(['name' => $identity->name, 'email' => $identity->email])
-                ->forceFill(['last_login_at' => now()])
-                ->save();
+            $external->update(['external_email' => $identity->email, 'is_staff' => $identity->isStaff, 'last_authenticated_at' => now()]);
+            $user = $external->user->fill(['name' => $identity->name, 'email' => $identity->email]);
+            $changed = array_keys($user->getDirty());
 
-            return $external->user;
+            if ($changed !== []) {
+                $this->audit->record(AuditAction::UserProfileChanged, $user, actor: $user, before: array_intersect_key($user->getOriginal(), array_flip($changed)), after: $user->getDirty());
+            }
+
+            $user->forceFill(['last_login_at' => now()])->save();
+
+            return $user;
         });
     }
 }

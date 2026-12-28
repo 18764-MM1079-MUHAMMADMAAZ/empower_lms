@@ -44,23 +44,26 @@ class MarketplaceSignInController extends Controller
         }
 
         // A new person in this browser: nothing of an earlier session may carry over.
+        $intended = $request->session()->pull('url.intended');
         Auth::logout();
         $request->session()->invalidate();
 
         if ($user !== null) {
             Auth::login($user);
-        } else {
-            $request->session()->put(self::PENDING_IDENTITY, $identity->toClaims());
+
+            return redirect()->to($intended ?? route('dashboard'));
         }
+
+        $request->session()->put(self::PENDING_IDENTITY, $identity->toClaims());
 
         return redirect()->route('welcome');
     }
 
-    /** Where people land after signing in, until onboarding (step 2.3) and the dashboards exist. */
+    /** Where a verified person without an LMS account lands, until onboarding (step 2.3) exists. */
     public function welcome(Request $request): View|RedirectResponse
     {
         if ($request->user() !== null) {
-            return view('auth.welcome', ['name' => $request->user()->name, 'practice' => null, 'hasAccount' => true]);
+            return redirect()->route('dashboard');
         }
 
         $claims = $request->session()->get(self::PENDING_IDENTITY);
@@ -71,7 +74,7 @@ class MarketplaceSignInController extends Controller
 
         $identity = MarketplaceIdentity::fromClaims($claims);
 
-        return view('auth.welcome', ['name' => $identity->name, 'practice' => $identity->practice?->name, 'hasAccount' => false]);
+        return view('auth.welcome', ['name' => $identity->name, 'practice' => $identity->practice?->name]);
     }
 
     public function logout(Request $request): RedirectResponse

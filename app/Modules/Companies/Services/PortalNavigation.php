@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Modules\Companies\Services;
+
+use App\Models\User;
+use App\Modules\Companies\Models\Company;
+use App\Modules\Roles\Enums\CompanyPermission;
+use App\Modules\Roles\Services\CompanyAccess;
+use App\Modules\Roles\Services\PlatformAccess;
+
+/** What the menu shows. Hiding a link is a convenience; each page still checks access itself. */
+class PortalNavigation
+{
+    public function __construct(
+        private readonly CompanyContext $context,
+        private readonly CompanyAccess $access,
+        private readonly PlatformAccess $platform,
+    ) {}
+
+    /** @return array{company: ?Company, canSwitch: bool, links: list<array{route: string, label: string}>} */
+    public function for(User $user): array
+    {
+        $company = $this->context->current();
+        $links = [];
+
+        if ($company !== null) {
+            $links[] = ['route' => 'dashboard', 'label' => 'My training'];
+
+            if ($this->access->allows($user, $company->id, CompanyPermission::ViewMembers)) {
+                $links[] = ['route' => 'company.people', 'label' => 'People'];
+            }
+        }
+
+        if ($this->platform->isAdmin($user)) {
+            $links[] = ['route' => 'platform.companies', 'label' => 'All companies'];
+        }
+
+        return ['company' => $company, 'canSwitch' => $this->context->availableTo($user)->count() > 1, 'links' => $links];
+    }
+}

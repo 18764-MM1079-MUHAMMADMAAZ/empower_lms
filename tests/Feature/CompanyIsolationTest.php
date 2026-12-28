@@ -1,0 +1,191 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Modules\Companies\Actions\SuspendMembership;
+use App\Modules\Companies\Enums\CompanyStatus;
+use App\Modules\Companies\Enums\SuspensionReason;
+use App\Modules\Companies\Models\Company;
+use App\Modules\Identity\Enums\UserStatus;
+use App\Modules\Roles\Enums\AccessRole;
+use Database\Seeders\ReferenceDataSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Route as RouteDefinition;
+use Illuminate\Support\Facades\Route;
+use Livewire\Livewire;
+use Tests\Support\CreatesMembers;
+use Tests\TestCase;
+
+class CompanyIsolationTest extends TestCase
+{
+    use CreatesMembers, RefreshDatabase;
+
+    private Company $riverside;
+
+    private Company $lakeside;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(ReferenceDataSeeder::class);
+        $this->riverside = Company::factory()->create(['name' => 'Riverside']);
+        $this->lakeside = Company::factory()->create(['name' => 'Lakeside']);
+    }
+
+    public function test_every_company_route_is_covered_here(): void
+    {
+        $routes = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn (RouteDefinition $route): bool => in_array('company', $route->gatherMiddleware(), true))
+            ->map->getName()->sort()->values()->all();
+
+        // Before adding a route to this list, add a test that opens it with a record of another company.
+        $this->assertSame(['company.people', 'company.person', 'dashboard'], $routes);
+    }
+
+    public function test_company_pages_need_a_sign_in(): void
+    {
+        $member = $this->member($this->riverside);
+
+        foreach ([route('dashboard'), route('company.people'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
+            $this->get($url)->assertRedirect(route('login'));
+        }
+    }
+
+    public function test_an_admin_sees_only_their_own_company(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $colleague = $this->member($this->riverside);
+        $stranger = $this->member($this->lakeside);
+
+        $this->actingAs($admin->user)->get(route('company.people'))
+            ->assertOk()->assertSee($colleague->user->email)->assertDontSee($stranger->user->email);
+        $this->get(route('company.person', $colleague))->assertOk()->assertSee($colleague->user->email);
+        $this->get(route('company.person', $stranger))->assertNotFound();
+        Livewire::test('pages::company.people')->set('search', $stranger->user->email)->assertSee('Nobody found');
+    }
+
+    public function test_an_admin_of_one_company_is_only_a_learner_in_another(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $learner = $this->member($this->lakeside, user: $admin->user);
+
+        $this->actingAs($admin->user);
+        $this->post(route('companies.switch'), ['company' => $this->riverside->id])->assertRedirect(route('dashboard'));
+        $this->get(route('company.people'))->assertOk();
+        $this->get(route('company.person', $learner))->assertNotFound();
+
+        $this->post(route('companies.switch'), ['company' => $this->lakeside->id]);
+        $this->get(route('company.people'))->assertForbidden();
+        $this->get(route('dashboard'))->assertOk()->assertSee('Lakeside')->assertDontSee(route('company.people'));
+        $this->get(route('company.person', $learner))->assertNotFound();
+        $this->get(route('company.person', $admin))->assertNotFound();
+    }
+
+    public function test_a_manager_of_two_companies_opens_records_of_the_current_one_only(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $this->member($this->lakeside, AccessRole::CompanyAdmin, $admin->user);
+        $other = $this->member($this->lakeside);
+
+        $this->actingAs($admin->user)->withSession(['company_id' => $this->riverside->id]);
+
+        $this->get(route('company.person', $other))->assertNotFound();
+    }
+
+    public function test_a_learner_cannot_open_people(): void
+    {
+        $learner = $this->member($this->riverside);
+        $colleague = $this->member($this->riverside);
+
+        $this->actingAs($learner->user);
+
+        $this->get(route('dashboard'))->assertOk();
+        $this->get(route('company.people'))->assertForbidden();
+        $this->get(route('company.person', $colleague))->assertNotFound();
+    }
+
+    public function test_a_company_id_from_the_browser_proves_nothing(): void
+    {
+        $learner = $this->member($this->riverside);
+        $this->actingAs($learner->user);
+
+        $this->post(route('companies.switch'), ['company' => $this->lakeside->id])->assertNotFound();
+        $this->post(route('companies.switch'), ['company' => 'x'])->assertNotFound();
+        $this->withSession(['company_id' => $this->lakeside->id])->get(route('dashboard'))->assertRedirect(route('companies.choose'));
+    }
+
+    public function test_someone_in_several_companies_chooses_first(): void
+    {
+        $member = $this->member($this->riverside);
+        $this->member($this->lakeside, user: $member->user);
+
+        $this->actingAs($member->user)->get(route('dashboard'))->assertRedirect(route('companies.choose'));
+        $this->get(route('companies.choose'))->assertOk()->assertSeeInOrder(['Lakeside', 'Riverside']);
+    }
+
+    public function test_losing_the_open_company_never_moves_an_action_to_another(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $this->member($this->lakeside, AccessRole::CompanyAdmin, $admin->user);
+        $this->actingAs($admin->user)->withSession(['company_id' => $this->riverside->id]);
+        $page = Livewire::test('pages::company.people');
+
+        app(SuspendMembership::class)->handle($admin, SuspensionReason::RemovedByCompany);
+
+        $page->set('search', 'a')->assertStatus(419);
+        $this->get(route('company.people'))->assertRedirect(route('companies.choose'));
+    }
+
+    public function test_a_refused_livewire_action_does_not_open_the_other_company(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $this->member($this->lakeside, AccessRole::CompanyAdmin, $admin->user);
+        $this->actingAs($admin->user)->withSession(['company_id' => $this->riverside->id]);
+        app(SuspendMembership::class)->handle($admin, SuspensionReason::RemovedByCompany);
+
+        $this->get(route('company.people'), ['X-Livewire' => '1'])->assertForbidden();
+
+        $this->flushHeaders()->get(route('company.people'))->assertRedirect(route('companies.choose'));
+    }
+
+    public function test_a_page_from_before_a_switch_is_out_of_date(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $this->member($this->lakeside, AccessRole::CompanyAdmin, $admin->user);
+        $this->actingAs($admin->user)->withSession(['company_id' => $this->riverside->id]);
+        $page = Livewire::test('pages::company.people');
+
+        session(['company_id' => $this->lakeside->id]);
+
+        $page->set('search', 'a')->assertStatus(419);
+    }
+
+    public function test_a_suspended_company_is_closed(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $this->riverside->forceFill(['status' => CompanyStatus::Suspended])->save();
+
+        $this->actingAs($admin->user)->get(route('company.people'))->assertRedirect(route('companies.choose'));
+        $this->get(route('companies.choose'))->assertOk()->assertSee('No active practice');
+    }
+
+    public function test_someone_blocked_while_signed_in_is_signed_out(): void
+    {
+        $member = $this->member($this->riverside);
+        $this->actingAs($member->user)->get(route('dashboard'))->assertOk();
+
+        $member->user->forceFill(['status' => UserStatus::Blocked])->save();
+
+        $this->get(route('dashboard'))->assertForbidden()->assertSee('turned off');
+        $this->assertGuest();
+    }
+
+    public function test_search_treats_wildcards_as_text(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $this->actingAs($admin->user);
+
+        Livewire::test('pages::company.people')->set('search', '%')->assertSee('Nobody found');
+    }
+}

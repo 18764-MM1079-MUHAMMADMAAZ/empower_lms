@@ -44,13 +44,13 @@ class IdentityTest extends TestCase
     {
         $user = $this->knownUser();
 
-        $this->signIn()->assertRedirect(route('welcome'));
+        $this->signIn()->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($user);
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseHas('users', ['id' => $user->id, 'email' => 'jane@practice.test', 'name' => 'Jane Provider']);
         $this->assertNotNull($user->fresh()->last_login_at);
-        $this->get(route('welcome'))->assertOk()->assertSee('You are signed in to Empower LMS');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'user.profile_changed', 'subject_id' => $user->id]);
     }
 
     public function test_the_same_email_never_links_to_an_existing_user(): void

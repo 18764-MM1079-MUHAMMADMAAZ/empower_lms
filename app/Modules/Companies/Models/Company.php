@@ -3,17 +3,20 @@
 namespace App\Modules\Companies\Models;
 
 use App\Modules\Companies\Enums\CompanyStatus;
+use App\Modules\Companies\Policies\CompanyPolicy;
 use App\Modules\Departments\Models\Department;
 use App\Modules\Identity\Enums\MarketplacePartner;
 use Database\Factories\CompanyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Attributes\UsePolicy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** A practice, identified by its partner together with the partner's practice ID. */
 #[Fillable(['name', 'slug', 'partner', 'external_practice_id', 'state_code', 'state_source'])]
+#[UsePolicy(CompanyPolicy::class)]
 #[UseFactory(CompanyFactory::class)]
 class Company extends Model
 {

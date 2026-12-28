@@ -8,4 +8,13 @@ enum MarketplacePartner: string
     case TalkEhr = 'talkehr';
     case CareCloud = 'cch';
     case Marketplace = 'marketplace';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::TalkEhr => 'talkEHR',
+            self::CareCloud => 'CareCloud',
+            self::Marketplace => 'Marketplace',
+        };
+    }
 }

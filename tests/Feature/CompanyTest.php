@@ -14,7 +14,7 @@ use App\Modules\Identity\Models\ExternalIdentity;
 use App\Modules\Roles\Models\TrainingRole;
 use Closure;
 use Database\Seeders\DemoSeeder;
-use Database\Seeders\TrainingRoleSeeder;
+use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -66,7 +66,7 @@ class CompanyTest extends TestCase
     {
         $member = CompanyMember::factory()->create();
 
-        $this->assertDatabaseRefuses(fn () => $member->user->delete());
+        $this->assertDatabaseRefuses(fn () => User::query()->whereKey($member->user_id)->delete());
         $this->assertDatabaseRefuses(fn () => $member->company->delete());
     }
 
@@ -139,10 +139,10 @@ class CompanyTest extends TestCase
 
     public function test_seeders_can_run_again_without_overwriting(): void
     {
-        $this->seed(TrainingRoleSeeder::class);
+        $this->seed(ReferenceDataSeeder::class);
         TrainingRole::query()->where('key', 'np')->update(['name' => 'Nurse Practitioner']);
 
-        $this->seed([TrainingRoleSeeder::class, DemoSeeder::class, DemoSeeder::class]);
+        $this->seed([ReferenceDataSeeder::class, DemoSeeder::class, DemoSeeder::class]);
 
         $this->assertDatabaseCount('training_roles', 4);
         $this->assertDatabaseHas('training_roles', ['key' => 'np', 'name' => 'Nurse Practitioner']);
