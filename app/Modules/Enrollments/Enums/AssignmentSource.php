@@ -1,0 +1,9 @@
+<?php
+
+namespace App\Modules\Enrollments\Enums;
+
+/** How an enrollment came about. */
+enum AssignmentSource: string
+{
+    case Manual = 'manual';
+}

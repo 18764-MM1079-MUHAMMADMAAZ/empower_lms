@@ -94,7 +94,7 @@ class AccessRoleTest extends TestCase
 
         $this->assertSame([
             'company_admin' => CompanyPermission::cases(),
-            'company_manager' => [CompanyPermission::ViewMembers, CompanyPermission::ManageMembers],
+            'company_manager' => [CompanyPermission::ViewMembers, CompanyPermission::ManageMembers, CompanyPermission::ManageEnrollments],
             'department_manager' => [], 'office_manager' => [], 'instructor' => [], 'learner' => [],
         ], $allowed);
     }

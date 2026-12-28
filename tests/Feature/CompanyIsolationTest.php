@@ -11,6 +11,7 @@ use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\Invitation;
 use App\Modules\Companies\Models\JoinRequest;
 use App\Modules\Courses\Models\Course;
+use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Roles\Actions\ChangeAccessRole;
 use App\Modules\Roles\Enums\AccessRole;
@@ -46,14 +47,14 @@ class CompanyIsolationTest extends TestCase
             ->map->getName()->sort()->values()->all();
 
         // Before adding a route to this list, add a test that opens it with a record of another company.
-        $this->assertSame(['access', 'company.approvals', 'company.course', 'company.course.preview', 'company.courses', 'company.invitations', 'company.people', 'company.person', 'dashboard'], $routes);
+        $this->assertSame(['access', 'company.approvals', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.invitations', 'company.people', 'company.person', 'dashboard', 'training'], $routes);
     }
 
     public function test_company_pages_need_a_sign_in(): void
     {
         $member = $this->member($this->riverside);
 
-        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('company.courses'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
+        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('company.courses'), route('company.enrollments'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -267,6 +268,41 @@ class CompanyIsolationTest extends TestCase
             Livewire::test('course-content', ['companyId' => $this->riverside->id, 'courseId' => $course->id])->assertNotFound();
             Livewire::test('course-editor', ['companyId' => $this->riverside->id, 'courseId' => $course->id])->assertNotFound();
         }
+    }
+
+    public function test_a_manager_cannot_touch_enrollments_of_another_company(): void
+    {
+        $manager = $this->member($this->riverside, AccessRole::CompanyManager);
+        $this->member($this->lakeside, AccessRole::CompanyAdmin, $manager->user);
+        $foreign = Enrollment::factory()->for($this->member($this->lakeside), 'member')->create();
+        $own = Enrollment::factory()->for($manager, 'member')->create();
+        $this->actingAs($manager->user)->withSession(['company_id' => $this->riverside->id]);
+
+        $this->get(route('company.enrollments'))->assertOk()->assertSee($own->course->title)->assertDontSee($foreign->member->user->name);
+        Livewire::test('member-training', ['memberId' => $foreign->company_member_id])->assertNotFound();
+
+        foreach (['pause', 'resume', 'withdraw'] as $action) {
+            Livewire::test('member-training', ['memberId' => $manager->id])->call($action, $foreign->id)->assertNotFound();
+        }
+
+        $this->assertSame('active', $foreign->fresh()->status->value);
+        $page = Livewire::test('pages::company.enrollments');
+        session(['company_id' => $this->lakeside->id]);
+        $page->set('search', 'a')->assertStatus(419);
+    }
+
+    public function test_a_learner_opens_only_their_own_training_in_the_open_company(): void
+    {
+        $learner = $this->member($this->riverside);
+        $elsewhere = Enrollment::factory()->for($this->member($this->lakeside, user: $learner->user), 'member')->create();
+        $colleague = Enrollment::factory()->for($this->member($this->riverside), 'member')->create();
+        $this->actingAs($learner->user)->withSession(['company_id' => $this->riverside->id]);
+
+        $this->get(route('dashboard'))->assertOk()->assertDontSee($elsewhere->course->title);
+        $this->get(route('training', $elsewhere))->assertNotFound();
+        $this->get(route('training', $colleague))->assertNotFound();
+        $this->get(route('company.enrollments'))->assertForbidden();
+        Livewire::test('member-training', ['memberId' => $learner->id])->assertForbidden();
     }
 
     public function test_only_admins_open_role_requests(): void

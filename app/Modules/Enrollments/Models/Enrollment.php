@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Modules\Enrollments\Models;
+
+use App\Modules\Companies\Models\Company;
+use App\Modules\Companies\Models\CompanyMember;
+use App\Modules\Courses\Models\Course;
+use App\Modules\Enrollments\Enums\AssignmentSource;
+use App\Modules\Enrollments\Enums\EnrollmentStatus;
+use Database\Factories\EnrollmentFactory;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** One time that one person takes one course for one company. It is withdrawn, never deleted. */
+#[UseFactory(EnrollmentFactory::class)]
+class Enrollment extends Model
+{
+    /** @use HasFactory<EnrollmentFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'status' => EnrollmentStatus::class,
+            'assignment_source' => AssignmentSource::class,
+            'enrolled_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'completed_at' => 'datetime',
+            'withdrawn_at' => 'datetime',
+        ];
+    }
+
+    /** @return BelongsTo<Company, $this> */
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    /** @return BelongsTo<CompanyMember, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(CompanyMember::class, 'company_member_id');
+    }
+
+    /** @return BelongsTo<Course, $this> */
+    public function course(): BelongsTo
+    {
+        return $this->belongsTo(Course::class);
+    }
+}

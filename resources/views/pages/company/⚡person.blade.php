@@ -102,6 +102,7 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
             'member' => $member,
             'roles' => $roles,
             'suspensions' => $suspensions,
+            'canEnroll' => $access->allows(auth()->user(), $member->company_id, CompanyPermission::ManageEnrollments),
             'canManage' => $manage->allows($member, auth()->user()),
             'suspendedByPractice' => $suspensions->contains(fn (MembershipSuspension $suspension): bool => $suspension->reason === SuspensionReason::RemovedByCompany && $suspension->ended_at === null),
             'canChangeRoles' => $member->user_id !== auth()->id() && $access->allows(auth()->user(), $member->company_id, CompanyPermission::ManageRoles),
@@ -181,6 +182,10 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
                 </form>
             @endif
         </x-ui.card>
+    @endif
+
+    @if ($canEnroll)
+        <livewire:member-training :member-id="$member->id" :key="'training-'.$member->id.'-'.$member->membership_status->value" />
     @endif
 
     @if ($suspensions->isNotEmpty())

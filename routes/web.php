@@ -35,6 +35,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/company/people/{member}', 'pages::company.person')->name('company.person')->whereNumber('member');
         Route::livewire('/company/invitations', 'pages::company.invitations')->name('company.invitations');
         Route::livewire('/company/role-requests', 'pages::company.approvals')->name('company.approvals');
+        Route::livewire('/training/{enrollment}', 'pages::training')->name('training')->whereNumber('enrollment');
+        Route::livewire('/company/enrollments', 'pages::company.enrollments')->name('company.enrollments');
         Route::livewire('/company/courses', 'pages::company.courses')->name('company.courses');
         Route::livewire('/company/courses/{course}', 'pages::company.course')->name('company.course')->whereNumber('course');
         Route::livewire('/company/courses/{course}/preview', 'pages::company.course-preview')->name('company.course.preview')->whereNumber('course');

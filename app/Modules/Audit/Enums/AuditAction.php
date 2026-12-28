@@ -30,6 +30,8 @@ enum AuditAction: string
     case CourseAvailabilityChanged = 'course.availability_changed';
     case CourseContentChanged = 'course.content_changed';
     case CourseCategoryChanged = 'course_category.changed';
+    case MembersEnrolled = 'enrollment_batch.created';
+    case EnrollmentStatusChanged = 'enrollment.status_changed';
     case PlatformAdminGranted = 'platform_admin.granted';
     case PlatformAdminRevoked = 'platform_admin.revoked';
 }

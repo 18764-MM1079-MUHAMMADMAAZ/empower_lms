@@ -1,0 +1,99 @@
+<?php
+
+use App\Modules\Companies\Models\CompanyMember;
+use App\Modules\Companies\Services\CompanyContext;
+use App\Modules\Enrollments\Actions\ChangeEnrollment;
+use App\Modules\Enrollments\Enums\EnrollmentStatus;
+use App\Modules\Enrollments\Models\Enrollment;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+/** Everything one person of the open practice was ever enrolled in. */
+new class extends Component
+{
+    #[Locked]
+    public int $memberId;
+
+    public function pause(int $enrollmentId, ChangeEnrollment $change): void
+    {
+        $change->handle($this->enrollment($enrollmentId), EnrollmentStatus::Suspended, auth()->user());
+    }
+
+    public function resume(int $enrollmentId, ChangeEnrollment $change): void
+    {
+        $change->handle($this->enrollment($enrollmentId), EnrollmentStatus::Active, auth()->user());
+    }
+
+    public function withdraw(int $enrollmentId, ChangeEnrollment $change): void
+    {
+        $change->handle($this->enrollment($enrollmentId), EnrollmentStatus::Withdrawn, auth()->user());
+    }
+
+    private function enrollment(int $enrollmentId): Enrollment
+    {
+        $this->resetErrorBag();
+
+        return Enrollment::query()->where('company_member_id', $this->member()->id)->findOrFail($enrollmentId);
+    }
+
+    /** Only within the open practice, even for someone who manages several. */
+    private function member(): CompanyMember
+    {
+        $company = app(CompanyContext::class)->current() ?? abort(403);
+        $this->authorize('manageEnrollments', $company);
+
+        return $company->members()->findOrFail($this->memberId);
+    }
+
+    public function render(): View
+    {
+        $member = $this->member();
+
+        return $this->view([
+            'member' => $member,
+            'enrollments' => Enrollment::query()->with('course')->where('company_member_id', $member->id)->latest('enrolled_at')->latest('id')->get(),
+        ]);
+    }
+};
+?>
+
+<section class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-lg font-semibold text-navy">Training</h2>
+        @if ($member->isActive())
+            <x-ui.button variant="secondary" :href="route('company.enrollments', ['person' => $member->id])" wire:navigate>Enroll in courses</x-ui.button>
+        @endif
+    </div>
+
+    @error('enrollment')
+        <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
+    @enderror
+
+    @if ($enrollments->isEmpty())
+        <x-ui.empty-state title="No courses yet">This person has not been enrolled in a course.</x-ui.empty-state>
+    @else
+        <x-ui.table caption="Training">
+            <x-slot:head><th scope="col">Course</th><th scope="col">Enrolled</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
+            @foreach ($enrollments as $enrollment)
+                <tr wire:key="enrollment-{{ $enrollment->id }}">
+                    <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-muted">Time {{ $enrollment->cycle }}</span>@endif</td>
+                    <td>{{ $enrollment->enrolled_at->format('M j, Y') }}</td>
+                    <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
+                    <td>
+                        @if ($enrollment->status->isOpen())
+                            <div class="flex flex-wrap justify-end">
+                                @if ($enrollment->status === EnrollmentStatus::Active)
+                                    <x-ui.button variant="ghost" wire:click="pause({{ $enrollment->id }})">Pause<span class="sr-only"> {{ $enrollment->course->title }}</span></x-ui.button>
+                                @else
+                                    <x-ui.button variant="ghost" wire:click="resume({{ $enrollment->id }})">Resume<span class="sr-only"> {{ $enrollment->course->title }}</span></x-ui.button>
+                                @endif
+                                <x-ui.button variant="ghost" wire:click="withdraw({{ $enrollment->id }})" wire:confirm="Withdraw this person from {{ $enrollment->course->title }}? The record is kept.">Withdraw<span class="sr-only"> from {{ $enrollment->course->title }}</span></x-ui.button>
+                            </div>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+    @endif
+</section>

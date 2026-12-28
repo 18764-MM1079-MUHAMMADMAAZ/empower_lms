@@ -34,6 +34,10 @@ class PortalNavigation
                 $links[] = ['route' => 'company.invitations', 'label' => 'Invitations'];
             }
 
+            if ($this->access->allows($user, $company->id, CompanyPermission::ManageEnrollments)) {
+                $links[] = ['route' => 'company.enrollments', 'label' => 'Enrollments'];
+            }
+
             if ($this->access->allows($user, $company->id, CompanyPermission::ManageRoles)) {
                 $links[] = ['route' => 'company.approvals', 'label' => 'Role requests'];
             }

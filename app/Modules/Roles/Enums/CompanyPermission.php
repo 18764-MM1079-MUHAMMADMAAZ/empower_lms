@@ -9,4 +9,5 @@ enum CompanyPermission: string
     case ManageMembers = 'members.manage';
     case ManageRoles = 'roles.manage';
     case ManageCourses = 'courses.manage';
+    case ManageEnrollments = 'enrollments.manage';
 }

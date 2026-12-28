@@ -26,6 +26,11 @@ class CompanyPolicy
         return $this->access->allows($user, $company->id, CompanyPermission::ManageRoles);
     }
 
+    public function manageEnrollments(User $user, Company $company): bool
+    {
+        return $this->access->allows($user, $company->id, CompanyPermission::ManageEnrollments);
+    }
+
     public function manageCourses(User $user, Company $company): bool
     {
         return $this->access->allows($user, $company->id, CompanyPermission::ManageCourses);

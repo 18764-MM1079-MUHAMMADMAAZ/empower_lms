@@ -34,7 +34,7 @@ enum AccessRole: string
     {
         return match ($this) {
             self::CompanyAdmin => CompanyPermission::cases(),
-            self::CompanyManager => [CompanyPermission::ViewMembers, CompanyPermission::ManageMembers],
+            self::CompanyManager => [CompanyPermission::ViewMembers, CompanyPermission::ManageMembers, CompanyPermission::ManageEnrollments],
             default => [],
         };
     }
