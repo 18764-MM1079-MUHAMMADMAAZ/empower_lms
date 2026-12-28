@@ -5,8 +5,12 @@ use App\Modules\Courses\Models\Course;
 use App\Modules\Departments\Services\DepartmentTree;
 use App\Modules\Departments\Services\PeopleAccess;
 use App\Modules\Enrollments\Models\Enrollment;
+use App\Modules\Reports\Actions\RequestExport;
 use App\Modules\Reports\Data\ReportFilters;
+use App\Modules\Reports\Enums\ExportFormat;
+use App\Modules\Reports\Enums\ExportStatus;
 use App\Modules\Reports\Enums\ReportKind;
+use App\Modules\Reports\Models\ReportExport;
 use App\Modules\Reports\Services\ReportAccess;
 use App\Modules\Reports\Services\ReportBuilder;
 use App\Modules\Roles\Enums\CompanyPermission;
@@ -52,6 +56,13 @@ new class extends Component
         $this->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'until' => ['nullable', 'date_format:Y-m-d']]);
     }
 
+    public function export(string $format, RequestExport $request, CompanyContext $context): void
+    {
+        $this->resetErrorBag();
+        abort_unless($this->companyId === null || $context->current()?->id === $this->companyId, 419);
+        $request->handle($this->kind(), auth()->user(), $this->companyId, $this->filters(), ExportFormat::tryFrom($format) ?? abort(404));
+    }
+
     private function kind(): ReportKind
     {
         $kinds = app(ReportAccess::class)->kinds(auth()->user(), $this->companyId);
@@ -89,6 +100,7 @@ new class extends Component
             'rows' => $rows,
             'cells' => $rows->getCollection()->map(fn (object $row): array => $reports->row($kind, $row, $columns)),
             'departments' => $departments,
+            'files' => ReportExport::query()->where('user_id', $user->id)->where('company_id', $this->companyId)->where('created_at', '>', now()->subDays(ReportExport::KEEP_DAYS))->latest('id')->limit(5)->get(),
             'courses' => ! $kind->isAboutCourses() ? collect() : Course::query()->when($this->companyId !== null, fn ($course) => $course
                 ->whereIn('id', Enrollment::query()->select('course_id')->where('company_id', $this->companyId)->whereIn('company_member_id', $people->reportable($user, $this->companyId)->select('company_members.id'))))
                 ->orderBy('title')->orderBy('id')->pluck('title', 'id'),
@@ -133,7 +145,15 @@ new class extends Component
     </div>
 
     <section class="flex flex-col gap-3">
-        <h2 class="text-lg font-semibold text-navy">{{ $kind->label() }} <span class="text-sm font-normal text-empower-subtle">({{ number_format($rows->total()) }})</span></h2>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-lg font-semibold text-navy">{{ $kind->label() }} <span class="text-sm font-normal text-empower-subtle">({{ number_format($rows->total()) }})</span></h2>
+            @if ($rows->isNotEmpty())
+                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Make a file of this report">
+                    @foreach (ExportFormat::cases() as $format)<x-ui.button variant="secondary" wire:click="export('{{ $format->value }}')">{{ $format->label() }}</x-ui.button>@endforeach
+                </div>
+            @endif
+        </div>
+        @error('export')<x-ui.alert tone="danger">{{ $message }}</x-ui.alert>@enderror
         @if ($rows->isEmpty())
             <x-ui.empty-state title="Nothing to show">There is nothing in this report, or the filters leave nothing over.</x-ui.empty-state>
         @else
@@ -148,4 +168,25 @@ new class extends Component
             {{ $rows->links() }}
         @endif
     </section>
+
+    @if ($files->isNotEmpty())
+        <x-ui.card title="Your files">
+            @if ($files->contains('status', ExportStatus::Waiting))<div wire:poll.3s class="hidden"></div>@endif
+            <p class="text-sm text-empower-muted">Only you can open them. They are removed after {{ ReportExport::KEEP_DAYS }} days.</p>
+            <ul class="flex flex-col divide-y divide-empower-border text-sm">
+                @foreach ($files as $file)
+                    <li class="flex flex-wrap items-center justify-between gap-3 py-3" wire:key="file-{{ $file->id }}">
+                        <span>{{ $file->kind->label() }}, {{ $file->format->label() }}<span class="block text-xs text-empower-muted">{{ $file->created_at->format('M j, Y H:i') }}@if ($file->rows !== null), {{ number_format($file->rows) }} {{ $file->rows === 1 ? 'row' : 'rows' }}@endif</span></span>
+                        @if ($file->isReady())
+                            <x-ui.button variant="secondary" :href="route('report-file', $file)">Download<span class="sr-only"> {{ $file->kind->label() }}, {{ $file->format->label() }}</span></x-ui.button>
+                        @elseif ($file->status === ExportStatus::Waiting)
+                            <x-ui.badge tone="info">Being made</x-ui.badge>
+                        @else
+                            <x-ui.badge tone="danger">Failed. Please try again.</x-ui.badge>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </x-ui.card>
+    @endif
 </div>

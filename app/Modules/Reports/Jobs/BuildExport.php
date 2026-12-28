@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Modules\Reports\Jobs;
+
+use App\Modules\Reports\Data\ReportFilters;
+use App\Modules\Reports\Enums\ExportStatus;
+use App\Modules\Reports\Models\ReportExport;
+use App\Modules\Reports\Services\ReportBuilder;
+use App\Modules\Reports\Services\ReportFile;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Throwable;
+
+/** What the reader may see is worked out again here: it may have changed while the job was waiting. */
+class BuildExport implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 1;
+
+    public int $timeout = 180;
+
+    /** Up to this many rows are in the order of the page; more are read in blocks, by ID. */
+    private const int IN_ORDER = 10_000;
+
+    public function __construct(public readonly int $exportId)
+    {
+        $this->onQueue('exports');
+    }
+
+    public function handle(ReportBuilder $reports, ReportFile $files): void
+    {
+        $export = ReportExport::query()->with(['user', 'company'])->findOrFail($this->exportId);
+
+        if ($export->status !== ExportStatus::Waiting) {
+            return;
+        }
+
+        $query = $reports->query($export->kind, $export->user, $export->company_id, ReportFilters::of($export->filters));
+        $columns = $reports->columns($export->kind, $export->company_id === null);
+        $total = $query->count();
+        $source = $total <= self::IN_ORDER ? $query->limit(self::IN_ORDER)->get()->lazy()
+            : $query->reorder()->lazyById(1000, str($query->columns[0])->before(' as ')->toString(), 'row_id')->take($export->format->maxRows());
+
+        $rows = 0;
+        $path = $files->write($export, array_values($columns), (function () use ($source, $reports, $export, $columns, &$rows) {
+            foreach ($source as $row) {
+                $rows++;
+
+                yield array_values($reports->row($export->kind, $row, $columns));
+            }
+        })());
+
+        $export->forceFill(['status' => ExportStatus::Ready, 'rows' => $rows, 'path' => $path])->save();
+    }
+
+    public function failed(?Throwable $e): void
+    {
+        ReportExport::query()->whereKey($this->exportId)->where('status', ExportStatus::Waiting)->update(['status' => ExportStatus::Failed]);
+    }
+}

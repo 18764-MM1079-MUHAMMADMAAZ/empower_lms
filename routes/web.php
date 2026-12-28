@@ -6,6 +6,7 @@ use App\Modules\Companies\Http\InvitationController;
 use App\Modules\Courses\Http\LessonFileController;
 use App\Modules\Identity\Http\DemoSignInController;
 use App\Modules\Identity\Http\MarketplaceSignInController;
+use App\Modules\Reports\Http\ReportExportController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
@@ -31,6 +32,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/companies', [CompanySwitchController::class, 'choose'])->name('companies.choose');
     Route::get('/lesson-files/{file}', LessonFileController::class)->name('lesson-file')->whereNumber('file');
     // One's own records, from every practice: they stay when access to a practice has ended.
+    Route::get('/report-files/{export}', ReportExportController::class)->name('report-file')->whereNumber('export');
     Route::livewire('/training-history', 'pages::history')->name('history');
     Route::livewire('/profile', 'pages::profile')->name('profile');
     Route::livewire('/my-certificates', 'pages::certificates')->name('certificates');

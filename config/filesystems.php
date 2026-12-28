@@ -46,6 +46,14 @@ return [
             'throw' => true,
         ],
 
+        // Reports as files, for a few days. The web servers and the queue workers need the same folder.
+        'exports' => [
+            'driver' => 'local',
+            'root' => env('EXPORTS_PATH', storage_path('app/exports')),
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

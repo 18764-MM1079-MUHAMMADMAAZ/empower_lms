@@ -15,6 +15,7 @@ enum AuditAction: string
     case JoinRequestDeclined = 'join_request.declined';
     case ProvisioningRetried = 'provisioning.retried';
     case ReconciliationStarted = 'reconciliation.started';
+    case ReportExported = 'report.exported';
     case WebhookEventRetried = 'webhook_event.retried';
     case MembershipSuspended = 'membership.suspended';
     case MembershipSuspensionLifted = 'membership.suspension_lifted';
