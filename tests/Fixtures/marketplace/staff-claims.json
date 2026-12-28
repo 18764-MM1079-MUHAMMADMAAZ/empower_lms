@@ -1,0 +1,10 @@
+{
+    "sub": "7",
+    "name": "Sam Staff",
+    "email": "sam@empower.test",
+    "empower_user_type": "staff",
+    "practice": null,
+    "partner_role": null,
+    "partner_is_admin": null,
+    "is_admin_on_record": false
+}

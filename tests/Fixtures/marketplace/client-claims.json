@@ -1,0 +1,15 @@
+{
+    "sub": "53",
+    "name": "Jane Provider",
+    "email": "jane@practice.test",
+    "empower_user_type": "client",
+    "practice": {
+        "partner": "talkehr",
+        "id": "1011163",
+        "name": "Example Clinic",
+        "state": "TX"
+    },
+    "partner_role": "N.P/P.A",
+    "partner_is_admin": false,
+    "is_admin_on_record": false
+}
