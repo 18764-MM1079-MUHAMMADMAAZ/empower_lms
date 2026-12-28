@@ -4,6 +4,7 @@ namespace App\Modules\Companies\Models;
 
 use App\Modules\Companies\Enums\CompanyStatus;
 use App\Modules\Companies\Policies\CompanyPolicy;
+use App\Modules\Departments\Models\Cohort;
 use App\Modules\Departments\Models\Department;
 use App\Modules\Entitlements\Models\CompanyEntitlement;
 use App\Modules\Identity\Enums\MarketplacePartner;
@@ -60,6 +61,12 @@ class Company extends Model
     public function entitlements(): HasMany
     {
         return $this->hasMany(CompanyEntitlement::class);
+    }
+
+    /** @return HasMany<Cohort, $this> */
+    public function cohorts(): HasMany
+    {
+        return $this->hasMany(Cohort::class);
     }
 
     /** @return HasMany<Department, $this> */

@@ -4,6 +4,7 @@ namespace App\Modules\Companies\Services;
 
 use App\Models\User;
 use App\Modules\Companies\Models\Company;
+use App\Modules\Departments\Services\PeopleAccess;
 use App\Modules\Roles\Enums\CompanyPermission;
 use App\Modules\Roles\Services\CompanyAccess;
 use App\Modules\Roles\Services\PlatformAccess;
@@ -15,6 +16,7 @@ class PortalNavigation
         private readonly CompanyContext $context,
         private readonly CompanyAccess $access,
         private readonly PlatformAccess $platform,
+        private readonly PeopleAccess $people,
     ) {}
 
     /** @return array{company: ?Company, canSwitch: bool, links: list<array{route: string, label: string}>} */
@@ -26,12 +28,13 @@ class PortalNavigation
         if ($company !== null) {
             $links[] = ['route' => 'dashboard', 'label' => 'My training'];
 
-            if ($this->access->allows($user, $company->id, CompanyPermission::ViewMembers)) {
+            if ($this->people->seesAny($user, $company->id)) {
                 $links[] = ['route' => 'company.people', 'label' => 'People'];
             }
 
             if ($this->access->allows($user, $company->id, CompanyPermission::ManageMembers)) {
                 $links[] = ['route' => 'company.invitations', 'label' => 'Invitations'];
+                $links[] = ['route' => 'company.groups', 'label' => 'Groups'];
             }
 
             if ($this->access->allows($user, $company->id, CompanyPermission::ManageEnrollments)) {

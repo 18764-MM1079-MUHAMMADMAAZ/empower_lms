@@ -7,8 +7,11 @@ use App\Modules\Courses\Models\Course;
 use App\Modules\Enrollments\Actions\EnrollMembers;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
+use App\Modules\Departments\Enums\DepartmentStatus;
+use App\Modules\Departments\Services\DepartmentTree;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -28,6 +31,9 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
 
     /** @var list<string> member IDs */
     public array $people = [];
+
+    /** "department-3" or "cohort-5": adds its people to the choice */
+    public string $group = '';
 
     /** @var list<string> course IDs */
     public array $courses = [];
@@ -57,18 +63,38 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
         }
     }
 
+    public function updatedGroup(DepartmentTree $tree): void
+    {
+        $company = $this->company();
+        [$kind, $id] = explode('-', $this->group.'-0');
+        $this->group = '';
+        $members = match ($kind) {
+            // With the departments below it.
+            'department' => DB::table('department_members')->whereIn('department_id', $tree->withBelow($company->id, [(int) $id])),
+            'cohort' => DB::table('cohort_members')->where('cohort_id', $company->cohorts()->where('status', DepartmentStatus::Active)->findOrFail((int) $id)->id),
+            default => abort(404),
+        };
+        $ids = $company->members()->where('membership_status', MembershipStatus::Active)->whereIn('id', $members->pluck('company_member_id'))->pluck('id')->map(strval(...))->all();
+        $this->people = array_values(array_unique([...$this->people, ...$ids]));
+        $this->resetErrorBag();
+
+        if ($ids === []) {
+            $this->addError('people', 'There is nobody active in this group.');
+        }
+    }
+
     public function enroll(EnrollMembers $enroll): void
     {
         $company = $this->company();
         $this->notice = '';
         $this->validate([
-            'people' => ['required', 'array', 'max:100'],
+            'people' => ['required', 'array', 'max:500'],
             'people.*' => ['integer'],
             'courses' => ['required', 'array', 'max:50'],
             'courses.*' => ['integer'],
         ], [
             'people.required' => 'Choose at least one person.',
-            'people.max' => 'Choose at most 100 people at a time.',
+            'people.max' => 'Choose at most 500 people at a time.',
             'courses.required' => 'Choose at least one course.',
             'courses.max' => 'Choose at most 50 courses at a time.',
         ]);
@@ -99,7 +125,7 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
         return '%'.addcslashes(trim($text), '%_\\').'%';
     }
 
-    public function render(): View
+    public function render(DepartmentTree $tree): View
     {
         $company = $this->company();
         $chosen = array_filter($this->people, is_numeric(...));
@@ -114,6 +140,8 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
                 ->when($chosen !== [], fn (Builder $query) => $query->orderByRaw('company_members.id in ('.implode(',', array_fill(0, count($chosen), '?')).') desc', array_values($chosen)))
                 ->orderBy('users.name')->orderBy('company_members.id')
                 ->select('company_members.*')->limit(self::PEOPLE_SHOWN + count($chosen))->get(),
+            'departments' => $tree->of($company->id),
+            'cohorts' => $company->cohorts()->where('status', DepartmentStatus::Active)->orderBy('name')->get(),
             'available' => $available,
             'missing' => $available->whereIn('id', $this->courses)->flatMap->prerequisites->unique('id')->whereNotIn('id', $this->courses)->pluck('title'),
             'enrollments' => Enrollment::query()->with(['member.user', 'course'])->where('company_id', $company->id)
@@ -152,6 +180,16 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
                             <p class="py-1.5 text-empower-muted">Nobody found.</p>
                         @endforelse
                     </div>
+                    @if ($departments->isNotEmpty() || $cohorts->isNotEmpty())
+                        <x-ui.field name="group" label="Or add a whole group">
+                            <x-ui.select name="group" wire:model.live="group">
+                                <option value="">Choose a group</option>
+                                @if ($departments->isNotEmpty())<optgroup label="Departments">@foreach ($departments as $entry)<option value="department-{{ $entry['department']->id }}">{{ str_repeat('– ', $entry['depth']) }}{{ $entry['department']->name }}</option>@endforeach</optgroup>@endif
+                                @if ($cohorts->isNotEmpty())<optgroup label="Training groups">@foreach ($cohorts as $cohort)<option value="cohort-{{ $cohort->id }}">{{ $cohort->name }}</option>@endforeach</optgroup>@endif
+                            </x-ui.select>
+                        </x-ui.field>
+                    @endif
+                    @if ($people !== [])<p class="text-xs text-empower-muted">Chosen: {{ count($people) }}</p>@endif
                     @error('people')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
                 </fieldset>
 

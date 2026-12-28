@@ -15,6 +15,7 @@ use App\Modules\Roles\Enums\CompanyPermission;
 use App\Modules\Roles\Models\TrainingRole;
 use App\Modules\Roles\Services\CompanyAccess;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
@@ -24,7 +25,7 @@ use Livewire\Component;
 
 new #[Layout('layouts::portal'), Title('Person')] class extends Component
 {
-    /** Department managers and instructors are appointed where they work, once those pages exist. */
+    /** A department's managers are appointed on the Groups page. */
     private const ROLES = [AccessRole::CompanyAdmin, AccessRole::CompanyManager, AccessRole::OfficeManager];
 
     #[Locked]
@@ -119,7 +120,8 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
             'suspensions' => $suspensions,
             'trainingRoles' => TrainingRole::query()->where(fn ($role) => $role->where('is_active', true)->orWhere('id', $member->training_role_id))->orderBy('name')->get(),
             'canManageMembers' => $access->allows(auth()->user(), $member->company_id, CompanyPermission::ManageMembers),
-            'canEnroll' => $access->allows(auth()->user(), $member->company_id, CompanyPermission::ManageEnrollments),
+            'groups' => DB::table('departments')->join('department_members', 'departments.id', '=', 'department_members.department_id')->where('company_member_id', $member->id)->where('status', 'active')->pluck('name')
+                ->concat(DB::table('cohorts')->join('cohort_members', 'cohorts.id', '=', 'cohort_members.cohort_id')->where('company_member_id', $member->id)->where('status', 'active')->pluck('name')),
             'canManage' => $manage->allows($member, auth()->user()),
             'suspendedByPractice' => $suspensions->contains(fn (MembershipSuspension $suspension): bool => $suspension->reason === SuspensionReason::RemovedByCompany && $suspension->ended_at === null),
             'canChangeRoles' => $member->user_id !== auth()->id() && $access->allows(auth()->user(), $member->company_id, CompanyPermission::ManageRoles),
@@ -155,6 +157,7 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
                 </div>
             @endif
             <div><dt class="text-empower-muted">Access</dt><dd class="pt-1">{{ $roles === [] ? 'Learner' : collect($roles)->map->label()->join(', ') }}</dd></div>
+            @if ($groups->isNotEmpty())<div><dt class="text-empower-muted">Groups</dt><dd class="pt-1">{{ $groups->join(', ') }}</dd></div>@endif
         </dl>
 
         @if ($canManageMembers)
@@ -212,9 +215,7 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
         </x-ui.card>
     @endif
 
-    @if ($canEnroll)
-        <livewire:member-training :member-id="$member->id" :key="'training-'.$member->id.'-'.$member->membership_status->value" />
-    @endif
+    <livewire:member-training :member-id="$member->id" :key="'training-'.$member->id.'-'.$member->membership_status->value" />
 
     @if ($suspensions->isNotEmpty())
         <section class="flex flex-col gap-3">

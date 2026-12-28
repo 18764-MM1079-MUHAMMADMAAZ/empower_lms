@@ -42,9 +42,10 @@ new class extends Component
     private function member(): CompanyMember
     {
         $company = app(CompanyContext::class)->current() ?? abort(403);
-        $this->authorize('manageEnrollments', $company);
+        $member = $company->members()->findOrFail($this->memberId);
+        $this->authorize('view', $member);
 
-        return $company->members()->findOrFail($this->memberId);
+        return $member;
     }
 
     public function render(): View
@@ -53,6 +54,7 @@ new class extends Component
 
         return $this->view([
             'member' => $member,
+            'canManage' => auth()->user()->can('manageEnrollments', $member->company),
             'enrollments' => Enrollment::query()->with('course')->where('company_member_id', $member->id)->latest('enrolled_at')->latest('id')->get(),
         ]);
     }
@@ -62,7 +64,7 @@ new class extends Component
 <section class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-semibold text-navy">Training</h2>
-        @if ($member->isActive())
+        @if ($canManage && $member->isActive())
             <x-ui.button variant="secondary" :href="route('company.enrollments', ['person' => $member->id])" wire:navigate>Enroll in courses</x-ui.button>
         @endif
     </div>
@@ -82,7 +84,7 @@ new class extends Component
                     <td>{{ $enrollment->enrolled_at->format('M j, Y') }}@if ($enrollment->assignment_source === AssignmentSource::Rule)<span class="block text-xs text-empower-muted">By a rule</span>@endif</td>
                     <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
                     <td>
-                        @if ($enrollment->status->isOpen())
+                        @if ($canManage && $enrollment->status->isOpen())
                             <div class="flex flex-wrap justify-end">
                                 @if ($enrollment->status === EnrollmentStatus::Active)
                                     <x-ui.button variant="ghost" wire:click="pause({{ $enrollment->id }})">Pause<span class="sr-only"> {{ $enrollment->course->title }}</span></x-ui.button>

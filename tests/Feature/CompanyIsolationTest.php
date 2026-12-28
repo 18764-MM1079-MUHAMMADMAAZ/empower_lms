@@ -11,6 +11,8 @@ use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\Invitation;
 use App\Modules\Companies\Models\JoinRequest;
 use App\Modules\Courses\Models\Course;
+use App\Modules\Departments\Models\Cohort;
+use App\Modules\Departments\Models\Department;
 use App\Modules\Enrollments\Models\CourseAssignmentRule;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Identity\Enums\UserStatus;
@@ -49,14 +51,14 @@ class CompanyIsolationTest extends TestCase
             ->map->getName()->sort()->values()->all();
 
         // Before adding a route to this list, add a test that opens it with a record of another company.
-        $this->assertSame(['access', 'company.approvals', 'company.bulk-upload', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.invitations', 'company.people', 'company.person', 'company.rules', 'dashboard', 'training'], $routes);
+        $this->assertSame(['access', 'company.approvals', 'company.bulk-upload', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.groups', 'company.invitations', 'company.people', 'company.person', 'company.rules', 'dashboard', 'training'], $routes);
     }
 
     public function test_company_pages_need_a_sign_in(): void
     {
         $member = $this->member($this->riverside);
 
-        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('company.courses'), route('company.enrollments'), route('company.bulk-upload'), route('company.rules'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
+        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('company.courses'), route('company.enrollments'), route('company.bulk-upload'), route('company.groups'), route('company.rules'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -295,6 +297,31 @@ class CompanyIsolationTest extends TestCase
         $page->set('search', 'a')->assertStatus(419);
     }
 
+    public function test_groups_of_another_company_are_out_of_reach(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $this->member($this->lakeside, AccessRole::CompanyAdmin, $admin->user);
+        $own = Department::factory()->for($this->riverside)->create();
+        $foreign = ['department' => Department::factory()->for($this->lakeside)->create(['name' => 'Foreign']), 'cohort' => Cohort::factory()->for($this->lakeside)->create(['name' => 'Foreign'])];
+        $stranger = $this->member($this->lakeside);
+        $this->actingAs($admin->user)->withSession(['company_id' => $this->riverside->id]);
+
+        $this->get(route('company.groups'))->assertOk()->assertDontSee('Foreign');
+
+        foreach ($foreign as $kind => $group) {
+            Livewire::test('member-groups', ['kind' => $kind, 'companyId' => $this->riverside->id])->call('open', $group->id)->assertNotFound();
+            $page = Livewire::test('pages::company.enrollments')->set('group', "{$kind}-{$group->id}");
+            $kind === 'cohort' ? $page->assertNotFound() : $page->assertSet('people', []);
+        }
+
+        Livewire::test('member-groups', ['kind' => 'department', 'companyId' => $this->riverside->id])->call('open', $own->id)
+            ->set('people', [(string) $stranger->id])->call('addPeople')->assertHasErrors('people')
+            ->set('parent', (string) $foreign['department']->id)->call('save')->assertHasErrors('parent')
+            ->set('manager', (string) $stranger->id)->call('appoint')->assertNotFound();
+        Livewire::test('member-groups', ['kind' => 'department', 'companyId' => $this->lakeside->id])->assertStatus(419);
+        $this->assertDatabaseCount('department_members', 0);
+    }
+
     public function test_an_upload_stays_in_the_open_company(): void
     {
         $manager = $this->member($this->riverside, AccessRole::CompanyManager);
@@ -342,7 +369,7 @@ class CompanyIsolationTest extends TestCase
         $this->get(route('training', $elsewhere))->assertNotFound();
         $this->get(route('training', $colleague))->assertNotFound();
         $this->get(route('company.enrollments'))->assertForbidden();
-        Livewire::test('member-training', ['memberId' => $learner->id])->assertForbidden();
+        Livewire::test('member-training', ['memberId' => $learner->id])->assertNotFound();
     }
 
     public function test_only_admins_open_role_requests(): void
