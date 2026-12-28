@@ -17,13 +17,13 @@
             </button>
         @endisset
 
-        <a href="{{ route('home') }}" class="flex items-center gap-3">
+        <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-3">
             <img src="{{ asset('images/logo.webp') }}" alt="Empower" class="h-8 w-auto">
-            <span class="rounded bg-info-soft px-2 py-0.5 text-xs font-bold text-info">LMS</span>
+            <span class="hidden rounded bg-info-soft px-2 py-0.5 text-xs font-bold text-info sm:inline">LMS</span>
         </a>
 
         @isset($header)
-            <div class="ml-auto flex items-center gap-3">{{ $header }}</div>
+            <div class="ml-auto flex min-w-0 items-center gap-3">{{ $header }}</div>
         @endisset
     </header>
 

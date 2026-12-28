@@ -227,7 +227,8 @@ class EnrollmentTest extends TestCase
         [$enrollment, $page, $file] = $this->lesson();
 
         $this->actingAs($this->ann->user)->get(route('dashboard'))->assertOk()->assertSee('Safety')->assertSee($page);
-        $this->get($page)->assertOk()->assertSee('Exits')->assertSee($file);
+        $this->get($page)->assertOk()->assertSee('Exits');
+        $this->get(route('training.lesson', [$enrollment, Lesson::query()->sole()]))->assertOk()->assertSee($file);
         $this->get($file)->assertOk();
         $enrollment->forceFill(['status' => EnrollmentStatus::Completed, 'completed_at' => now()])->save();
         $this->safety->prerequisites()->attach($this->privacy);
@@ -246,6 +247,8 @@ class EnrollmentTest extends TestCase
 
         $this->actingAs($this->ann->user)->get($page)->assertOk()->assertSee($reason)->assertDontSee('Exits')->assertDontSee($file);
         $this->get($file)->assertNotFound();
+        $this->get(route('training.lesson', [$enrollment, Lesson::query()->sole()]))->assertRedirect($page);
+        $this->assertDatabaseCount('lesson_progress', 0);
         $this->get(route('dashboard'))->assertOk()->assertDontSee($page);
     }
 

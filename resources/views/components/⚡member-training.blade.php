@@ -6,6 +6,7 @@ use App\Modules\Enrollments\Actions\ChangeEnrollment;
 use App\Modules\Enrollments\Enums\AssignmentSource;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
+use App\Modules\Learning\Services\CourseProgress;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -48,14 +49,16 @@ new class extends Component
         return $member;
     }
 
-    public function render(): View
+    public function render(CourseProgress $progress): View
     {
         $member = $this->member();
+        $enrollments = Enrollment::query()->with('course')->where('company_member_id', $member->id)->latest('enrolled_at')->latest('id')->get();
 
         return $this->view([
             'member' => $member,
             'canManage' => auth()->user()->can('manageEnrollments', $member->company),
-            'enrollments' => Enrollment::query()->with('course')->where('company_member_id', $member->id)->latest('enrolled_at')->latest('id')->get(),
+            'enrollments' => $enrollments,
+            'progress' => $progress->for($enrollments),
         ]);
     }
 };
@@ -77,11 +80,12 @@ new class extends Component
         <x-ui.empty-state title="No courses yet">This person has not been enrolled in a course.</x-ui.empty-state>
     @else
         <x-ui.table caption="Training">
-            <x-slot:head><th scope="col">Course</th><th scope="col">Enrolled</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
+            <x-slot:head><th scope="col">Course</th><th scope="col">Enrolled</th><th scope="col">Progress</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
             @foreach ($enrollments as $enrollment)
                 <tr wire:key="enrollment-{{ $enrollment->id }}">
                     <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-muted">Time {{ $enrollment->cycle }}</span>@endif</td>
                     <td>{{ $enrollment->enrolled_at->format('M j, Y') }}@if ($enrollment->assignment_source === AssignmentSource::Rule)<span class="block text-xs text-empower-muted">By a rule</span>@endif</td>
+                    <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" />@if ($enrollment->completed_at !== null)<span class="block text-xs text-empower-muted">Finished {{ $enrollment->completed_at->format('M j, Y') }}</span>@endif</td>
                     <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
                     <td>
                         @if ($canManage && $enrollment->status->isOpen())

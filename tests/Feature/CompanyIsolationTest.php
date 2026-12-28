@@ -11,6 +11,8 @@ use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\Invitation;
 use App\Modules\Companies\Models\JoinRequest;
 use App\Modules\Courses\Models\Course;
+use App\Modules\Courses\Models\CourseSection;
+use App\Modules\Courses\Models\Lesson;
 use App\Modules\Departments\Models\Cohort;
 use App\Modules\Departments\Models\Department;
 use App\Modules\Enrollments\Models\CourseAssignmentRule;
@@ -51,7 +53,7 @@ class CompanyIsolationTest extends TestCase
             ->map->getName()->sort()->values()->all();
 
         // Before adding a route to this list, add a test that opens it with a record of another company.
-        $this->assertSame(['access', 'company.approvals', 'company.bulk-upload', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.groups', 'company.invitations', 'company.people', 'company.person', 'company.rules', 'dashboard', 'training'], $routes);
+        $this->assertSame(['access', 'company.approvals', 'company.bulk-upload', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.groups', 'company.invitations', 'company.people', 'company.person', 'company.rules', 'dashboard', 'training', 'training.lesson'], $routes);
     }
 
     public function test_company_pages_need_a_sign_in(): void
@@ -368,6 +370,13 @@ class CompanyIsolationTest extends TestCase
         $this->get(route('dashboard'))->assertOk()->assertDontSee($elsewhere->course->title);
         $this->get(route('training', $elsewhere))->assertNotFound();
         $this->get(route('training', $colleague))->assertNotFound();
+
+        foreach ([$elsewhere, $colleague] as $enrollment) {
+            $lesson = Lesson::factory()->for(CourseSection::factory()->for($enrollment->course), 'section')->create();
+            $this->get(route('training.lesson', [$enrollment, $lesson]))->assertNotFound();
+        }
+
+        $this->assertDatabaseCount('lesson_progress', 0);
         $this->get(route('company.enrollments'))->assertForbidden();
         Livewire::test('member-training', ['memberId' => $learner->id])->assertNotFound();
     }

@@ -3,12 +3,14 @@
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Enrollments\Services\CourseEntry;
+use App\Modules\Learning\Services\CourseProgress;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
+/** One course of the learner: what it is about, how far they are and all its lessons. */
 new #[Layout('layouts::portal'), Title('Course')] class extends Component
 {
     #[Locked]
@@ -19,16 +21,17 @@ new #[Layout('layouts::portal'), Title('Course')] class extends Component
         $this->enrollmentId = $enrollment->id;
     }
 
-    public function render(CompanyContext $context, CourseEntry $entry): View
+    public function render(CompanyContext $context, CourseEntry $entry, CourseProgress $progress): View
     {
         $company = $context->current() ?? abort(403);
         $enrollment = $entry->enrollments(auth()->user(), $company)->with('course')->findOrFail($this->enrollmentId);
         $closed = $entry->closed(auth()->user(), $company, collect([$enrollment]))[$enrollment->id] ?? null;
 
         return $this->view([
+            'enrollment' => $enrollment,
             'course' => $enrollment->course,
             'closed' => $closed,
-            'sections' => $closed === null ? $enrollment->course->sections()->with('lessons.file')->get() : null,
+            'outline' => $closed === null ? $progress->outline($enrollment) : null,
         ]);
     }
 };
@@ -41,7 +44,18 @@ new #[Layout('layouts::portal'), Title('Course')] class extends Component
 
     @if ($closed !== null)
         <x-ui.alert tone="warning" title="You cannot open this course right now">{{ $closed }}</x-ui.alert>
+    @elseif ($outline->lessons->isEmpty())
+        <x-ui.empty-state title="No lessons yet">This course has no content.</x-ui.empty-state>
     @else
-        <x-course-outline :$sections />
+        @if ($enrollment->completed_at !== null)
+            <x-ui.alert tone="success" title="You finished this course">Finished on {{ $enrollment->completed_at->format('M j, Y') }}. You can look back at the lessons at any time.</x-ui.alert>
+        @endif
+
+        <x-ui.card title="Your progress">
+            <x-ui.progress :progress="$outline->progress()" label="Progress of this course" />
+            <div><x-ui.button :href="route('training.lesson', [$enrollment, $outline->current()])" wire:navigate>{{ $enrollment->completed_at !== null ? 'Look back' : ($outline->isStarted() ? 'Continue' : 'Start') }}</x-ui.button></div>
+        </x-ui.card>
+
+        <x-ui.card title="Lessons"><x-course-steps :$outline /></x-ui.card>
     @endif
 </div>

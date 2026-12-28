@@ -7,6 +7,7 @@ use App\Modules\Courses\Models\Course;
 use App\Modules\Enrollments\Actions\EnrollMembers;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
+use App\Modules\Learning\Services\CourseProgress;
 use App\Modules\Departments\Enums\DepartmentStatus;
 use App\Modules\Departments\Services\DepartmentTree;
 use Illuminate\Contracts\View\View;
@@ -125,11 +126,17 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
         return '%'.addcslashes(trim($text), '%_\\').'%';
     }
 
-    public function render(DepartmentTree $tree): View
+    public function render(DepartmentTree $tree, CourseProgress $progress): View
     {
         $company = $this->company();
         $chosen = array_filter($this->people, is_numeric(...));
         $available = Course::query()->availableTo($company)->with(['prerequisites' => fn ($required) => $required->availableTo($company)])->orderBy('title')->orderBy('id')->get();
+        $enrollments = Enrollment::query()->with(['member.user', 'course'])->where('company_id', $company->id)
+            ->when(EnrollmentStatus::tryFrom($this->status), fn (Builder $query, EnrollmentStatus $status) => $query->where('status', $status))
+            ->when(trim($this->search) !== '', fn (Builder $query) => $query->where(fn (Builder $either) => $either
+                ->whereHas('member.user', fn (Builder $user) => $user->where(fn (Builder $match) => $match->where('name', 'like', $this->term($this->search))->orWhere('email', 'like', $this->term($this->search))))
+                ->orWhereHas('course', fn (Builder $course) => $course->where('title', 'like', $this->term($this->search)))))
+            ->latest('enrolled_at')->latest('id')->paginate(25);
 
         return $this->view([
             // The chosen people stay in the list, whatever is searched for.
@@ -144,12 +151,8 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
             'cohorts' => $company->cohorts()->where('status', DepartmentStatus::Active)->orderBy('name')->get(),
             'available' => $available,
             'missing' => $available->whereIn('id', $this->courses)->flatMap->prerequisites->unique('id')->whereNotIn('id', $this->courses)->pluck('title'),
-            'enrollments' => Enrollment::query()->with(['member.user', 'course'])->where('company_id', $company->id)
-                ->when(EnrollmentStatus::tryFrom($this->status), fn (Builder $query, EnrollmentStatus $status) => $query->where('status', $status))
-                ->when(trim($this->search) !== '', fn (Builder $query) => $query->where(fn (Builder $either) => $either
-                    ->whereHas('member.user', fn (Builder $user) => $user->where(fn (Builder $match) => $match->where('name', 'like', $this->term($this->search))->orWhere('email', 'like', $this->term($this->search))))
-                    ->orWhereHas('course', fn (Builder $course) => $course->where('title', 'like', $this->term($this->search)))))
-                ->latest('enrolled_at')->latest('id')->paginate(25),
+            'enrollments' => $enrollments,
+            'progress' => $progress->for($enrollments->getCollection()),
         ]);
     }
 };
@@ -237,12 +240,13 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
             <x-ui.empty-state title="No enrollments found">Enroll people above, or search for something else.</x-ui.empty-state>
         @else
             <x-ui.table caption="Enrollments">
-                <x-slot:head><th scope="col">Person</th><th scope="col">Course</th><th scope="col">Enrolled</th><th scope="col">Status</th></x-slot:head>
+                <x-slot:head><th scope="col">Person</th><th scope="col">Course</th><th scope="col">Enrolled</th><th scope="col">Progress</th><th scope="col">Status</th></x-slot:head>
                 @foreach ($enrollments as $enrollment)
                     <tr wire:key="enrollment-{{ $enrollment->id }}">
                         <td><a href="{{ route('company.person', $enrollment->member) }}" wire:navigate class="font-medium text-accent-dark underline">{{ $enrollment->member->user->name }}</a></td>
                         <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-muted">Time {{ $enrollment->cycle }}</span>@endif</td>
                         <td>{{ $enrollment->enrolled_at->format('M j, Y') }}</td>
+                        <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" /></td>
                         <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
                     </tr>
                 @endforeach

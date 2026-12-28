@@ -21,6 +21,17 @@ enum LessonType: string
         };
     }
 
+    /** For learners, who need not know where the content is kept. */
+    public function shortLabel(): string
+    {
+        return match ($this) {
+            self::Text => 'Text',
+            self::Video, self::VideoLink => 'Video',
+            self::Pdf => 'PDF',
+            self::Document => 'File to download',
+        };
+    }
+
     public function hasFile(): bool
     {
         return in_array($this, [self::Video, self::Pdf, self::Document], true);
