@@ -4,9 +4,13 @@ namespace Tests\Feature;
 
 use App\Modules\Companies\Actions\SuspendMembership;
 use App\Modules\Companies\Enums\CompanyStatus;
+use App\Modules\Companies\Enums\InvitationStatus;
 use App\Modules\Companies\Enums\SuspensionReason;
 use App\Modules\Companies\Models\Company;
+use App\Modules\Companies\Models\Invitation;
+use App\Modules\Companies\Models\JoinRequest;
 use App\Modules\Identity\Enums\UserStatus;
+use App\Modules\Roles\Actions\ChangeAccessRole;
 use App\Modules\Roles\Enums\AccessRole;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -40,14 +44,14 @@ class CompanyIsolationTest extends TestCase
             ->map->getName()->sort()->values()->all();
 
         // Before adding a route to this list, add a test that opens it with a record of another company.
-        $this->assertSame(['company.people', 'company.person', 'dashboard'], $routes);
+        $this->assertSame(['company.invitations', 'company.people', 'company.person', 'dashboard'], $routes);
     }
 
     public function test_company_pages_need_a_sign_in(): void
     {
         $member = $this->member($this->riverside);
 
-        foreach ([route('dashboard'), route('company.people'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
+        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -179,6 +183,42 @@ class CompanyIsolationTest extends TestCase
 
         $this->get(route('dashboard'))->assertForbidden()->assertSee('turned off');
         $this->assertGuest();
+    }
+
+    public function test_a_manager_cannot_touch_invitations_and_requests_of_another_company(): void
+    {
+        $manager = $this->member($this->riverside, AccessRole::CompanyManager);
+        $this->member($this->lakeside, AccessRole::CompanyAdmin, $manager->user);
+        $invitation = Invitation::factory()->for($this->lakeside)->create();
+        $request = JoinRequest::factory()->for($this->lakeside)->create();
+        $this->actingAs($manager->user)->withSession(['company_id' => $this->riverside->id]);
+
+        $this->get(route('company.invitations'))->assertOk()->assertDontSee($invitation->email)->assertDontSee($request->email);
+
+        foreach (['resend' => $invitation, 'cancel' => $invitation, 'approve' => $request, 'decline' => $request] as $action => $record) {
+            Livewire::test('pages::company.invitations')->call($action, $record->id)->assertNotFound();
+            $this->assertSame('open', $record->fresh()->status->value);
+        }
+    }
+
+    public function test_a_learner_cannot_open_invitations(): void
+    {
+        $this->actingAs($this->member($this->riverside)->user);
+
+        $this->get(route('company.invitations'))->assertForbidden();
+    }
+
+    public function test_losing_the_manager_role_stops_an_open_invitations_page(): void
+    {
+        $manager = $this->member($this->riverside, AccessRole::CompanyManager);
+        $invitation = Invitation::factory()->for($this->riverside)->create();
+        $this->actingAs($manager->user);
+        $page = Livewire::test('pages::company.invitations');
+
+        app(ChangeAccessRole::class)->revoke($manager, AccessRole::CompanyManager, by: null);
+
+        $page->call('cancel', $invitation->id)->assertForbidden();
+        $this->assertSame(InvitationStatus::Open, $invitation->fresh()->status);
     }
 
     public function test_search_treats_wildcards_as_text(): void

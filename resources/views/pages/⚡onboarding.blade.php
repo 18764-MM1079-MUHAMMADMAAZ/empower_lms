@@ -1,5 +1,10 @@
 <?php
 
+use App\Modules\Companies\Actions\AskToJoin;
+use App\Modules\Companies\Enums\JoinRequestStatus;
+use App\Modules\Companies\Http\InvitationController;
+use App\Modules\Companies\Models\Invitation;
+use App\Modules\Companies\Models\JoinRequest;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Identity\Http\MarketplaceSignInController;
@@ -10,6 +15,7 @@ use App\Modules\Roles\Enums\TrainingRoleKey;
 use App\Modules\Roles\Enums\TrainingRoleSource;
 use App\Modules\Roles\Services\PartnerTrainingRole;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
@@ -29,16 +35,13 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
         }
     }
 
-    public function confirm(StartProvisioning $provisioning, PartnerTrainingRole $partnerRole): void
+    public function confirm(StartProvisioning $provisioning): void
     {
         $identity = $this->identity();
         abort_if($identity?->practice === null, 403);
 
-        $fixed = $partnerRole->for($identity);
-
-        if ($fixed === null) {
-            $this->validate(['role' => ['required', Rule::in(array_column($partnerRole->choices(), 'value'))]], ['role.*' => 'Choose your role.']);
-        }
+        $invitation = $this->invitation($identity);
+        [$role, $source] = $this->fixedRole($identity, $invitation) ?? [$this->chosenRole(), TrainingRoleSource::User];
 
         if (! RateLimiter::attempt('onboarding:'.$identity->subject, 5, fn (): bool => true)) {
             $this->addError('role', 'Please wait a minute and try again.');
@@ -46,8 +49,55 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
             return;
         }
 
-        $provisioning->start($identity, $fixed ?? TrainingRoleKey::from($this->role), $fixed === null ? TrainingRoleSource::User : TrainingRoleSource::Partner);
+        $provisioning->start($identity, $role, $source, $invitation);
         $this->enterWhenReady();
+    }
+
+    public function askToJoin(AskToJoin $ask): void
+    {
+        $identity = $this->identity();
+        abort_unless($identity?->practice !== null && $this->canAsk($identity), 403);
+
+        [$role] = $this->fixedRole($identity, null) ?? [$this->chosenRole()];
+        $ask->handle($identity, $role);
+    }
+
+    private function canAsk(MarketplaceIdentity $identity): bool
+    {
+        $request = ProvisioningRequest::latestFor($identity);
+
+        return $request?->status === ProvisioningStatus::Refused
+            && $request->refusal->canAskToJoin()
+            && $this->invitation($identity) === null
+            && in_array(JoinRequest::of($identity)?->status, [null, JoinRequestStatus::Approved], true);
+    }
+
+    /**
+     * Null when nobody decided the role yet. A role from the partner goes before the one in the invitation.
+     *
+     * @return array{TrainingRoleKey, TrainingRoleSource}|null
+     */
+    private function fixedRole(MarketplaceIdentity $identity, ?Invitation $invitation): ?array
+    {
+        $partner = app(PartnerTrainingRole::class)->for($identity);
+
+        return match (true) {
+            $partner !== null => [$partner, TrainingRoleSource::Partner],
+            $invitation !== null => [TrainingRoleKey::from($invitation->trainingRole->key), TrainingRoleSource::Manager],
+            default => null,
+        };
+    }
+
+    private function chosenRole(): TrainingRoleKey
+    {
+        $this->validate(['role' => ['required', Rule::in(array_column(app(PartnerTrainingRole::class)->choices(), 'value'))]], ['role.*' => 'Choose your role.']);
+
+        return TrainingRoleKey::from($this->role);
+    }
+
+    private function invitation(MarketplaceIdentity $identity): ?Invitation
+    {
+        return Invitation::usableBy($identity, session(InvitationController::OPENED));
     }
 
     /** Called again and again while the queue finishes the setup. */
@@ -61,7 +111,7 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
         }
 
         // The request belongs to the Marketplace user ID that this browser session proved.
-        session()->forget(MarketplaceSignInController::PENDING_IDENTITY);
+        session()->forget([MarketplaceSignInController::PENDING_IDENTITY, InvitationController::OPENED]);
         Auth::login($request->user);
         $request->user->forceFill(['last_login_at' => now()])->save();
         app(CompanyContext::class)->openPractice($request->user, $identity->practice);
@@ -78,12 +128,21 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
     public function render(PartnerTrainingRole $partnerRole): View
     {
         $identity = $this->identity();
+        $joins = $identity?->practice !== null;
+        $invitation = $joins ? $this->invitation($identity) : null;
+        $openedId = session(InvitationController::OPENED);
 
         return $this->view([
             'identity' => $identity,
-            'fixedRole' => $identity === null ? null : $partnerRole->for($identity),
+            'fixedRole' => $joins ? ($this->fixedRole($identity, $invitation)[0] ?? null) : null,
             'choices' => $partnerRole->choices(),
-            'request' => $identity?->practice === null ? null : ProvisioningRequest::latestFor($identity),
+            'request' => $joins ? ProvisioningRequest::latestFor($identity) : null,
+            'invitation' => $invitation,
+            // Opened an invitation, but signed in with a practice it does not belong to.
+            'otherPractice' => $joins && $invitation === null && $openedId !== null && Invitation::query()->whereKey($openedId)
+                ->whereHas('company', fn (Builder $company) => $company->where('partner', '!=', $identity->practice->partner)->orWhere('external_practice_id', '!=', $identity->practice->id))->exists(),
+            'joinStatus' => $joins && $invitation === null ? JoinRequest::of($identity)?->status : null,
+            'canAsk' => $joins && $this->canAsk($identity),
         ]);
     }
 };
@@ -107,7 +166,15 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
                     <x-ui.alert tone="danger" title="We could not finish your setup">The Empower team has been told. You can try again now or sign in again later.</x-ui.alert>
                 @endif
 
-                @if ($request?->status === ProvisioningStatus::Refused)
+                @if ($otherPractice)
+                    <x-ui.alert tone="warning" title="Your invitation is for another practice">You signed in with {{ $identity->practice->name }}. To use the invitation, sign out and sign in with the practice that invited you.</x-ui.alert>
+                @endif
+
+                @if ($joinStatus === JoinRequestStatus::Open)
+                    <x-ui.alert title="You asked to join">Someone who manages {{ $identity->practice->name }} has to approve it. We will then send an email to {{ $identity->email }}.</x-ui.alert>
+                @elseif ($joinStatus === JoinRequestStatus::Declined)
+                    <x-ui.alert tone="warning" title="Your request was declined">Please talk to your practice's admin. They can still invite you.</x-ui.alert>
+                @elseif ($invitation === null && $request?->status === ProvisioningStatus::Refused)
                     <x-ui.alert tone="warning" title="You cannot join yet">{{ $request->refusal->message() }}</x-ui.alert>
                 @endif
 
@@ -118,7 +185,8 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
                     @endif
                 </dl>
 
-                <form wire:submit="confirm" class="flex flex-col gap-4">
+                @if (! in_array($joinStatus, [JoinRequestStatus::Open, JoinRequestStatus::Declined], true))
+                <form wire:key="{{ $canAsk ? 'ask' : 'confirm' }}" wire:submit="{{ $canAsk ? 'askToJoin' : 'confirm' }}" class="flex flex-col gap-4">
                     @if ($fixedRole === null)
                         <x-ui.field name="role" label="Your role" hint="It decides which courses you get." required>
                             <x-ui.select name="role" wire:model="role">
@@ -134,8 +202,9 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
                         @enderror
                     @endif
 
-                    <x-ui.button type="submit">{{ $request === null ? 'Confirm and continue' : 'Try again' }}</x-ui.button>
+                    <x-ui.button type="submit">{{ $canAsk ? 'Ask to join' : ($request === null || $invitation !== null ? 'Confirm and continue' : 'Try again') }}</x-ui.button>
                 </form>
+                @endif
             @endif
 
             <div class="flex flex-wrap justify-center gap-2">

@@ -4,6 +4,7 @@ namespace App\Modules\Integrations\Marketplace\Models;
 
 use App\Models\User;
 use App\Modules\Companies\Models\Company;
+use App\Modules\Companies\Models\Invitation;
 use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Identity\Enums\MarketplacePartner;
 use App\Modules\Integrations\Marketplace\Enums\ProvisioningRefusal;
@@ -68,6 +69,12 @@ class ProvisioningRequest extends Model
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /** @return BelongsTo<Invitation, $this> */
+    public function invitation(): BelongsTo
+    {
+        return $this->belongsTo(Invitation::class);
     }
 
     /** @return BelongsTo<TrainingRole, $this> */

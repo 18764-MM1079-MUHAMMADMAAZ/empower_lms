@@ -5,6 +5,7 @@ namespace App\Modules\Integrations\Marketplace\Actions;
 use App\Models\User;
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Companies\Models\Invitation;
 use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
 use App\Modules\Integrations\Marketplace\Exceptions\MarketplaceRequestFailed;
@@ -30,7 +31,7 @@ class StartProvisioning
     ) {}
 
     /** Tries at once; when that does not work, the queue carries on. */
-    public function start(MarketplaceIdentity $identity, TrainingRoleKey $role, TrainingRoleSource $source): ProvisioningRequest
+    public function start(MarketplaceIdentity $identity, TrainingRoleKey $role, TrainingRoleSource $source, ?Invitation $invitation = null): ProvisioningRequest
     {
         $request = ProvisioningRequest::query()->where('pending_key', ProvisioningRequest::pendingKey($identity))->first();
 
@@ -46,6 +47,7 @@ class StartProvisioning
             'claims' => $identity->toClaims(),
             'training_role_id' => TrainingRole::query()->where('key', $role)->where('is_active', true)->sole()->id,
             'role_source' => $source,
+            'invitation_id' => $invitation?->id,
             'status' => ProvisioningStatus::Pending,
             'pending_key' => ProvisioningRequest::pendingKey($identity),
         ]);

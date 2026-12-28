@@ -44,6 +44,18 @@ class Company extends Model
         return $this->hasMany(CompanyMember::class);
     }
 
+    /** @return HasMany<Invitation, $this> */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(Invitation::class);
+    }
+
+    /** @return HasMany<JoinRequest, $this> */
+    public function joinRequests(): HasMany
+    {
+        return $this->hasMany(JoinRequest::class);
+    }
+
     /** @return HasMany<CompanyEntitlement, $this> */
     public function entitlements(): HasMany
     {

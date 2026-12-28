@@ -15,4 +15,9 @@ class CompanyPolicy
     {
         return $this->access->allows($user, $company->id, CompanyPermission::ViewMembers);
     }
+
+    public function manageMembers(User $user, Company $company): bool
+    {
+        return $this->access->allows($user, $company->id, CompanyPermission::ManageMembers);
+    }
 }

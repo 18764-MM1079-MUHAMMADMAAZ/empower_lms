@@ -6,6 +6,7 @@ use App\Modules\Companies\Http\EnsureCompanyContext;
 use App\Modules\Identity\Http\EnsureUserIsActive;
 use App\Modules\Roles\Http\EnsurePlatformAdmin;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
@@ -30,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Lazy loading, unknown attributes and silently dropped fields are errors while developing.
         Model::shouldBeStrict(! $this->app->isProduction());
+
+        // Practice names come from outside: in an email they must stay text and never become a link.
+        Markdown::withSecuredEncoding();
 
         // Training records must survive a mistyped migrate:fresh or db:wipe.
         DB::prohibitDestructiveCommands($this->app->isProduction());

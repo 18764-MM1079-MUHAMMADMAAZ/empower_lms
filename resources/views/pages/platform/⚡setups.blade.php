@@ -1,5 +1,8 @@
 <?php
 
+use App\Modules\Companies\Actions\DecideJoinRequest;
+use App\Modules\Companies\Enums\JoinRequestStatus;
+use App\Modules\Companies\Models\JoinRequest;
 use App\Modules\Integrations\Marketplace\Actions\StartProvisioning;
 use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
 use App\Modules\Integrations\Marketplace\Models\ProvisioningRequest;
@@ -19,19 +22,43 @@ new #[Layout('layouts::portal'), Title('Account setups')] class extends Componen
         $provisioning->retry(ProvisioningRequest::query()->findOrFail($requestId), auth()->user());
     }
 
+    public function approve(int $requestId, DecideJoinRequest $decide): void
+    {
+        $decide->approve(JoinRequest::query()->findOrFail($requestId), auth()->user());
+    }
+
+    public function decline(int $requestId, DecideJoinRequest $decide): void
+    {
+        $decide->decline(JoinRequest::query()->findOrFail($requestId), auth()->user());
+    }
+
     public function render(PlatformAccess $platform): View
     {
         abort_unless($platform->isAdmin(auth()->user()), 404);
 
         return $this->view(['requests' => ProvisioningRequest::query()
             ->whereIn('status', [ProvisioningStatus::Failed, ProvisioningStatus::Pending])
-            ->latest('id')->paginate(25)]);
+            ->latest('id')->paginate(25),
+            'joinRequests' => JoinRequest::query()->with(['company', 'trainingRole'])->where('status', JoinRequestStatus::Open)->oldest('requested_at')->limit(100)->get(),
+        ]);
     }
 };
 ?>
 
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="Account setups" description="People who tried to join and whose setup is waiting or could not be finished." />
+
+    @error('request')
+        <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
+    @enderror
+
+    @if ($joinRequests->isNotEmpty())
+        <section class="flex flex-col gap-3">
+            <h2 class="text-lg font-semibold text-navy">Asking to join a practice</h2>
+            <p class="text-sm text-empower-subtle">Practices normally decide this themselves. Practices without a manager need you.</p>
+            <x-join-requests :requests="$joinRequests" show-company />
+        </section>
+    @endif
 
     @if ($requests->isEmpty())
         <x-ui.empty-state title="Nothing to do">Every account setup has been finished.</x-ui.empty-state>

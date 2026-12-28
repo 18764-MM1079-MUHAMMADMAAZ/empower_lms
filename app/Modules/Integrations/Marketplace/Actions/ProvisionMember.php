@@ -6,8 +6,11 @@ use App\Models\User;
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Companies\Enums\CompanyStatus;
+use App\Modules\Companies\Enums\InvitationStatus;
+use App\Modules\Companies\Enums\JoinRequestStatus;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
+use App\Modules\Companies\Models\Invitation;
 use App\Modules\Entitlements\Actions\SyncEntitlement;
 use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Identity\Enums\UserStatus;
@@ -98,15 +101,9 @@ class ProvisionMember
 
         if ($member === null) {
             if (CompanyMember::query()->where('company_id', $company->id)->lockForUpdate()->first() !== null) {
-                throw new ProvisioningRefused(ProvisioningRefusal::InvitationNeeded);
-            }
-
-            foreach ($record->entitlements as $entitlement) {
-                $this->syncEntitlement->handle($company, $entitlement);
-            }
-
-            if ($company->entitlements()->effective()->doesntExist()) {
-                throw new ProvisioningRefused(ProvisioningRefusal::NoPackage);
+                $this->acceptInvitation($request, $user);
+            } else {
+                $this->openForFirstMember($company, $record);
             }
 
             $this->join($company, $user, $request);
@@ -121,6 +118,38 @@ class ProvisionMember
             ->where('external_practice_id', $request->external_practice_id)
             ->where('status', ProvisioningStatus::Failed)
             ->update(['status' => ProvisioningStatus::Completed, 'claims' => null, 'user_id' => $user->id, 'company_id' => $company->id]);
+    }
+
+    /** @throws ProvisioningRefused */
+    private function openForFirstMember(Company $company, PracticeRecord $record): void
+    {
+        foreach ($record->entitlements as $entitlement) {
+            $this->syncEntitlement->handle($company, $entitlement);
+        }
+
+        if ($company->entitlements()->effective()->doesntExist()) {
+            throw new ProvisioningRefused(ProvisioningRefusal::NoPackage);
+        }
+    }
+
+    /** @throws ProvisioningRefused */
+    private function acceptInvitation(ProvisioningRequest $request, User $user): void
+    {
+        if ($request->invitation_id === null) {
+            throw new ProvisioningRefused(ProvisioningRefusal::InvitationNeeded);
+        }
+
+        // Checked again under a lock: it can have been used or cancelled since the page was opened.
+        $invitation = Invitation::query()->with('company')->lockForUpdate()->findOrFail($request->invitation_id);
+
+        if (! $invitation->isUsable($request->created_at)
+            || $invitation->company->partner !== $request->partner
+            || $invitation->company->external_practice_id !== $request->external_practice_id
+            || ! in_array($invitation->external_user_id, [null, $request->external_user_id], true)) {
+            throw new ProvisioningRefused(ProvisioningRefusal::InvitationUnusable);
+        }
+
+        $invitation->forceFill(['status' => InvitationStatus::Accepted, 'accepted_by_user_id' => $user->id, 'accepted_at' => now()])->save();
     }
 
     /** Everyone who joins this company waits here for the one before them. */
@@ -177,6 +206,10 @@ class ProvisionMember
         ]);
         $member->save();
 
-        $this->audit->record(AuditAction::MemberJoined, $member, $company->id, $user, after: ['training_role' => $request->trainingRole->key, 'decided_by' => $request->role_source->value]);
+        // They got in another way, for example by an invitation that crossed with their request.
+        $company->joinRequests()->where('external_user_id', $request->external_user_id)->where('status', JoinRequestStatus::Open)
+            ->update(['status' => JoinRequestStatus::Approved, 'decided_at' => now()]);
+
+        $this->audit->record(AuditAction::MemberJoined, $member, $company->id, $user, after: ['training_role' => $request->trainingRole->key, 'decided_by' => $request->role_source->value, 'invitation_id' => $request->invitation_id]);
     }
 }

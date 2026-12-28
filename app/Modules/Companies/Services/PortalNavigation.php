@@ -29,6 +29,10 @@ class PortalNavigation
             if ($this->access->allows($user, $company->id, CompanyPermission::ViewMembers)) {
                 $links[] = ['route' => 'company.people', 'label' => 'People'];
             }
+
+            if ($this->access->allows($user, $company->id, CompanyPermission::ManageMembers)) {
+                $links[] = ['route' => 'company.invitations', 'label' => 'Invitations'];
+            }
         }
 
         if ($this->platform->isAdmin($user)) {

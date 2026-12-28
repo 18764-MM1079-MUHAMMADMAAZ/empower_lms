@@ -4,6 +4,7 @@ namespace App\Modules\Identity\Http;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Companies\Http\InvitationController;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Identity\Actions\RecordMarketplaceSignIn;
 use App\Modules\Identity\Data\MarketplacePractice;
@@ -46,8 +47,10 @@ class MarketplaceSignInController extends Controller
             return $this->failed($e);
         }
 
-        // A new person in this browser: nothing of an earlier session may carry over.
+        // A new person in this browser: only where they were going and the invitation they opened
+        // carry over. The invitation works for its own practice alone.
         $intended = $request->session()->pull('url.intended');
+        $invitationId = $request->session()->pull(InvitationController::OPENED);
         Auth::logout();
         $request->session()->invalidate();
 
@@ -64,6 +67,10 @@ class MarketplaceSignInController extends Controller
         }
 
         $request->session()->put(self::PENDING_IDENTITY, $identity->toClaims());
+
+        if ($invitationId !== null) {
+            $request->session()->put(InvitationController::OPENED, $invitationId);
+        }
 
         return redirect()->route('onboarding');
     }

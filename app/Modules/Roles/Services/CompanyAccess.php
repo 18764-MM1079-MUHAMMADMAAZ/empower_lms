@@ -10,6 +10,7 @@ use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
 use Closure;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * The only place that answers "may this user do this in that company?". The company is always named,
@@ -38,6 +39,20 @@ class CompanyAccess
                 ->where('membership_status', MembershipStatus::Active)
                 ->whereRelation('company', 'status', CompanyStatus::Active)
                 ->exists();
+    }
+
+    /**
+     * Active members who hold a permission themselves; platform admins are not included.
+     *
+     * @return Collection<int, User>
+     */
+    public function membersWith(int $companyId, CompanyPermission $permission): Collection
+    {
+        $active = CompanyMember::query()->where('company_id', $companyId)
+            ->where('membership_status', MembershipStatus::Active)
+            ->whereRelation('user', 'status', UserStatus::Active)->pluck('user_id');
+
+        return $this->within(new User, $companyId, fn (): Collection => User::permission($permission->value)->whereKey($active)->get());
     }
 
     /**

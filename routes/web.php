@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Companies\Http\CompanySwitchController;
+use App\Modules\Companies\Http\InvitationController;
 use App\Modules\Identity\Http\MarketplaceSignInController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,8 @@ Route::controller(MarketplaceSignInController::class)->group(function (): void {
     Route::get('/signed-out', 'signedOut')->name('signed-out');
 });
 
+Route::get('/invitation/{token}', InvitationController::class)->name('invitation')->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]+');
+
 // For people the Marketplace has confirmed, with or without an LMS account.
 Route::livewire('/onboarding', 'pages::onboarding')->name('onboarding')->middleware('active');
 
@@ -28,6 +31,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/dashboard', 'pages::dashboard')->name('dashboard');
         Route::livewire('/company/people', 'pages::company.people')->name('company.people');
         Route::livewire('/company/people/{member}', 'pages::company.person')->name('company.person')->whereNumber('member');
+        Route::livewire('/company/invitations', 'pages::company.invitations')->name('company.invitations');
     });
 
     Route::middleware('platform')->prefix('platform')->name('platform.')->group(function (): void {
