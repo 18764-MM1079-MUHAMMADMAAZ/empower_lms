@@ -1,0 +1,26 @@
+{
+    "event_id": "evt_01J1ENTITLEMENT",
+    "type": "entitlement.changed",
+    "reason": "order_cancelled",
+    "occurred_at": "2026-12-28T10:00:00Z",
+    "data": {
+        "practice": {
+            "partner": "talkehr",
+            "id": "1011163",
+            "name": "Example Clinic",
+            "state": "TX"
+        },
+        "entitlements": [
+            {
+                "entitlement_id": "order:8812",
+                "order_id": "8812",
+                "product": "professional",
+                "access_scope": "practice_wide",
+                "status": "suspended",
+                "starts_at": "2026-12-01T00:00:00Z",
+                "ends_at": null,
+                "version": 15
+            }
+        ]
+    }
+}

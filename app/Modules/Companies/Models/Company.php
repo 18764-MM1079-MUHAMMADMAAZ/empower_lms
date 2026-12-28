@@ -36,6 +36,7 @@ class Company extends Model
             'partner' => MarketplacePartner::class,
             'status' => CompanyStatus::class,
             'initial_admin_assigned_at' => 'datetime',
+            'external_version' => 'integer',
         ];
     }
 

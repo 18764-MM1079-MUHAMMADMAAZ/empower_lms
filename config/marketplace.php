@@ -43,4 +43,20 @@ return [
         'client_secret' => env('MARKETPLACE_API_CLIENT_SECRET'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Empower Marketplace events
+    |--------------------------------------------------------------------------
+    |
+    | The Marketplace signs the changes it reports to /api/marketplace/webhooks.
+    | To replace the secret, move the old one to "previous" until the
+    | Marketplace uses the new one. Without a secret every event is refused.
+    |
+    */
+
+    'webhooks' => [
+        'secret' => env('MARKETPLACE_WEBHOOK_SECRET'),
+        'previous_secret' => env('MARKETPLACE_WEBHOOK_PREVIOUS_SECRET'),
+    ],
+
 ];

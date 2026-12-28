@@ -63,6 +63,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/courses/{course}/preview', 'pages::platform.course-preview')->name('course.preview')->whereNumber('course');
         Route::livewire('/course-rules', 'pages::platform.rules')->name('rules');
         Route::livewire('/course-categories', 'pages::platform.categories')->name('categories');
+        Route::livewire('/marketplace-events', 'pages::platform.events')->name('events');
         Route::livewire('/account-setups', 'pages::platform.setups')->name('setups');
         Route::livewire('/role-requests', 'pages::platform.approvals')->name('approvals');
     });

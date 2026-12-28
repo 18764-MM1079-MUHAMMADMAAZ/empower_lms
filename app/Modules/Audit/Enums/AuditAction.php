@@ -6,6 +6,7 @@ enum AuditAction: string
 {
     case UserProfileChanged = 'user.profile_changed';
     case CompanyCreated = 'company.created';
+    case CompanyChanged = 'company.changed';
     case MemberJoined = 'member.joined';
     case InvitationSent = 'invitation.sent';
     case InvitationResent = 'invitation.resent';
@@ -13,6 +14,7 @@ enum AuditAction: string
     case JoinRequestApproved = 'join_request.approved';
     case JoinRequestDeclined = 'join_request.declined';
     case ProvisioningRetried = 'provisioning.retried';
+    case WebhookEventRetried = 'webhook_event.retried';
     case MembershipSuspended = 'membership.suspended';
     case MembershipSuspensionLifted = 'membership.suspension_lifted';
     case TrainingRoleChanged = 'training_role.changed';

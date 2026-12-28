@@ -25,7 +25,7 @@ class ExternalIdentity extends Model
      */
     protected function casts(): array
     {
-        return ['is_staff' => 'boolean', 'last_authenticated_at' => 'datetime'];
+        return ['is_staff' => 'boolean', 'lms_access' => 'boolean', 'external_version' => 'integer', 'last_authenticated_at' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

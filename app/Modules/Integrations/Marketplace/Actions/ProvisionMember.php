@@ -203,7 +203,7 @@ class ProvisionMember
             ->where('provider', ExternalIdentity::MARKETPLACE)->where('external_user_id', $identity->subject)->first();
 
         if ($external !== null) {
-            return $external->user->status === UserStatus::Active ? $external->user : throw new ProvisioningRefused(ProvisioningRefusal::UserBlocked);
+            return $external->user->status === UserStatus::Active && $external->lms_access ? $external->user : throw new ProvisioningRefused(ProvisioningRefusal::UserBlocked);
         }
 
         $user = User::query()->create(['name' => $identity->name, 'email' => $identity->email]);

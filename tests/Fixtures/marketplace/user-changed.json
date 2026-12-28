@@ -1,0 +1,14 @@
+{
+    "event_id": "evt_01J1USER",
+    "type": "user.changed",
+    "reason": "user_deactivated",
+    "occurred_at": "2026-12-28T10:00:00Z",
+    "data": {
+        "user_id": "53",
+        "status": "inactive",
+        "lms_access": true,
+        "name": "Ann Lee",
+        "email": "ann.lee@example.com",
+        "version": 7
+    }
+}
