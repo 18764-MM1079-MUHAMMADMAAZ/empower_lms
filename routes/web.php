@@ -3,6 +3,7 @@
 use App\Modules\Companies\Http\CompanySwitchController;
 use App\Modules\Companies\Http\InvitationController;
 use App\Modules\Courses\Http\LessonFileController;
+use App\Modules\Identity\Http\DemoSignInController;
 use App\Modules\Identity\Http\MarketplaceSignInController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,4 +59,6 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
 if (app()->isLocal()) {
     Route::view('/dev/ui', 'dev.ui')->name('dev.ui');
+    Route::get('/dev/sign-in', [DemoSignInController::class, 'choose'])->name('dev.sign-in');
+    Route::post('/dev/sign-in', [DemoSignInController::class, 'signIn']);
 }

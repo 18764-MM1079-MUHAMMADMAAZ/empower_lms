@@ -8,5 +8,9 @@
         @else
             <p class="text-sm text-empower-muted">Compliance training for your practice. To start, sign in to Empower Marketplace and choose <strong class="text-empower-text">Go to LMS</strong>.</p>
         @endif
+
+        @if (app()->isLocal())
+            <x-ui.button variant="secondary" :href="route('dev.sign-in')">Demo sign-in (this computer only)</x-ui.button>
+        @endif
     </x-ui.card>
 </x-layouts::guest>

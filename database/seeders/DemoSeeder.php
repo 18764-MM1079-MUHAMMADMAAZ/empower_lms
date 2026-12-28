@@ -12,19 +12,28 @@ use App\Modules\Entitlements\Enums\EntitlementStatus;
 use App\Modules\Identity\Enums\MarketplacePartner;
 use App\Modules\Identity\Models\ExternalIdentity;
 use App\Modules\Roles\Actions\ChangeAccessRole;
+use App\Modules\Roles\Actions\ChangePlatformAdmin;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\TrainingRoleKey;
 use App\Modules\Roles\Models\TrainingRole;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 /** Made-up people and practices for local work. Safe to run again. */
 class DemoSeeder extends Seeder
 {
     public function run(): void
     {
+        // It creates a platform admin.
+        if (! app()->environment('local', 'testing')) {
+            throw new RuntimeException('Demo data is only for local work.');
+        }
+
         if (Company::query()->where('slug', 'demo-riverside')->doesntExist()) {
             $this->createPractices();
         }
+
+        $this->createPlatformAdmin();
 
         // Riverside has bought training, Lakeside has not.
         app(SyncEntitlement::class)->handle(
@@ -33,9 +42,18 @@ class DemoSeeder extends Seeder
         );
     }
 
+    private function createPlatformAdmin(): void
+    {
+        $identity = ExternalIdentity::query()->with('user')->where('provider', ExternalIdentity::MARKETPLACE)->where('external_user_id', '900009')->first()
+            ?? ExternalIdentity::factory()
+                ->for(User::factory()->create(['name' => 'Sam Super Admin', 'email' => 'sam.super.admin@demo.test']))
+                ->create(['external_user_id' => '900009', 'external_email' => 'sam.super.admin@demo.test', 'is_staff' => true]);
+
+        app(ChangePlatformAdmin::class)->grant($identity->user, by: null);
+    }
+
     private function createPractices(): void
     {
-
         $roles = TrainingRole::query()->pluck('id', 'key');
 
         // The same practice number at two partners: two different companies.
