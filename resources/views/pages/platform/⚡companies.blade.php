@@ -30,6 +30,7 @@ new #[Layout('layouts::portal'), Title('All companies')] class extends Component
 
         return $this->view(['companies' => Company::query()
             ->withCount('members')
+            ->withExists(['entitlements as has_training' => fn ($entitlement) => $entitlement->effective()])
             ->where(fn ($match) => $match->where('name', 'like', $term)->orWhere('external_practice_id', 'like', $term))
             ->orderBy('name')->orderBy('id')
             ->paginate(25)]);
@@ -48,7 +49,7 @@ new #[Layout('layouts::portal'), Title('All companies')] class extends Component
         <x-ui.empty-state title="No companies found">Try another name or practice ID.</x-ui.empty-state>
     @else
         <x-ui.table caption="Companies">
-            <x-slot:head><th scope="col">Name</th><th scope="col">Partner</th><th scope="col">Practice ID</th><th scope="col">State</th><th scope="col">People</th><th scope="col">Status</th></x-slot:head>
+            <x-slot:head><th scope="col">Name</th><th scope="col">Partner</th><th scope="col">Practice ID</th><th scope="col">State</th><th scope="col">People</th><th scope="col">Training package</th><th scope="col">Status</th></x-slot:head>
             @foreach ($companies as $company)
                 <tr wire:key="{{ $company->id }}">
                     <td class="font-medium">{{ $company->name }}</td>
@@ -56,6 +57,7 @@ new #[Layout('layouts::portal'), Title('All companies')] class extends Component
                     <td>{{ $company->external_practice_id }}</td>
                     <td>{{ $company->state_code ?? '—' }}</td>
                     <td>{{ $company->members_count }}</td>
+                    <td><x-ui.badge :tone="$company->has_training ? 'success' : 'neutral'">{{ $company->has_training ? 'Active' : 'None' }}</x-ui.badge></td>
                     <td><x-ui.badge :tone="$company->status === CompanyStatus::Active ? 'success' : 'danger'">{{ $company->status === CompanyStatus::Active ? 'Active' : 'Suspended' }}</x-ui.badge></td>
                 </tr>
             @endforeach

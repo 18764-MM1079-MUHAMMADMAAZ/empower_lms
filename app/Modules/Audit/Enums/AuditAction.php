@@ -9,6 +9,7 @@ enum AuditAction: string
     case MembershipSuspensionLifted = 'membership.suspension_lifted';
     case AccessRoleGranted = 'access_role.granted';
     case AccessRoleRevoked = 'access_role.revoked';
+    case EntitlementChanged = 'entitlement.changed';
     case PlatformAdminGranted = 'platform_admin.granted';
     case PlatformAdminRevoked = 'platform_admin.revoked';
 }

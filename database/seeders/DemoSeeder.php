@@ -6,6 +6,9 @@ use App\Models\User;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Departments\Models\Department;
+use App\Modules\Entitlements\Actions\SyncEntitlement;
+use App\Modules\Entitlements\Data\EntitlementState;
+use App\Modules\Entitlements\Enums\EntitlementStatus;
 use App\Modules\Identity\Enums\MarketplacePartner;
 use App\Modules\Identity\Models\ExternalIdentity;
 use App\Modules\Roles\Actions\ChangeAccessRole;
@@ -14,14 +17,24 @@ use App\Modules\Roles\Enums\TrainingRoleKey;
 use App\Modules\Roles\Models\TrainingRole;
 use Illuminate\Database\Seeder;
 
-/** Made-up people and practices for local work. Runs once: a second run finds them and stops. */
+/** Made-up people and practices for local work. Safe to run again. */
 class DemoSeeder extends Seeder
 {
     public function run(): void
     {
-        if (Company::query()->where('slug', 'demo-riverside')->exists()) {
-            return;
+        if (Company::query()->where('slug', 'demo-riverside')->doesntExist()) {
+            $this->createPractices();
         }
+
+        // Riverside has bought training, Lakeside has not.
+        app(SyncEntitlement::class)->handle(
+            Company::query()->where('slug', 'demo-riverside')->sole(),
+            new EntitlementState('order:demo-1', 1, EntitlementStatus::Active, now()->startOfYear(), orderId: 'demo-1', product: 'professional'),
+        );
+    }
+
+    private function createPractices(): void
+    {
 
         $roles = TrainingRole::query()->pluck('id', 'key');
 

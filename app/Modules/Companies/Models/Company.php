@@ -5,6 +5,7 @@ namespace App\Modules\Companies\Models;
 use App\Modules\Companies\Enums\CompanyStatus;
 use App\Modules\Companies\Policies\CompanyPolicy;
 use App\Modules\Departments\Models\Department;
+use App\Modules\Entitlements\Models\CompanyEntitlement;
 use App\Modules\Identity\Enums\MarketplacePartner;
 use Database\Factories\CompanyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -41,6 +42,12 @@ class Company extends Model
     public function members(): HasMany
     {
         return $this->hasMany(CompanyMember::class);
+    }
+
+    /** @return HasMany<CompanyEntitlement, $this> */
+    public function entitlements(): HasMany
+    {
+        return $this->hasMany(CompanyEntitlement::class);
     }
 
     /** @return HasMany<Department, $this> */
