@@ -38,6 +38,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/company/role-requests', 'pages::company.approvals')->name('company.approvals');
         Route::livewire('/training/{enrollment}', 'pages::training')->name('training')->whereNumber('enrollment');
         Route::livewire('/company/enrollments', 'pages::company.enrollments')->name('company.enrollments');
+        Route::livewire('/company/bulk-upload', 'pages::company.bulk-upload')->name('company.bulk-upload');
         Route::livewire('/company/course-rules', 'pages::company.rules')->name('company.rules');
         Route::livewire('/company/courses', 'pages::company.courses')->name('company.courses');
         Route::livewire('/company/courses/{course}', 'pages::company.course')->name('company.course')->whereNumber('course');

@@ -14,7 +14,8 @@ class InvitationToJoin extends Notification implements ShouldBeEncrypted, Should
 {
     use Queueable;
 
-    public function __construct(private readonly string $companyName, private readonly string $token, private readonly string $expiresOn)
+    /** @param  list<string>  $courses  titles */
+    public function __construct(private readonly string $companyName, private readonly string $token, private readonly string $expiresOn, public readonly array $courses = [])
     {
         $this->onQueue('mail');
         $this->afterCommit();
@@ -28,9 +29,19 @@ class InvitationToJoin extends Notification implements ShouldBeEncrypted, Should
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
+        $message = (new MailMessage)
             ->subject($this->companyName.' invites you to Empower LMS')
-            ->line($this->companyName.' has added you to its training on Empower LMS.')
+            ->line($this->companyName.' has added you to its training on Empower LMS.');
+
+        if ($this->courses !== []) {
+            $message->line('Your courses:');
+
+            foreach ($this->courses as $course) {
+                $message->line($course);
+            }
+        }
+
+        return $message
             ->line('Open your invitation and sign in with your Empower Marketplace account.')
             ->action('Open invitation', $this->url())
             ->line('The link is for you only and works until '.$this->expiresOn.'. If you did not expect this email, you can ignore it.');
@@ -43,6 +54,6 @@ class InvitationToJoin extends Notification implements ShouldBeEncrypted, Should
 
     public static function for(Invitation $invitation, string $token): self
     {
-        return new self($invitation->company->name, $token, $invitation->expires_at->format('F j, Y'));
+        return new self($invitation->company->name, $token, $invitation->expires_at->format('F j, Y'), $invitation->courses()->availableTo($invitation->company)->pluck('title')->all());
     }
 }

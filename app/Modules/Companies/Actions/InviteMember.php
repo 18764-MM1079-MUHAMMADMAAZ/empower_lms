@@ -23,12 +23,16 @@ class InviteMember
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    /** @throws ValidationException */
-    public function handle(Company $company, string $name, string $email, TrainingRoleKey $role, User $by): Invitation
+    /**
+     * @param  list<int>  $courseIds  what the person is enrolled in when they join; the caller checked them
+     *
+     * @throws ValidationException
+     */
+    public function handle(Company $company, string $name, string $email, TrainingRoleKey $role, User $by, array $courseIds = [], ?int $batchId = null): Invitation
     {
         $email = Str::lower(trim($email));
 
-        return DB::transaction(function () use ($company, $name, $email, $role, $by): Invitation {
+        return DB::transaction(function () use ($company, $name, $email, $role, $by, $courseIds, $batchId): Invitation {
             Company::query()->lockForUpdate()->findOrFail($company->id);
 
             if ($company->members()->whereHas('user', fn (Builder $user) => $user->where('email', $email))->exists()) {
@@ -39,7 +43,7 @@ class InviteMember
                 throw ValidationException::withMessages(['email' => 'This person already has an invitation. You can send it again below.']);
             }
 
-            return $this->send($this->draft($company, trim($name), $email, TrainingRole::query()->where('key', $role)->sole()->id, $by), AuditAction::InvitationSent, $by);
+            return $this->send($this->draft($company, trim($name), $email, TrainingRole::query()->where('key', $role)->sole()->id, $by), AuditAction::InvitationSent, $by, $courseIds, $batchId);
         });
     }
 
@@ -61,6 +65,19 @@ class InviteMember
             $invitation = $open ?? $this->draft($company, $request->name, $request->email, $request->training_role_id, $by);
 
             return $this->send($invitation->forceFill(['external_user_id' => $request->external_user_id]), $open === null ? AuditAction::InvitationSent : AuditAction::InvitationResent, $by);
+        });
+    }
+
+    /**
+     * Adds courses to an invitation that is still open and sends it again with all of its courses.
+     *
+     * @param  list<int>  $courseIds  the caller checked them
+     */
+    public function addCourses(Invitation $invitation, array $courseIds, int $batchId, User $by): void
+    {
+        DB::transaction(function () use ($invitation, $courseIds, $batchId, $by): void {
+            $invitation = Invitation::query()->where('status', InvitationStatus::Open)->lockForUpdate()->findOrFail($invitation->id);
+            $this->send($invitation, AuditAction::InvitationResent, $by, $courseIds, $batchId);
         });
     }
 
@@ -106,7 +123,8 @@ class InviteMember
         ]);
     }
 
-    private function send(Invitation $invitation, AuditAction $action, User $by): Invitation
+    /** @param  list<int>  $courseIds */
+    private function send(Invitation $invitation, AuditAction $action, User $by, array $courseIds = [], ?int $batchId = null): Invitation
     {
         $token = Str::random(64);
         $invitation->forceFill([
@@ -114,6 +132,14 @@ class InviteMember
             'last_sent_at' => now(),
             'expires_at' => now()->addDays(Invitation::VALID_DAYS),
         ])->save();
+
+        DB::table('invitation_courses')->insertOrIgnore(array_map(fn (int $courseId): array => [
+            'company_id' => $invitation->company_id,
+            'invitation_id' => $invitation->id,
+            'course_id' => $courseId,
+            'enrollment_batch_id' => $batchId,
+            'created_at' => now(),
+        ], $courseIds));
 
         $this->audit->record($action, $invitation, $invitation->company_id, $by);
         Notification::route('mail', $invitation->email)->notify(InvitationToJoin::for($invitation, $token));

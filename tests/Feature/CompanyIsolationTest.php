@@ -18,6 +18,7 @@ use App\Modules\Roles\Actions\ChangeAccessRole;
 use App\Modules\Roles\Enums\AccessRole;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route as RouteDefinition;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
@@ -48,14 +49,14 @@ class CompanyIsolationTest extends TestCase
             ->map->getName()->sort()->values()->all();
 
         // Before adding a route to this list, add a test that opens it with a record of another company.
-        $this->assertSame(['access', 'company.approvals', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.invitations', 'company.people', 'company.person', 'company.rules', 'dashboard', 'training'], $routes);
+        $this->assertSame(['access', 'company.approvals', 'company.bulk-upload', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.invitations', 'company.people', 'company.person', 'company.rules', 'dashboard', 'training'], $routes);
     }
 
     public function test_company_pages_need_a_sign_in(): void
     {
         $member = $this->member($this->riverside);
 
-        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('company.courses'), route('company.enrollments'), route('company.rules'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
+        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('company.courses'), route('company.enrollments'), route('company.bulk-upload'), route('company.rules'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -292,6 +293,23 @@ class CompanyIsolationTest extends TestCase
         $page = Livewire::test('pages::company.enrollments');
         session(['company_id' => $this->lakeside->id]);
         $page->set('search', 'a')->assertStatus(419);
+    }
+
+    public function test_an_upload_stays_in_the_open_company(): void
+    {
+        $manager = $this->member($this->riverside, AccessRole::CompanyManager);
+        $this->member($this->lakeside, AccessRole::CompanyAdmin, $manager->user);
+        $foreign = $this->member($this->lakeside);
+        $file = fn (): UploadedFile => UploadedFile::fake()->createWithContent('staff.csv', "Name,Email,Role\nX,{$foreign->user->email},NP\n");
+        $this->actingAs($manager->user)->withSession(['company_id' => $this->riverside->id]);
+
+        // Someone of another practice is a stranger here: the report must not say that they have an account.
+        $this->get(route('company.bulk-upload'))->assertOk();
+        $page = Livewire::test('pages::company.bulk-upload')->set('file', $file())->call('check')->assertSee('Will be invited')->assertDontSee('Already');
+
+        session(['company_id' => $this->lakeside->id]);
+        $page->call('save')->assertStatus(419);
+        $this->assertDatabaseCount('invitations', 0);
     }
 
     public function test_an_admin_cannot_touch_rules_of_another_company(): void

@@ -5,6 +5,7 @@ namespace App\Modules\Companies\Models;
 use App\Models\User;
 use App\Modules\Companies\Enums\CompanyStatus;
 use App\Modules\Companies\Enums\InvitationStatus;
+use App\Modules\Courses\Models\Course;
 use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Roles\Models\TrainingRole;
 use Database\Factories\InvitationFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
 
 /** Lets one person join a company that already has members. Only a hash of its link is kept. */
@@ -88,6 +90,12 @@ class Invitation extends Model
     public function trainingRole(): BelongsTo
     {
         return $this->belongsTo(TrainingRole::class);
+    }
+
+    /** @return BelongsToMany<Course, $this> what the person is enrolled in when they join */
+    public function courses(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'invitation_courses')->withPivot('enrollment_batch_id')->orderBy('title');
     }
 
     /** @return BelongsTo<User, $this> */

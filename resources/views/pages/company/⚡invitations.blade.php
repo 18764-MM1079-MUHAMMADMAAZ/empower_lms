@@ -119,7 +119,9 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header title="Invitations" description="Decide who joins this practice." />
+    <x-ui.page-header title="Invitations" description="Decide who joins this practice.">
+        <x-slot:actions><x-ui.button variant="secondary" :href="route('company.bulk-upload')" wire:navigate>Upload a list</x-ui.button></x-slot:actions>
+    </x-ui.page-header>
 
     @if ($notice !== '')
         <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>

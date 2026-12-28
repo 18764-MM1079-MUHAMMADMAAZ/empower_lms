@@ -13,6 +13,7 @@ use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Companies\Models\Invitation;
 use App\Modules\Enrollments\Actions\ApplyAssignmentRules;
+use App\Modules\Enrollments\Actions\EnrollFromInvitation;
 use App\Modules\Entitlements\Actions\SyncEntitlement;
 use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Identity\Enums\UserStatus;
@@ -41,6 +42,7 @@ class ProvisionMember
         private readonly SyncEntitlement $syncEntitlement,
         private readonly AppointFirstAdmin $appointFirstAdmin,
         private readonly RequestAccessRole $requestAccessRole,
+        private readonly EnrollFromInvitation $enrollFromInvitation,
         private readonly ApplyAssignmentRules $assignmentRules,
         private readonly AuditLogger $audit,
     ) {}
@@ -107,8 +109,10 @@ class ProvisionMember
         $member = CompanyMember::query()->where('company_id', $company->id)->where('user_id', $user->id)->lockForUpdate()->first();
 
         if ($member === null) {
+            $invitation = null;
+
             if (CompanyMember::query()->where('company_id', $company->id)->lockForUpdate()->first() !== null) {
-                $this->acceptInvitation($request, $user);
+                $invitation = $this->acceptInvitation($request, $user);
             } else {
                 $this->openForFirstMember($company, $record);
             }
@@ -117,6 +121,10 @@ class ProvisionMember
 
             if (! $this->appointFirstAdmin->handle($member, $identity)) {
                 $this->requestAccessRole->forNewMember($member, $identity, $request->trainingRole->key);
+            }
+
+            if ($invitation !== null) {
+                $this->enrollFromInvitation->handle($member, $invitation);
             }
 
             $this->assignmentRules->forMember($member);
@@ -146,7 +154,7 @@ class ProvisionMember
     }
 
     /** @throws ProvisioningRefused */
-    private function acceptInvitation(ProvisioningRequest $request, User $user): void
+    private function acceptInvitation(ProvisioningRequest $request, User $user): Invitation
     {
         if ($request->invitation_id === null) {
             throw new ProvisioningRefused(ProvisioningRefusal::InvitationNeeded);
@@ -163,6 +171,8 @@ class ProvisionMember
         }
 
         $invitation->forceFill(['status' => InvitationStatus::Accepted, 'accepted_by_user_id' => $user->id, 'accepted_at' => now()])->save();
+
+        return $invitation;
     }
 
     /** Everyone who joins this company waits here for the one before them. */
