@@ -85,7 +85,7 @@ new class extends Component
         $kind = $this->kind();
         $user = auth()->user();
         $columns = $reports->columns($kind, $this->companyId === null);
-        $rows = $reports->query($kind, $user, $this->companyId, $this->filters())->paginate(25);
+        $rows = $reports->page($reports->query($kind, $user, $this->companyId, $this->filters()), 25);
         $departments = $this->companyId === null ? collect() : $tree->of($this->companyId);
 
         if ($this->companyId !== null && ! $rights->allows($user, $this->companyId, CompanyPermission::ViewReports)) {

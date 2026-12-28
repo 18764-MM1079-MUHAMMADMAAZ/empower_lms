@@ -42,7 +42,7 @@ class BuildExport implements ShouldQueue
         $columns = $reports->columns($export->kind, $export->company_id === null);
         $total = $query->count();
         $source = $total <= self::IN_ORDER ? $query->limit(self::IN_ORDER)->get()->lazy()
-            : $query->reorder()->lazyById(1000, str($query->columns[0])->before(' as ')->toString(), 'row_id')->take($export->format->maxRows());
+            : $query->reorder()->lazyById(1000, $reports->idColumn($query), 'row_id')->take($export->format->maxRows());
 
         $rows = 0;
         $path = $files->write($export, array_values($columns), (function () use ($source, $reports, $export, $columns, &$rows) {

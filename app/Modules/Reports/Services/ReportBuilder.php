@@ -27,7 +27,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Database\Query\Builder as BuilderContract;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Every report as one query. Each query starts with what the reader may see, and the filters only
@@ -87,6 +89,25 @@ class ReportBuilder
             ->when($companyId === null && $filters->practice !== '' && ! in_array($kind, [ReportKind::FailedSetups, ReportKind::IntegrationErrors], true), fn (Builder $q) => $q->where('c.name', 'like', $this->term($filters->practice)))
             ->when($date !== null && $filters->from !== null, fn (Builder $q) => $q->where($date, '>=', $filters->from.' 00:00:00'))
             ->when($date !== null && $filters->until !== null, fn (Builder $q) => $q->where($date, '<=', $filters->until.' 23:59:59'));
+    }
+
+    /**
+     * One page of a query(). The IDs are looked up first, so that counts and progress are worked out
+     * for the rows of this page only, not for every row before sorting.
+     *
+     * @return LengthAwarePaginator<int, object>
+     */
+    public function page(Builder $query, int $perPage): LengthAwarePaginator
+    {
+        $page = $query->cloneWithout(['columns'])->cloneWithoutBindings(['select'])->select($this->idColumn($query).' as row_id')->paginate($perPage);
+
+        return $page->setCollection($query->clone()->whereIn($this->idColumn($query), $page->pluck('row_id'))->get());
+    }
+
+    /** The column behind "row_id". */
+    public function idColumn(Builder $query): string
+    {
+        return Str::before($query->columns[0], ' as ');
     }
 
     /**

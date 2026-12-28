@@ -28,6 +28,7 @@ use App\Modules\Roles\Enums\AccessRole;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
@@ -289,5 +290,23 @@ class ReportTest extends TestCase
         Livewire::test('reports')->assertNotFound();
         Livewire::test('pages::platform.overview')->assertNotFound();
         Livewire::test('pages::platform.reports')->assertNotFound();
+    }
+
+    #[DataProvider('kinds')]
+    public function test_the_pages_show_every_row_once_and_in_order(ReportKind $kind): void
+    {
+        $reports = app(ReportBuilder::class);
+        $query = $reports->query($kind, $this->platformAdmin(), null, ReportFilters::of([]));
+        $all = $query->clone()->get();
+        $rows = collect();
+
+        foreach (range(1, max(1, $all->count())) as $number) {
+            Paginator::currentPageResolver(fn (): int => $number);
+            $page = $reports->page($query, 1);
+            $this->assertSame($all->count(), $page->total());
+            $rows->push(...$page->items());
+        }
+
+        $this->assertEquals($all, $rows);
     }
 }
