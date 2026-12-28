@@ -13,6 +13,7 @@ use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Models\CourseSection;
 use App\Modules\Courses\Models\Lesson;
 use App\Modules\Departments\Models\Department;
+use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Entitlements\Enums\EntitlementStatus;
 use App\Modules\Entitlements\Models\CompanyEntitlement;
@@ -114,6 +115,22 @@ class CertificateTest extends TestCase
         $this->actingAs($this->ann->user)->get(route('companies.choose'))->assertSee(route('certificates'));
         $this->get(route('certificates'))->assertOk()->assertSee($certificate->number);
         $this->get(route('certificate.download', $certificate))->assertOk();
+    }
+
+    public function test_history_and_profile_show_every_practice_and_only_oneself(): void
+    {
+        $this->finish();
+        $other = $this->member(Company::factory()->create(['name' => 'Lakeside']), user: $this->ann->user);
+        Enrollment::factory()->for($other, 'member')->for(Course::factory()->state(['title' => 'Safety']))->create(['status' => EnrollmentStatus::Withdrawn]);
+        Enrollment::factory()->for($this->member($this->company), 'member')->for(Course::factory()->state(['title' => 'Not mine']))->create();
+        app(SuspendMembership::class)->handle($other, SuspensionReason::RemovedByCompany);
+        app(SuspendMembership::class)->handle($this->ann, SuspensionReason::RemovedByCompany);
+
+        $this->get(route('history'))->assertRedirect(route('login'));
+        $this->actingAs($this->ann->user)->get(route('history'))->assertOk()->assertSee(['Privacy', 'Riverside', '100%', 'Finished', 'Safety', 'Lakeside', 'Withdrawn'])
+            ->assertSee(route('certificate.download', Certificate::query()->sole()))->assertDontSee('Not mine');
+        $this->get(route('profile'))->assertOk()->assertSee([$this->ann->user->email, 'Riverside', 'Lakeside', 'Suspended']);
+        $this->get(route('companies.choose'))->assertSee([route('history'), route('profile')]);
     }
 
     public function test_only_the_right_people_download_a_certificate(): void

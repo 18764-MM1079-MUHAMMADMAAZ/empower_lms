@@ -25,7 +25,7 @@ class PortalNavigation
         $company = $this->context->current();
         $links = [];
         // These stay when access to a practice has ended.
-        $own = [['route' => 'certificates', 'label' => 'My certificates']];
+        $own = [['route' => 'certificates', 'label' => 'My certificates'], ['route' => 'history', 'label' => 'Training history'], ['route' => 'profile', 'label' => 'Profile']];
 
         if ($company !== null) {
             $links = [['route' => 'dashboard', 'label' => 'My training'], ...$own];

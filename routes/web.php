@@ -31,6 +31,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/companies', [CompanySwitchController::class, 'choose'])->name('companies.choose');
     Route::get('/lesson-files/{file}', LessonFileController::class)->name('lesson-file')->whereNumber('file');
     // One's own records, from every practice: they stay when access to a practice has ended.
+    Route::livewire('/training-history', 'pages::history')->name('history');
+    Route::livewire('/profile', 'pages::profile')->name('profile');
     Route::livewire('/my-certificates', 'pages::certificates')->name('certificates');
     Route::get('/certificates/{certificate}/download', [CertificateController::class, 'download'])->name('certificate.download')->whereNumber('certificate')->middleware('throttle:60,1');
     Route::post('/companies/switch', [CompanySwitchController::class, 'switch'])->name('companies.switch');
