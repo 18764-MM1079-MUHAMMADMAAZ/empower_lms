@@ -5,6 +5,7 @@ namespace App\Modules\Companies\Services;
 use App\Models\User;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Departments\Services\PeopleAccess;
+use App\Modules\Reports\Services\ReportAccess;
 use App\Modules\Roles\Enums\CompanyPermission;
 use App\Modules\Roles\Services\CompanyAccess;
 use App\Modules\Roles\Services\PlatformAccess;
@@ -17,6 +18,7 @@ class PortalNavigation
         private readonly CompanyAccess $access,
         private readonly PlatformAccess $platform,
         private readonly PeopleAccess $people,
+        private readonly ReportAccess $reports,
     ) {}
 
     /** @return array{company: ?Company, canSwitch: bool, links: list<array{route: string, label: string}>} */
@@ -29,6 +31,11 @@ class PortalNavigation
 
         if ($company !== null) {
             $links = [['route' => 'dashboard', 'label' => 'My training'], ...$own];
+
+            if ($this->reports->kinds($user, $company->id) !== []) {
+                $links[] = ['route' => 'company.overview', 'label' => 'Practice overview'];
+                $links[] = ['route' => 'company.reports', 'label' => 'Reports'];
+            }
 
             if ($this->people->seesAny($user, $company->id)) {
                 $links[] = ['route' => 'company.people', 'label' => 'People'];
@@ -60,6 +67,8 @@ class PortalNavigation
         }
 
         if ($this->platform->isAdmin($user)) {
+            $links[] = ['route' => 'platform.overview', 'label' => 'Platform overview'];
+            $links[] = ['route' => 'platform.reports', 'label' => 'All reports'];
             $links[] = ['route' => 'platform.companies', 'label' => 'All companies'];
             $links[] = ['route' => 'platform.courses', 'label' => 'Global courses'];
             $links[] = ['route' => 'platform.rules', 'label' => 'Global course rules'];

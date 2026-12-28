@@ -32,6 +32,14 @@ class PeopleAccess
             ->whereIn('department_id', $this->managedDepartments($user, $companyId)));
     }
 
+    /** @return Builder<CompanyMember> whose training results the user may see in reports */
+    public function reportable(User $user, int $companyId): Builder
+    {
+        return $this->access->allows($user, $companyId, CompanyPermission::ViewReports)
+            ? CompanyMember::query()->where('company_members.company_id', $companyId)
+            : $this->visible($user, $companyId);
+    }
+
     /** @return list<int> with the departments below them */
     public function managedDepartments(User $user, int $companyId): array
     {

@@ -53,14 +53,14 @@ class CompanyIsolationTest extends TestCase
             ->map->getName()->sort()->values()->all();
 
         // Before adding a route to this list, add a test that opens it with a record of another company.
-        $this->assertSame(['access', 'company.approvals', 'company.bulk-upload', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.groups', 'company.invitations', 'company.people', 'company.person', 'company.rules', 'dashboard', 'training', 'training.lesson'], $routes);
+        $this->assertSame(['access', 'company.approvals', 'company.bulk-upload', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.groups', 'company.invitations', 'company.overview', 'company.people', 'company.person', 'company.reports', 'company.rules', 'dashboard', 'training', 'training.lesson'], $routes);
     }
 
     public function test_company_pages_need_a_sign_in(): void
     {
         $member = $this->member($this->riverside);
 
-        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('company.courses'), route('company.enrollments'), route('company.bulk-upload'), route('company.groups'), route('company.rules'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
+        foreach ([route('dashboard'), route('company.overview'), route('company.reports'), route('platform.reports'), route('company.people'), route('company.invitations'), route('company.approvals'), route('company.courses'), route('company.enrollments'), route('company.bulk-upload'), route('company.groups'), route('company.rules'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -76,6 +76,9 @@ class CompanyIsolationTest extends TestCase
         $this->get(route('company.person', $colleague))->assertOk()->assertSee($colleague->user->email);
         $this->get(route('company.person', $stranger))->assertNotFound();
         Livewire::test('pages::company.people')->set('search', $stranger->user->email)->assertSee('Nobody found');
+        // Every report has its own test in ReportTest.
+        $this->get(route('company.overview'))->assertOk()->assertDontSee('Lakeside');
+        $this->get(route('company.reports'))->assertOk()->assertSee($colleague->user->email)->assertDontSee($stranger->user->email);
     }
 
     public function test_an_admin_of_one_company_is_only_a_learner_in_another(): void

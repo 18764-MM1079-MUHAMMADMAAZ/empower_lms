@@ -83,7 +83,7 @@ class AccessRoleTest extends TestCase
         $this->assertTrue($access->allows($admin->user, $this->company->id, CompanyPermission::ViewMembers));
     }
 
-    public function test_only_admins_and_managers_have_company_wide_permissions(): void
+    public function test_each_role_has_only_its_company_wide_permissions(): void
     {
         $allowed = [];
 
@@ -94,8 +94,8 @@ class AccessRoleTest extends TestCase
 
         $this->assertSame([
             'company_admin' => CompanyPermission::cases(),
-            'company_manager' => [CompanyPermission::ViewMembers, CompanyPermission::ManageMembers, CompanyPermission::ManageEnrollments],
-            'department_manager' => [], 'office_manager' => [], 'instructor' => [], 'learner' => [],
+            'company_manager' => [CompanyPermission::ViewMembers, CompanyPermission::ManageMembers, CompanyPermission::ManageEnrollments, CompanyPermission::ViewReports],
+            'department_manager' => [], 'office_manager' => [CompanyPermission::ViewReports], 'instructor' => [], 'learner' => [],
         ], $allowed);
     }
 

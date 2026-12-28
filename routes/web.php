@@ -40,6 +40,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     // Every route in here needs a test in CompanyIsolationTest.
     Route::middleware('company')->group(function (): void {
         Route::livewire('/dashboard', 'pages::dashboard')->name('dashboard');
+        Route::livewire('/company/overview', 'pages::company.overview')->name('company.overview');
+        Route::livewire('/company/reports', 'pages::company.reports')->name('company.reports');
         Route::livewire('/company/people', 'pages::company.people')->name('company.people');
         Route::livewire('/company/people/{member}', 'pages::company.person')->name('company.person')->whereNumber('member');
         Route::livewire('/company/invitations', 'pages::company.invitations')->name('company.invitations');
@@ -57,6 +59,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     Route::middleware('platform')->prefix('platform')->name('platform.')->group(function (): void {
+        Route::livewire('/overview', 'pages::platform.overview')->name('overview');
+        Route::livewire('/reports', 'pages::platform.reports')->name('reports');
         Route::livewire('/companies', 'pages::platform.companies')->name('companies');
         Route::livewire('/courses', 'pages::platform.courses')->name('courses');
         Route::livewire('/courses/{course}', 'pages::platform.course')->name('course')->whereNumber('course');

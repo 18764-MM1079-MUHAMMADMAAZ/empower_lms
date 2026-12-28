@@ -25,8 +25,8 @@ enum AccessRole: string
     }
 
     /**
-     * Company-wide permissions only. What a department manager, office manager or instructor may do
-     * is limited further and arrives with those features.
+     * Company-wide permissions only. What department managers see depends on their departments
+     * (PeopleAccess).
      *
      * @return list<CompanyPermission>
      */
@@ -34,7 +34,8 @@ enum AccessRole: string
     {
         return match ($this) {
             self::CompanyAdmin => CompanyPermission::cases(),
-            self::CompanyManager => [CompanyPermission::ViewMembers, CompanyPermission::ManageMembers, CompanyPermission::ManageEnrollments],
+            self::CompanyManager => [CompanyPermission::ViewMembers, CompanyPermission::ManageMembers, CompanyPermission::ManageEnrollments, CompanyPermission::ViewReports],
+            self::OfficeManager => [CompanyPermission::ViewReports],
             default => [],
         };
     }

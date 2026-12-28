@@ -1,0 +1,309 @@
+<?php
+
+namespace App\Modules\Reports\Services;
+
+use App\Models\User;
+use App\Modules\Certificates\Models\Certificate;
+use App\Modules\Companies\Enums\CompanyStatus;
+use App\Modules\Companies\Enums\MembershipStatus;
+use App\Modules\Companies\Enums\SuspensionReason;
+use App\Modules\Departments\Enums\DepartmentStatus;
+use App\Modules\Departments\Services\DepartmentTree;
+use App\Modules\Departments\Services\PeopleAccess;
+use App\Modules\Enrollments\Enums\AssignmentSource;
+use App\Modules\Enrollments\Enums\EnrollmentStatus;
+use App\Modules\Entitlements\Enums\EntitlementStatus;
+use App\Modules\Entitlements\Models\CompanyEntitlement;
+use App\Modules\Identity\Enums\MarketplacePartner;
+use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
+use App\Modules\Learning\Data\Progress;
+use App\Modules\Reports\Data\ReportFilters;
+use App\Modules\Reports\Enums\ReportKind;
+use App\Modules\Roles\Enums\AccessRole;
+use App\Modules\Roles\Enums\CompanyPermission;
+use App\Modules\Roles\Services\CompanyAccess;
+use BackedEnum;
+use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Database\Query\Builder as BuilderContract;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Every report as one query. Each query starts with what the reader may see, and the filters only
+ * narrow it. A report never needs more than the rows it shows.
+ */
+class ReportBuilder
+{
+    public function __construct(
+        private readonly ReportAccess $reports,
+        private readonly CompanyAccess $access,
+        private readonly PeopleAccess $people,
+        private readonly DepartmentTree $departments,
+    ) {}
+
+    /**
+     * Each row has "row_id", which is unique in the report, and the columns of columns().
+     *
+     * @param  int|null  $companyId  null for all companies; from the open practice, never from the browser
+     *
+     * @throws AuthorizationException
+     */
+    public function query(ReportKind $kind, User $reader, ?int $companyId, ReportFilters $filters): Builder
+    {
+        if (! in_array($kind, $this->reports->kinds($reader, $companyId), true)) {
+            throw new AuthorizationException;
+        }
+
+        [$query, $date] = match ($kind) {
+            ReportKind::People => $this->people(),
+            ReportKind::Departments => $this->departments($reader, $companyId),
+            ReportKind::Enrollments => $this->enrollments('e.enrolled_at'),
+            ReportKind::Finished => $this->finished(),
+            ReportKind::Unfinished => $this->unfinished(),
+            ReportKind::QuizResults => $this->quizResults(),
+            ReportKind::Certificates => $this->certificates(),
+            ReportKind::Roles => $this->roles(),
+            ReportKind::Suspensions => $this->suspensions(),
+            ReportKind::Packages => $this->packages(),
+            ReportKind::Companies => $this->companies(),
+            ReportKind::FailedSetups => $this->failedSetups(),
+            ReportKind::IntegrationErrors => $this->integrationErrors(),
+        };
+
+        if ($kind->isAboutPeople()) {
+            $query->when($companyId !== null, fn (Builder $q) => $q->where('m.company_id', $companyId)
+                ->whereIn('m.id', $this->people->reportable($reader, (int) $companyId)->select('company_members.id')->toBase()))
+                // A department of another practice has nobody here.
+                ->when($filters->departmentId !== null && $companyId !== null, fn (Builder $q) => $q->whereIn('m.id', DB::table('department_members')->select('company_member_id')
+                    ->whereIn('department_id', $this->departments->withBelow((int) $companyId, [$filters->departmentId]))))
+                ->when($filters->person !== '', fn (Builder $q) => $q->where(fn (Builder $match) => $match->where('u.name', 'like', $this->term($filters->person))->orWhere('u.email', 'like', $this->term($filters->person))));
+        } elseif ($companyId !== null) {
+            $query->where('c.id', $companyId);
+        }
+
+        return $query
+            ->when($kind->isAboutCourses() && $filters->courseId !== null, fn (Builder $q) => $q->where('e.course_id', $filters->courseId))
+            ->when($companyId === null && $filters->practice !== '' && ! in_array($kind, [ReportKind::FailedSetups, ReportKind::IntegrationErrors], true), fn (Builder $q) => $q->where('c.name', 'like', $this->term($filters->practice)))
+            ->when($date !== null && $filters->from !== null, fn (Builder $q) => $q->where($date, '>=', $filters->from.' 00:00:00'))
+            ->when($date !== null && $filters->until !== null, fn (Builder $q) => $q->where($date, '<=', $filters->until.' 23:59:59'));
+    }
+
+    /**
+     * @return array<string, array{string, string}> title and type by column; the type is text, number, percent, date, time or an enum
+     */
+    public function columns(ReportKind $kind, bool $isForAllCompanies): array
+    {
+        $person = ['person' => ['Person', 'text'], 'email' => ['Email', 'text']];
+        $company = $isForAllCompanies ? ['company' => ['Practice', 'text']] : [];
+        $course = ['course' => ['Course', 'text']];
+
+        return match ($kind) {
+            ReportKind::People => [...$person, ...$company, 'role' => ['Training role', 'text'], 'status' => ['Status', MembershipStatus::class], 'joined' => ['Joined', 'date'], 'last_sign_in' => ['Last sign-in', 'date'], 'open_courses' => ['Open courses', 'number'], 'finished_courses' => ['Finished courses', 'number']],
+            ReportKind::Departments => ['department' => ['Department', 'text'], 'parent' => ['Part of', 'text'], ...$company, 'people' => ['People', 'number'], 'open_courses' => ['Open courses', 'number'], 'finished_courses' => ['Finished courses', 'number'], 'percent' => ['Finished', 'percent']],
+            ReportKind::Enrollments => [...$person, ...$company, ...$course, 'source' => ['Enrolled by', AssignmentSource::class], 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'status' => ['Status', EnrollmentStatus::class]],
+            ReportKind::Finished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'certificate' => ['Certificate', 'text']],
+            ReportKind::Unfinished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'days' => ['Days open', 'number'], 'percent' => ['Progress', 'percent'], 'status' => ['Status', EnrollmentStatus::class]],
+            ReportKind::QuizResults => [...$person, ...$company, ...$course, 'quiz' => ['Quiz', 'text'], 'attempt' => ['Attempt', 'number'], 'handed_in' => ['Handed in', 'time'], 'score' => ['Score', 'percent'], 'needed' => ['Needed', 'percent'], 'result' => ['Result', 'text']],
+            ReportKind::Certificates => ['number' => ['Number', 'text'], 'person' => ['Name on it', 'text'], 'email' => ['Email', 'text'], ...$company, ...$course, 'finished' => ['Finished', 'date'], 'issued' => ['Issued', 'date']],
+            ReportKind::Roles => [...$person, ...$company, 'training_role' => ['Training role', 'text'], 'roles' => ['Roles', 'text'], 'manages' => ['Manages departments', 'text'], 'status' => ['Status', MembershipStatus::class]],
+            ReportKind::Suspensions => [...$person, ...$company, 'reason' => ['Reason', SuspensionReason::class], 'started' => ['Since', 'time'], 'started_by' => ['By', 'text'], 'ended' => ['Ended', 'time'], 'ended_by' => ['Ended by', 'text']],
+            ReportKind::Packages => [...$company, 'package' => ['Package', 'text'], 'reference' => ['Marketplace ID', 'text'], 'status' => ['Status', EntitlementStatus::class], 'gives_access' => ['Gives access now', 'text'], 'starts' => ['Starts', 'date'], 'ends' => ['Ends', 'date'], 'confirmed' => ['Last confirmed', 'time']],
+            ReportKind::Companies => ['company' => ['Practice', 'text'], 'partner' => ['Partner', MarketplacePartner::class], 'practice_id' => ['Practice ID', 'text'], 'state' => ['State', 'text'], 'status' => ['Status', CompanyStatus::class], 'gives_access' => ['Has a package', 'text'], 'people' => ['Active people', 'number'], 'open_courses' => ['Open courses', 'number'], 'finished_courses' => ['Finished courses', 'number'], 'percent' => ['Finished', 'percent']],
+            ReportKind::FailedSetups => ['person' => ['Person', 'text'], 'email' => ['Email', 'text'], 'company' => ['Practice', 'text'], 'partner' => ['Partner', MarketplacePartner::class], 'practice_id' => ['Practice ID', 'text'], 'problem' => ['Problem', 'text'], 'tries' => ['Tries', 'number'], 'asked' => ['Asked', 'time']],
+            ReportKind::IntegrationErrors => ['happened' => ['Happened', 'time'], 'direction' => ['Direction', 'text'], 'operation' => ['Operation', 'text'], 'problem' => ['Problem', 'text'], 'answer' => ['Answer', 'number'], 'try' => ['Try', 'number'], 'reference' => ['Reference', 'text']],
+        };
+    }
+
+    /**
+     * @param  array<string, array{string, string}>  $columns
+     * @return array<string, string|int|null> the values in words; numbers stay numbers
+     */
+    public function row(ReportKind $kind, object $row, array $columns): array
+    {
+        $values = (array) $row;
+
+        if ($kind === ReportKind::Unfinished) {
+            $values['percent'] = Progress::of(
+                ['required' => (int) $row->required_lessons, 'lessons' => (int) $row->lessons], ['required' => (int) $row->required_done, 'lessons' => (int) $row->lessons_done], isFinished: false,
+            )->percent();
+        } elseif (isset($columns['percent'])) {
+            $total = $row->finished_courses + $row->open_courses;
+            $values['percent'] = $total === 0 ? null : intdiv(100 * $row->finished_courses, $total);
+        } elseif ($kind === ReportKind::Roles) {
+            $values['roles'] = collect(explode(',', $row->roles ?? ''))->filter()->map(fn (string $role): string => AccessRole::tryFrom($role)?->label() ?? $role)->sort()->implode(', ');
+        }
+
+        return collect($columns)->map(fn (array $column, string $name): string|int|null => $this->value($values[$name] ?? null, $column[1]))->all();
+    }
+
+    private function value(mixed $value, string $type): string|int|null
+    {
+        return match (true) {
+            $value === null || $value === '' => null,
+            $type === 'number' => (int) $value,
+            $type === 'percent' => $value.'%',
+            $type === 'date' => CarbonImmutable::parse($value)->format('Y-m-d'),
+            $type === 'time' => CarbonImmutable::parse($value)->format('Y-m-d H:i'),
+            is_subclass_of($type, BackedEnum::class) => ($case = $type::tryFrom($value)) !== null && method_exists($case, 'label') ? $case->label() : str($value)->replace('_', ' ')->ucfirst()->toString(),
+            default => (string) $value,
+        };
+    }
+
+    private function term(string $text): string
+    {
+        return '%'.addcslashes($text, '%_\\').'%';
+    }
+
+    private function members(): Builder
+    {
+        return DB::table('company_members as m')->join('users as u', 'u.id', '=', 'm.user_id')->join('companies as c', 'c.id', '=', 'm.company_id');
+    }
+
+    /** Counts enrollments that belong to the row of the outer query. */
+    private function countOf(bool $isFinished, string $column, string $outer): Builder
+    {
+        return DB::table('enrollments as n')->selectRaw('count(*)')->whereColumn('n.'.$column, $outer)
+            ->whereIn('n.status', $isFinished ? [EnrollmentStatus::Completed] : [EnrollmentStatus::Active, EnrollmentStatus::Suspended]);
+    }
+
+    /** @return array{Builder, string} */
+    private function people(): array
+    {
+        return [$this->members()->join('training_roles as t', 't.id', '=', 'm.training_role_id')
+            ->select(['m.id as row_id', 'u.name as person', 'u.email', 'c.name as company', 't.name as role', 'm.membership_status as status', 'm.joined_at as joined', 'u.last_login_at as last_sign_in'])
+            ->selectSub($this->countOf(false, 'company_member_id', 'm.id'), 'open_courses')->selectSub($this->countOf(true, 'company_member_id', 'm.id'), 'finished_courses')
+            ->orderBy('u.name')->orderBy('m.id'), 'm.joined_at'];
+    }
+
+    /** @return array{Builder, null} */
+    private function departments(User $reader, ?int $companyId): array
+    {
+        $count = fn (array $statuses): Builder => DB::table('enrollments as n')->join('department_members as x', 'x.company_member_id', '=', 'n.company_member_id')
+            ->selectRaw('count(*)')->whereColumn('x.department_id', 'd.id')->whereIn('n.status', $statuses);
+
+        return [DB::table('departments as d')->join('companies as c', 'c.id', '=', 'd.company_id')->leftJoin('departments as p', 'p.id', '=', 'd.parent_id')
+            ->where('d.status', DepartmentStatus::Active)
+            ->when($companyId !== null && ! $this->access->allows($reader, (int) $companyId, CompanyPermission::ViewReports), fn (Builder $q) => $q->whereIn('d.id', $this->people->managedDepartments($reader, (int) $companyId)))
+            ->select(['d.id as row_id', 'd.name as department', 'p.name as parent', 'c.name as company'])
+            ->selectSub(DB::table('department_members')->selectRaw('count(*)')->whereColumn('department_id', 'd.id'), 'people')
+            ->selectSub($count([EnrollmentStatus::Active, EnrollmentStatus::Suspended]), 'open_courses')->selectSub($count([EnrollmentStatus::Completed]), 'finished_courses')
+            ->orderBy('d.name')->orderBy('d.id'), null];
+    }
+
+    /** @return array{Builder, string} */
+    private function enrollments(string $date): array
+    {
+        return [DB::table('enrollments as e')->join('company_members as m', 'm.id', '=', 'e.company_member_id')->join('users as u', 'u.id', '=', 'm.user_id')
+            ->join('companies as c', 'c.id', '=', 'e.company_id')->join('courses as k', 'k.id', '=', 'e.course_id')
+            ->select(['e.id as row_id', 'u.name as person', 'u.email', 'c.name as company', 'k.title as course', 'e.assignment_source as source', 'e.enrolled_at as enrolled', 'e.completed_at as finished', 'e.status'])
+            ->orderByDesc($date)->orderByDesc('e.id'), $date];
+    }
+
+    /** @return array{Builder, string} */
+    private function finished(): array
+    {
+        [$query, $date] = $this->enrollments('e.completed_at');
+
+        return [$query->where('e.status', EnrollmentStatus::Completed)->leftJoin('certificates as z', 'z.enrollment_id', '=', 'e.id')->addSelect('z.number as certificate'), $date];
+    }
+
+    /** @return array{Builder, string} */
+    private function unfinished(): array
+    {
+        [$query, $date] = $this->enrollments('e.enrolled_at');
+        $lessons = fn (string $count): Builder => DB::table('lessons as l')->selectRaw($count)->whereColumn('l.course_id', 'e.course_id')->whereNull('l.deleted_at');
+        $done = fn (string $count): Builder => $lessons($count)->join('lesson_progress as g', 'g.lesson_id', '=', 'l.id')->whereColumn('g.enrollment_id', 'e.id')->whereNotNull('g.completed_at');
+
+        return [$query->whereIn('e.status', [EnrollmentStatus::Active, EnrollmentStatus::Suspended])->selectRaw('timestampdiff(day, e.enrolled_at, ?) as days', [now()])
+            ->selectSub($lessons('sum(l.is_required)'), 'required_lessons')->selectSub($lessons('count(*)'), 'lessons')
+            ->selectSub($done('sum(l.is_required)'), 'required_done')->selectSub($done('count(*)'), 'lessons_done'), $date];
+    }
+
+    /** @return array{Builder, string} */
+    private function quizResults(): array
+    {
+        return [DB::table('quiz_attempts as a')->join('enrollments as e', 'e.id', '=', 'a.enrollment_id')->join('company_members as m', 'm.id', '=', 'e.company_member_id')
+            ->join('users as u', 'u.id', '=', 'm.user_id')->join('companies as c', 'c.id', '=', 'e.company_id')->join('courses as k', 'k.id', '=', 'e.course_id')
+            ->join('quizzes as q', 'q.id', '=', 'a.quiz_id')->join('lessons as l', 'l.id', '=', 'q.lesson_id')->whereNotNull('a.submitted_at')
+            ->select(['a.id as row_id', 'u.name as person', 'u.email', 'c.name as company', 'k.title as course', 'l.title as quiz', 'a.number as attempt', 'a.submitted_at as handed_in', 'a.score_percent as score', 'a.pass_percent as needed'])
+            ->selectRaw("if(a.passed, 'Passed', 'Not passed') as result")
+            ->orderByDesc('a.submitted_at')->orderByDesc('a.id'), 'a.submitted_at'];
+    }
+
+    /** @return array{Builder, string} names as printed on the certificate */
+    private function certificates(): array
+    {
+        return [DB::table((new Certificate)->getTable().' as z')->join('enrollments as e', 'e.id', '=', 'z.enrollment_id')->join('company_members as m', 'm.id', '=', 'e.company_member_id')
+            ->join('users as u', 'u.id', '=', 'm.user_id')->join('companies as c', 'c.id', '=', 'z.company_id')
+            ->select(['z.id as row_id', 'z.number', 'z.learner_name as person', 'u.email', 'z.company_name as company', 'z.course_title as course', 'z.completed_at as finished', 'z.issued_at as issued'])
+            ->orderByDesc('z.completed_at')->orderByDesc('z.id'), 'z.completed_at'];
+    }
+
+    /** @return array{Builder, null} everyone with more than a learner's rights */
+    private function roles(): array
+    {
+        $roles = fn (): Builder => DB::table('model_has_roles as h')->join('roles as r', 'r.id', '=', 'h.role_id')->whereColumn('h.model_id', 'm.user_id')->whereColumn('h.company_id', 'm.company_id')->where('h.model_type', (new User)->getMorphClass());
+        $manages = fn (): Builder => DB::table('department_managers as w')->join('departments as d', 'd.id', '=', 'w.department_id')->whereColumn('w.company_member_id', 'm.id')->where('d.status', DepartmentStatus::Active);
+
+        return [$this->members()->join('training_roles as t', 't.id', '=', 'm.training_role_id')
+            ->where(fn (Builder $either) => $either->whereExists($roles()->selectRaw('1'))->orWhereExists($manages()->selectRaw('1')))
+            ->select(['m.id as row_id', 'u.name as person', 'u.email', 'c.name as company', 't.name as training_role', 'm.membership_status as status'])
+            ->selectSub($roles()->selectRaw('group_concat(r.name)'), 'roles')->selectSub($manages()->selectRaw("group_concat(d.name order by d.name separator ', ')"), 'manages')
+            ->orderBy('u.name')->orderBy('m.id'), null];
+    }
+
+    /** @return array{Builder, string} */
+    private function suspensions(): array
+    {
+        return [$this->members()->join('membership_suspensions as s', 's.company_member_id', '=', 'm.id')
+            ->leftJoin('users as b', 'b.id', '=', 's.started_by')->leftJoin('users as f', 'f.id', '=', 's.ended_by')
+            ->select(['s.id as row_id', 'u.name as person', 'u.email', 'c.name as company', 's.reason', 's.started_at as started', 's.ended_at as ended'])
+            ->selectRaw("coalesce(b.name, 'System') as started_by, if(s.ended_at is null, null, coalesce(f.name, 'System')) as ended_by")
+            ->orderByDesc('s.started_at')->orderByDesc('s.id'), 's.started_at'];
+    }
+
+    /** @return array{Builder, string} */
+    private function packages(): array
+    {
+        return [DB::table('company_entitlements as p')->join('companies as c', 'c.id', '=', 'p.company_id')
+            ->select(['p.id as row_id', 'c.name as company', 'p.product as package', 'p.external_entitlement_id as reference', 'p.status', 'p.starts_at as starts', 'p.ends_at as ends', 'p.last_synced_at as confirmed'])
+            ->selectSub($this->hasAccess(fn (BuilderContract $q) => $q->whereColumn('company_entitlements.id', 'p.id')), 'gives_access')
+            ->orderBy('c.name')->orderByDesc('p.starts_at')->orderBy('p.id'), 'p.starts_at'];
+    }
+
+    /** @return array{Builder, null} */
+    private function companies(): array
+    {
+        return [DB::table('companies as c')
+            ->select(['c.id as row_id', 'c.name as company', 'c.partner', 'c.external_practice_id as practice_id', 'c.state_code as state', 'c.status'])
+            ->selectSub($this->hasAccess(fn (BuilderContract $q) => $q->whereColumn('company_entitlements.company_id', 'c.id')), 'gives_access')
+            ->selectSub(DB::table('company_members')->selectRaw('count(*)')->whereColumn('company_id', 'c.id')->where('membership_status', MembershipStatus::Active), 'people')
+            ->selectSub($this->countOf(false, 'company_id', 'c.id'), 'open_courses')->selectSub($this->countOf(true, 'company_id', 'c.id'), 'finished_courses')
+            ->orderBy('c.name')->orderBy('c.id'), null];
+    }
+
+    /** "Yes" or "No" by the one rule for access. */
+    private function hasAccess(callable $which): Builder
+    {
+        return CompanyEntitlement::query()->effective()->tap($which)->selectRaw("if(count(*) > 0, 'Yes', 'No')")->toBase();
+    }
+
+    /** @return array{Builder, string} */
+    private function failedSetups(): array
+    {
+        return [DB::table('provisioning_requests as p')->where('p.status', ProvisioningStatus::Failed)
+            ->select(['p.id as row_id', 'p.partner', 'p.external_practice_id as practice_id', 'p.attempts as tries', 'p.created_at as asked'])
+            ->selectRaw("json_unquote(json_extract(p.claims, '$.name')) as person, json_unquote(json_extract(p.claims, '$.email')) as email, json_unquote(json_extract(p.claims, '$.practice.name')) as company, replace(p.last_error, '_', ' ') as problem")
+            ->orderByDesc('p.id'), 'p.created_at'];
+    }
+
+    /** @return array{Builder, string} */
+    private function integrationErrors(): array
+    {
+        return [DB::table('integration_logs as i')->where(fn (Builder $either) => $either->whereNotNull('i.error_code')->orWhere('i.http_status', '>=', 400))
+            ->select(['i.id as row_id', 'i.created_at as happened', 'i.direction', 'i.operation', 'i.http_status as answer', 'i.attempt as try', 'i.correlation_id as reference'])
+            ->selectRaw("coalesce(replace(i.error_code, '_', ' '), 'refused') as problem")
+            ->orderByDesc('i.id'), 'i.created_at'];
+    }
+}
