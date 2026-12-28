@@ -1,0 +1,108 @@
+<?php
+
+use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
+use App\Modules\Integrations\Marketplace\Services\SystemStatus;
+use App\Modules\Roles\Services\PlatformAccess;
+use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+new #[Layout('layouts::portal'), Title('System status')] class extends Component
+{
+    use WithPagination;
+
+    public function render(PlatformAccess $platform, SystemStatus $system): View
+    {
+        abort_unless($platform->isAdmin(auth()->user()), 404);
+
+        return $this->view([
+            'connections' => $system->connections(),
+            'day' => $system->calls(now()->subDay()->toImmutable()),
+            'week' => $system->calls(now()->subWeek()->toImmutable()),
+            'attention' => $system->attention(),
+            'work' => $system->work(),
+            'settings' => $system->settings(),
+            'problems' => IntegrationLog::query()->where(fn ($either) => $either->whereNotNull('error_code')->orWhere('http_status', '>=', 400))->latest('id')->simplePaginate(15),
+        ]);
+    }
+};
+?>
+
+@php($isSchedulerAlive = $work['scheduler']?->gt(now()->subMinutes(10)) ?? false)
+<div class="flex flex-col gap-6">
+    <x-ui.page-header title="System status" description="The connection to Empower Marketplace, the work in the background and the settings." />
+
+    <div class="grid items-start gap-6 lg:grid-cols-2">
+        <x-ui.card title="Connection to Empower Marketplace">
+            <dl class="flex flex-col gap-3 text-sm">
+                @foreach ($connections as $name => $missing)
+                    <div class="flex flex-wrap justify-between gap-2" wire:key="connection-{{ $loop->index }}">
+                        <dt>{{ $name }}@if ($missing !== [])<span class="block text-xs break-words text-empower-muted">Missing: {{ implode(', ', $missing) }}</span>@endif</dt>
+                        <dd><x-ui.badge :tone="$missing === [] ? 'success' : 'warning'">{{ $missing === [] ? 'Set up' : 'Not set up' }}</x-ui.badge></dd>
+                    </div>
+                @endforeach
+                <div class="flex justify-between gap-2"><dt>Failed events</dt><dd><a href="{{ route('platform.events', ['status' => 'failed']) }}" wire:navigate class="font-medium text-accent-dark underline">{{ $attention['events'] }}</a></dd></div>
+                <div class="flex justify-between gap-2"><dt>Failed account setups</dt><dd><a href="{{ route('platform.setups') }}" wire:navigate class="font-medium text-accent-dark underline">{{ $attention['setups'] }}</a></dd></div>
+                <div class="flex justify-between gap-2"><dt>Last comparison</dt><dd><a href="{{ route('platform.reconciliation') }}" wire:navigate class="font-medium text-accent-dark underline">{{ $attention['run'] === null ? 'None yet' : $attention['run']->started_at->format('M j, H:i').', '.$attention['run']->status->label() }}</a></dd></div>
+            </dl>
+        </x-ui.card>
+
+        <x-ui.card title="Work in the background">
+            <dl class="flex flex-col gap-3 text-sm">
+                <div class="flex flex-wrap justify-between gap-2">
+                    <dt>Scheduler<span class="block text-xs text-empower-muted">{{ $work['scheduler'] === null ? 'Never seen' : 'Last seen '.$work['scheduler']->diffForHumans() }}</span></dt>
+                    <dd><x-ui.badge :tone="$isSchedulerAlive ? 'success' : 'danger'">{{ $isSchedulerAlive ? 'Running' : 'Not running' }}</x-ui.badge></dd>
+                </div>
+                @if ($work['waiting'] !== null)
+                    <div class="flex flex-wrap justify-between gap-2">
+                        <dt>Waiting jobs @if ($work['oldest'] !== null)<span class="block text-xs text-empower-muted">The oldest waits since {{ $work['oldest']->diffForHumans(syntax: true) }}</span>@endif</dt>
+                        <dd class="font-medium">{{ $work['waiting'] }}</dd>
+                    </div>
+                @endif
+                <div class="flex justify-between gap-2"><dt>Failed jobs</dt><dd class="font-medium">{{ $work['failed'] }}</dd></div>
+            </dl>
+        </x-ui.card>
+
+        <x-ui.card title="Calls">
+            <x-ui.table caption="Calls to and from Empower Marketplace">
+                <x-slot:head><th scope="col">Period</th><th scope="col">Calls</th><th scope="col">Failed</th><th scope="col">Refused events</th><th scope="col">Average</th></x-slot:head>
+                @foreach (['Last 24 hours' => $day, 'Last 7 days' => $week] as $name => $numbers)
+                    <tr wire:key="calls-{{ $loop->index }}"><td>{{ $name }}</td><td>{{ $numbers['calls'] }}</td><td>{{ $numbers['failed'] }}</td><td>{{ $numbers['refused'] }}</td><td>{{ $numbers['average_ms'] }} ms</td></tr>
+                @endforeach
+            </x-ui.table>
+        </x-ui.card>
+
+        <x-ui.card title="Settings">
+            <p class="text-sm text-empower-muted">These are changed on the server.</p>
+            <dl class="flex flex-col gap-3 text-sm">
+                @foreach ($settings as $name => $value)
+                    <div class="flex flex-wrap justify-between gap-x-4 gap-y-1" wire:key="setting-{{ $loop->index }}"><dt>{{ $name }}</dt><dd class="font-medium break-all">{{ $value }}</dd></div>
+                @endforeach
+            </dl>
+        </x-ui.card>
+    </div>
+
+    <section class="flex flex-col gap-3">
+        <h2 class="text-lg font-semibold text-navy">Failed calls and refused events</h2>
+        @if ($problems->isEmpty())
+            <x-ui.empty-state title="No problems">Nothing failed in the last 90 days.</x-ui.empty-state>
+        @else
+            <x-ui.table caption="Failed calls and refused events">
+                <x-slot:head><th scope="col">When</th><th scope="col">What</th><th scope="col">Problem</th><th scope="col">Answer</th><th scope="col">Time</th><th scope="col">Reference</th></x-slot:head>
+                @foreach ($problems as $problem)
+                    <tr wire:key="problem-{{ $problem->id }}">
+                        <td class="whitespace-nowrap">{{ $problem->created_at->format('M j, Y H:i') }}</td>
+                        <td>{{ $problem->operation }}<span class="block text-xs text-empower-muted">{{ $problem->direction }}, try {{ $problem->attempt }}</span></td>
+                        <td>{{ str($problem->error_code->value ?? 'refused')->replace('_', ' ') }}</td>
+                        <td>{{ $problem->http_status ?? 'None' }}</td>
+                        <td>{{ $problem->duration_ms }} ms</td>
+                        <td class="text-xs break-all">{{ $problem->correlation_id }}</td>
+                    </tr>
+                @endforeach
+            </x-ui.table>
+            {{ $problems->links() }}
+        @endif
+    </section>
+</div>

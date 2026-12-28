@@ -50,4 +50,10 @@ enum AuditAction: string
     case RulesApplied = 'assignment_rule.applied';
     case PlatformAdminGranted = 'platform_admin.granted';
     case PlatformAdminRevoked = 'platform_admin.revoked';
+
+    /** "role_request.approved" becomes "Role request: approved". */
+    public function label(): string
+    {
+        return str($this->value)->replace('.', ': ')->replace('_', ' ')->ucfirst()->toString();
+    }
 }

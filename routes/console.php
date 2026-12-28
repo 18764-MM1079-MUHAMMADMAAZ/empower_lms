@@ -4,16 +4,20 @@ use App\Modules\Enrollments\Jobs\ApplyAllRules;
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
 use App\Modules\Integrations\Marketplace\Models\WebhookEvent;
 use App\Modules\Integrations\Marketplace\Services\MarketplaceClient;
+use App\Modules\Integrations\Marketplace\Services\SystemStatus;
 use App\Modules\Learning\Jobs\FinishDoneCourses;
 use App\Modules\Quizzes\Jobs\CloseOverdueAttempts;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+// Shows platform admins that the scheduler is alive.
+Schedule::call(fn () => Cache::put(SystemStatus::SCHEDULER, now()->getTimestamp(), now()->addWeek()))->name('scheduler-seen')->everyMinute();
 Schedule::job(new ApplyAllRules)->name('apply-assignment-rules')->dailyAt('00:15')->onOneServer();
 Schedule::job(new FinishDoneCourses)->name('finish-done-courses')->dailyAt('01:00')->onOneServer();
 Schedule::job(new CloseOverdueAttempts)->name('close-overdue-attempts')->everyTenMinutes()->onOneServer();

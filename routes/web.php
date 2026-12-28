@@ -65,6 +65,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/course-categories', 'pages::platform.categories')->name('categories');
         Route::livewire('/marketplace-events', 'pages::platform.events')->name('events');
         Route::livewire('/marketplace-comparison', 'pages::platform.reconciliation')->name('reconciliation');
+        Route::livewire('/system', 'pages::platform.system')->name('system');
+        Route::livewire('/audit-log', 'pages::platform.audit')->name('audit');
         Route::livewire('/account-setups', 'pages::platform.setups')->name('setups');
         Route::livewire('/role-requests', 'pages::platform.approvals')->name('approvals');
     });

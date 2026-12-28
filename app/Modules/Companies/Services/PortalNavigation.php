@@ -68,6 +68,8 @@ class PortalNavigation
             $links[] = ['route' => 'platform.events', 'label' => 'Marketplace events'];
             $links[] = ['route' => 'platform.reconciliation', 'label' => 'Marketplace comparison'];
             $links[] = ['route' => 'platform.approvals', 'label' => 'All role requests'];
+            $links[] = ['route' => 'platform.audit', 'label' => 'Audit log'];
+            $links[] = ['route' => 'platform.system', 'label' => 'System status'];
         }
 
         return ['company' => $company, 'canSwitch' => $this->context->availableTo($user)->count() > 1, 'links' => $links];
