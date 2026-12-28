@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Approvals\Models\RoleRequest;
 use App\Modules\Companies\Actions\SuspendMembership;
 use App\Modules\Companies\Enums\CompanyStatus;
 use App\Modules\Companies\Enums\InvitationStatus;
@@ -44,14 +45,14 @@ class CompanyIsolationTest extends TestCase
             ->map->getName()->sort()->values()->all();
 
         // Before adding a route to this list, add a test that opens it with a record of another company.
-        $this->assertSame(['company.invitations', 'company.people', 'company.person', 'dashboard'], $routes);
+        $this->assertSame(['access', 'company.approvals', 'company.invitations', 'company.people', 'company.person', 'dashboard'], $routes);
     }
 
     public function test_company_pages_need_a_sign_in(): void
     {
         $member = $this->member($this->riverside);
 
-        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
+        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -198,6 +199,32 @@ class CompanyIsolationTest extends TestCase
         foreach (['resend' => $invitation, 'cancel' => $invitation, 'approve' => $request, 'decline' => $request] as $action => $record) {
             Livewire::test('pages::company.invitations')->call($action, $record->id)->assertNotFound();
             $this->assertSame('open', $record->fresh()->status->value);
+        }
+    }
+
+    public function test_an_admin_cannot_touch_role_requests_of_another_company(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $this->member($this->lakeside, AccessRole::CompanyAdmin, $admin->user);
+        $request = RoleRequest::factory()->for($this->member($this->lakeside), 'member')->create();
+        $this->actingAs($admin->user)->withSession(['company_id' => $this->riverside->id]);
+
+        $this->get(route('company.approvals'))->assertOk()->assertDontSee($request->member->user->name);
+        Livewire::test('role-requests', ['companyId' => $this->riverside->id])->call('review', $request->id)->assertNotFound();
+        Livewire::test('role-requests', ['companyId' => $this->lakeside->id])->assertStatus(419);
+        Livewire::test('role-requests')->assertNotFound();
+        Livewire::test('pages::access')->call('withdraw', $request->id)->assertNotFound();
+        $this->assertSame('pending', $request->fresh()->status->value);
+    }
+
+    public function test_only_admins_open_role_requests(): void
+    {
+        foreach ([null, AccessRole::CompanyManager, AccessRole::OfficeManager] as $role) {
+            $this->actingAs($this->member($this->riverside, $role)->user);
+
+            $this->get(route('company.approvals'))->assertForbidden();
+            Livewire::test('role-requests', ['companyId' => $this->riverside->id])->assertForbidden();
+            $this->get(route('platform.approvals'))->assertNotFound();
         }
     }
 

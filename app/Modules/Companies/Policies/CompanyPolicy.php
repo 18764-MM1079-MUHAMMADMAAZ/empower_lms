@@ -20,4 +20,9 @@ class CompanyPolicy
     {
         return $this->access->allows($user, $company->id, CompanyPermission::ManageMembers);
     }
+
+    public function manageRoles(User $user, Company $company): bool
+    {
+        return $this->access->allows($user, $company->id, CompanyPermission::ManageRoles);
+    }
 }

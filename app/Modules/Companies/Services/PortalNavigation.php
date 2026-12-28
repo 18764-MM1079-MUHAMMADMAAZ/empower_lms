@@ -33,11 +33,18 @@ class PortalNavigation
             if ($this->access->allows($user, $company->id, CompanyPermission::ManageMembers)) {
                 $links[] = ['route' => 'company.invitations', 'label' => 'Invitations'];
             }
+
+            if ($this->access->allows($user, $company->id, CompanyPermission::ManageRoles)) {
+                $links[] = ['route' => 'company.approvals', 'label' => 'Role requests'];
+            }
+
+            $links[] = ['route' => 'access', 'label' => 'My access'];
         }
 
         if ($this->platform->isAdmin($user)) {
             $links[] = ['route' => 'platform.companies', 'label' => 'All companies'];
             $links[] = ['route' => 'platform.setups', 'label' => 'Account setups'];
+            $links[] = ['route' => 'platform.approvals', 'label' => 'All role requests'];
         }
 
         return ['company' => $company, 'canSwitch' => $this->context->availableTo($user)->count() > 1, 'links' => $links];

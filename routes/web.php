@@ -32,11 +32,14 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/company/people', 'pages::company.people')->name('company.people');
         Route::livewire('/company/people/{member}', 'pages::company.person')->name('company.person')->whereNumber('member');
         Route::livewire('/company/invitations', 'pages::company.invitations')->name('company.invitations');
+        Route::livewire('/company/role-requests', 'pages::company.approvals')->name('company.approvals');
+        Route::livewire('/my-access', 'pages::access')->name('access');
     });
 
     Route::middleware('platform')->prefix('platform')->name('platform.')->group(function (): void {
         Route::livewire('/companies', 'pages::platform.companies')->name('companies');
         Route::livewire('/account-setups', 'pages::platform.setups')->name('setups');
+        Route::livewire('/role-requests', 'pages::platform.approvals')->name('approvals');
     });
 });
 

@@ -3,6 +3,7 @@
 namespace App\Modules\Integrations\Marketplace\Actions;
 
 use App\Models\User;
+use App\Modules\Approvals\Actions\RequestAccessRole;
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Companies\Enums\CompanyStatus;
@@ -38,6 +39,7 @@ class ProvisionMember
         private readonly MarketplaceClient $marketplace,
         private readonly SyncEntitlement $syncEntitlement,
         private readonly AppointFirstAdmin $appointFirstAdmin,
+        private readonly RequestAccessRole $requestAccessRole,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -109,7 +111,11 @@ class ProvisionMember
                 $this->openForFirstMember($company, $record);
             }
 
-            $this->appointFirstAdmin->handle($this->join($company, $user, $request, $identity), $identity);
+            $member = $this->join($company, $user, $request, $identity);
+
+            if (! $this->appointFirstAdmin->handle($member, $identity)) {
+                $this->requestAccessRole->forNewMember($member, $identity, $request->trainingRole->key);
+            }
         }
 
         $request->forceFill(['user_id' => $user->id, 'company_id' => $company->id])->finish(ProvisioningStatus::Completed);
@@ -208,6 +214,7 @@ class ProvisionMember
             'joined_at' => now(),
         ]);
         $member->save();
+        $member->setRelation('user', $user);
 
         // They got in another way, for example by an invitation that crossed with their request.
         $company->joinRequests()->where('external_user_id', $request->external_user_id)->where('status', JoinRequestStatus::Open)
