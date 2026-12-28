@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Enrollments\Jobs\ApplyAllRules;
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -9,4 +10,5 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::job(new ApplyAllRules)->name('apply-assignment-rules')->dailyAt('00:15')->onOneServer();
 Schedule::command('model:prune', ['--model' => [IntegrationLog::class]])->daily()->onOneServer();

@@ -3,6 +3,7 @@
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Enrollments\Actions\ChangeEnrollment;
+use App\Modules\Enrollments\Enums\AssignmentSource;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
 use Illuminate\Contracts\View\View;
@@ -78,7 +79,7 @@ new class extends Component
             @foreach ($enrollments as $enrollment)
                 <tr wire:key="enrollment-{{ $enrollment->id }}">
                     <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-muted">Time {{ $enrollment->cycle }}</span>@endif</td>
-                    <td>{{ $enrollment->enrolled_at->format('M j, Y') }}</td>
+                    <td>{{ $enrollment->enrolled_at->format('M j, Y') }}@if ($enrollment->assignment_source === AssignmentSource::Rule)<span class="block text-xs text-empower-muted">By a rule</span>@endif</td>
                     <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
                     <td>
                         @if ($enrollment->status->isOpen())

@@ -47,6 +47,12 @@ class Enrollment extends Model
         return $this->belongsTo(CompanyMember::class, 'company_member_id');
     }
 
+    /** @return BelongsTo<CourseAssignmentRule, $this> */
+    public function assignmentRule(): BelongsTo
+    {
+        return $this->belongsTo(CourseAssignmentRule::class);
+    }
+
     /** @return BelongsTo<Course, $this> */
     public function course(): BelongsTo
     {

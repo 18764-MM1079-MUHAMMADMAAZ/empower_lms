@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\Concerns\InteractsWithViews;
+use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -68,5 +69,23 @@ class InterfaceTest extends TestCase
             ->assertSee('wire:click="suspend"', false)
             ->assertSee('aria-labelledby="suspend-title"', false)
             ->assertSee('Records are kept.');
+    }
+
+    /** In the browser such a field shows Livewire's own function instead of its value, and no other test notices. */
+    public function test_no_livewire_field_has_a_name_that_livewire_keeps_for_itself(): void
+    {
+        $script = file_get_contents(base_path('vendor/livewire/livewire/dist/livewire.js'));
+        $this->assertSame(1, preg_match('/var aliases = \{(.+?)\};/s', $script, $aliases));
+        preg_match_all('/"(\w+)": "\$\1"/', $aliases[1], $reserved);
+        $this->assertContains('effect', $reserved[1]);
+        $checked = 0;
+
+        foreach (File::allFiles(resource_path('views')) as $view) {
+            preg_match_all('/public (?:\??\w+ )?\$(\w+)/', $view->getContents(), $fields);
+            $checked += count($fields[1]);
+            $this->assertSame([], array_values(array_intersect($fields[1], $reserved[1])), $view->getFilename());
+        }
+
+        $this->assertGreaterThan(20, $checked);
     }
 }

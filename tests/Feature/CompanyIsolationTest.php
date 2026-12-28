@@ -11,6 +11,7 @@ use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\Invitation;
 use App\Modules\Companies\Models\JoinRequest;
 use App\Modules\Courses\Models\Course;
+use App\Modules\Enrollments\Models\CourseAssignmentRule;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Roles\Actions\ChangeAccessRole;
@@ -47,14 +48,14 @@ class CompanyIsolationTest extends TestCase
             ->map->getName()->sort()->values()->all();
 
         // Before adding a route to this list, add a test that opens it with a record of another company.
-        $this->assertSame(['access', 'company.approvals', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.invitations', 'company.people', 'company.person', 'dashboard', 'training'], $routes);
+        $this->assertSame(['access', 'company.approvals', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.invitations', 'company.people', 'company.person', 'company.rules', 'dashboard', 'training'], $routes);
     }
 
     public function test_company_pages_need_a_sign_in(): void
     {
         $member = $this->member($this->riverside);
 
-        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('company.courses'), route('company.enrollments'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
+        foreach ([route('dashboard'), route('company.people'), route('company.invitations'), route('company.approvals'), route('company.courses'), route('company.enrollments'), route('company.rules'), route('access'), route('company.person', $member), route('companies.choose'), route('platform.companies')] as $url) {
             $this->get($url)->assertRedirect(route('login'));
         }
     }
@@ -99,7 +100,7 @@ class CompanyIsolationTest extends TestCase
 
         $this->get(route('company.person', $other))->assertNotFound();
 
-        foreach (['suspend', 'reactivate', 'giveRole'] as $action) {
+        foreach (['suspend', 'reactivate', 'giveRole', 'saveTrainingRole'] as $action) {
             $this->withSession(['company_id' => $this->lakeside->id]);
             $open = Livewire::test('pages::company.person', ['member' => $other])->assertOk();
             $this->withSession(['company_id' => $this->riverside->id]);
@@ -263,6 +264,8 @@ class CompanyIsolationTest extends TestCase
             $this->actingAs($this->member($this->riverside, $role)->user);
 
             $this->get(route('company.courses'))->assertForbidden();
+            $this->get(route('company.rules'))->assertForbidden();
+            Livewire::test('assignment-rules', ['companyId' => $this->riverside->id])->assertNotFound();
             $this->get(route('company.course', $course))->assertForbidden();
             $this->get(route('company.course.preview', $course))->assertForbidden();
             Livewire::test('course-content', ['companyId' => $this->riverside->id, 'courseId' => $course->id])->assertNotFound();
@@ -289,6 +292,25 @@ class CompanyIsolationTest extends TestCase
         $page = Livewire::test('pages::company.enrollments');
         session(['company_id' => $this->lakeside->id]);
         $page->set('search', 'a')->assertStatus(419);
+    }
+
+    public function test_an_admin_cannot_touch_rules_of_another_company(): void
+    {
+        $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
+        $this->member($this->lakeside, AccessRole::CompanyAdmin, $admin->user);
+        $foreign = CourseAssignmentRule::factory()->for($this->lakeside)->for(Course::factory()->for($this->lakeside, 'owner'))->create();
+        $global = CourseAssignmentRule::factory()->create();
+        $this->actingAs($admin->user)->withSession(['company_id' => $this->riverside->id]);
+
+        $this->get(route('company.rules'))->assertOk()->assertDontSee($foreign->course->title)->assertSee($global->course->title);
+        $this->get(route('platform.rules'))->assertNotFound();
+        Livewire::test('assignment-rules')->assertNotFound();
+        Livewire::test('assignment-rules', ['companyId' => $this->lakeside->id])->assertStatus(419);
+
+        foreach ([$foreign, $global] as $rule) {
+            Livewire::test('assignment-rules', ['companyId' => $this->riverside->id])->call('turn', $rule->id, false)->assertNotFound();
+            $this->assertTrue($rule->fresh()->is_active);
+        }
     }
 
     public function test_a_learner_opens_only_their_own_training_in_the_open_company(): void

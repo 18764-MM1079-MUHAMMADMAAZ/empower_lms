@@ -9,11 +9,14 @@ use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Companies\Models\MembershipSuspension;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Roles\Actions\ChangeAccessRole;
+use App\Modules\Roles\Actions\ChangeTrainingRole;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
+use App\Modules\Roles\Models\TrainingRole;
 use App\Modules\Roles\Services\CompanyAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -29,11 +32,14 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
 
     public string $role = '';
 
+    public string $trainingRole = '';
+
     public string $notice = '';
 
     public function mount(CompanyMember $member): void
     {
         $this->memberId = $member->id;
+        $this->trainingRole = (string) $member->training_role_id;
     }
 
     public function suspend(ManageMembership $manage): void
@@ -70,6 +76,15 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
         $this->notice = "{$member->user->name} is now {$role->label()}.";
     }
 
+    public function saveTrainingRole(ChangeTrainingRole $change): void
+    {
+        $member = $this->member();
+        $this->validate(['trainingRole' => ['required', 'integer']], ['trainingRole.*' => 'Choose a training role.']);
+        $role = TrainingRole::query()->where('is_active', true)->findOr((int) $this->trainingRole, fn () => throw ValidationException::withMessages(['trainingRole' => 'Choose a training role.']));
+        $change->handle($member, $role, auth()->user());
+        $this->notice = "The training role of {$member->user->name} is {$role->name}. Courses for this role are added by the course rules.";
+    }
+
     public function removeRole(string $role, ChangeAccessRole $roles): void
     {
         $member = $this->member();
@@ -102,6 +117,8 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
             'member' => $member,
             'roles' => $roles,
             'suspensions' => $suspensions,
+            'trainingRoles' => TrainingRole::query()->where(fn ($role) => $role->where('is_active', true)->orWhere('id', $member->training_role_id))->orderBy('name')->get(),
+            'canManageMembers' => $access->allows(auth()->user(), $member->company_id, CompanyPermission::ManageMembers),
             'canEnroll' => $access->allows(auth()->user(), $member->company_id, CompanyPermission::ManageEnrollments),
             'canManage' => $manage->allows($member, auth()->user()),
             'suspendedByPractice' => $suspensions->contains(fn (MembershipSuspension $suspension): bool => $suspension->reason === SuspensionReason::RemovedByCompany && $suspension->ended_at === null),
@@ -139,6 +156,17 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
             @endif
             <div><dt class="text-empower-muted">Access</dt><dd class="pt-1">{{ $roles === [] ? 'Learner' : collect($roles)->map->label()->join(', ') }}</dd></div>
         </dl>
+
+        @if ($canManageMembers)
+            <form wire:submit="saveTrainingRole" class="flex max-w-lg flex-col gap-3">
+                <x-ui.field name="trainingRole" label="Change the training role" hint="It decides which courses the rules give. It gives no permissions.">
+                    <x-ui.select name="trainingRole" wire:model="trainingRole">
+                        @foreach ($trainingRoles as $option)<option value="{{ $option->id }}">{{ $option->name }}</option>@endforeach
+                    </x-ui.select>
+                </x-ui.field>
+                <div><x-ui.button type="submit" variant="secondary">Save training role</x-ui.button></div>
+            </form>
+        @endif
 
         @if ($canManage)
             <div class="flex flex-wrap gap-2">

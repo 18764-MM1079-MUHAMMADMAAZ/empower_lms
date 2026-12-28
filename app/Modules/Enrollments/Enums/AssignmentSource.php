@@ -6,4 +6,5 @@ namespace App\Modules\Enrollments\Enums;
 enum AssignmentSource: string
 {
     case Manual = 'manual';
+    case Rule = 'rule';
 }

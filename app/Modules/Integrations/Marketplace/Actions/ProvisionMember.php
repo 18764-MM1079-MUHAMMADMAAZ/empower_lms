@@ -12,6 +12,7 @@ use App\Modules\Companies\Enums\JoinRequestStatus;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Companies\Models\Invitation;
+use App\Modules\Enrollments\Actions\ApplyAssignmentRules;
 use App\Modules\Entitlements\Actions\SyncEntitlement;
 use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Identity\Enums\UserStatus;
@@ -40,6 +41,7 @@ class ProvisionMember
         private readonly SyncEntitlement $syncEntitlement,
         private readonly AppointFirstAdmin $appointFirstAdmin,
         private readonly RequestAccessRole $requestAccessRole,
+        private readonly ApplyAssignmentRules $assignmentRules,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -116,6 +118,8 @@ class ProvisionMember
             if (! $this->appointFirstAdmin->handle($member, $identity)) {
                 $this->requestAccessRole->forNewMember($member, $identity, $request->trainingRole->key);
             }
+
+            $this->assignmentRules->forMember($member);
         }
 
         $request->forceFill(['user_id' => $user->id, 'company_id' => $company->id])->finish(ProvisioningStatus::Completed);

@@ -15,6 +15,7 @@ enum AuditAction: string
     case ProvisioningRetried = 'provisioning.retried';
     case MembershipSuspended = 'membership.suspended';
     case MembershipSuspensionLifted = 'membership.suspension_lifted';
+    case TrainingRoleChanged = 'training_role.changed';
     case AccessRoleGranted = 'access_role.granted';
     case AccessRoleRevoked = 'access_role.revoked';
     case RoleRequested = 'role_request.created';
@@ -32,6 +33,9 @@ enum AuditAction: string
     case CourseCategoryChanged = 'course_category.changed';
     case MembersEnrolled = 'enrollment_batch.created';
     case EnrollmentStatusChanged = 'enrollment.status_changed';
+    case RuleCreated = 'assignment_rule.created';
+    case RuleTurned = 'assignment_rule.turned';
+    case RulesApplied = 'assignment_rule.applied';
     case PlatformAdminGranted = 'platform_admin.granted';
     case PlatformAdminRevoked = 'platform_admin.revoked';
 }

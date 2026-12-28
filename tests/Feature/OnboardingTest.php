@@ -6,6 +6,9 @@ use App\Models\User;
 use App\Modules\Companies\Enums\CompanyStatus;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
+use App\Modules\Enrollments\Models\CourseAssignmentRule;
+use App\Modules\Enrollments\Models\Enrollment;
+use App\Modules\Enrollments\Notifications\EnrolledInCourses;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Http\MarketplaceSignInController;
 use App\Modules\Identity\Models\ExternalIdentity;
@@ -16,6 +19,7 @@ use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
 use App\Modules\Integrations\Marketplace\Jobs\FinishProvisioning;
 use App\Modules\Integrations\Marketplace\Models\ProvisioningRequest;
 use App\Modules\Integrations\Marketplace\Notifications\ProvisioningNeedsAttention;
+use App\Modules\Roles\Models\TrainingRole;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,6 +65,19 @@ class OnboardingTest extends TestCase
         $this->assertGuest();
         $this->assertNull(ProvisioningRequest::query()->latest('id')->first()->claims);
         Queue::assertNothingPushed();
+    }
+
+    public function test_the_rules_give_a_new_person_their_courses(): void
+    {
+        $np = TrainingRole::query()->where('key', 'np')->sole();
+        $rule = CourseAssignmentRule::factory()->create(['training_role_id' => $np->id, 'state_code' => 'TX', 'partner' => 'talkehr']);
+        CourseAssignmentRule::factory()->create(['state_code' => 'NY']);
+
+        $this->verified()->call('confirm')->assertRedirect(route('dashboard'));
+
+        $enrollment = Enrollment::query()->with('member.user')->sole();
+        $this->assertSame([$rule->id, $rule->course_id, 'rule', null], [$enrollment->assignment_rule_id, $enrollment->course_id, $enrollment->assignment_source->value, $enrollment->assigned_by]);
+        Notification::assertSentToTimes($enrollment->member->user, EnrolledInCourses::class, 1);
     }
 
     public function test_the_first_person_of_a_practice_joins_from_sign_in_to_dashboard(): void
