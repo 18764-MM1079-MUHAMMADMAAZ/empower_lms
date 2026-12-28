@@ -33,6 +33,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Sleep;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
@@ -190,7 +191,7 @@ class BulkUploadTest extends TestCase
         });
 
         $this->get($link)->assertOk();
-        session([MarketplaceSignInController::PENDING_IDENTITY => ['partner_role' => null] + FakeMarketplace::claims()]);
+        session([MarketplaceSignInController::PENDING_IDENTITY => ['partner_role' => null] + FakeMarketplace::claims(), MarketplaceSignInController::PENDING_SINCE => now()->getTimestamp()]);
         Livewire::test('pages::onboarding')->call('confirm')->assertRedirect(route('dashboard'));
 
         $member = CompanyMember::query()->latest('id')->first();
@@ -496,5 +497,17 @@ class BulkUploadTest extends TestCase
         }
 
         $this->assertSame(5, Invitation::query()->where('status', InvitationStatus::Open)->count());
+    }
+
+    public function test_checking_files_is_limited_per_hour(): void
+    {
+        $page = $this->page();
+
+        foreach (range(1, 30) as $ignored) {
+            RateLimiter::hit('bulk-check:'.auth()->id(), 3600);
+        }
+
+        $page->set('file', $this->csv("Ben,ben@clinic.test,NP\n"))->call('check')->assertHasErrors('file')->assertSet('rows', []);
+        $this->assertSame([], $this->uploadsLeft());
     }
 }

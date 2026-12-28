@@ -5,6 +5,7 @@ namespace App\Modules\Reports\Jobs;
 use App\Modules\Reports\Data\ReportFilters;
 use App\Modules\Reports\Enums\ExportStatus;
 use App\Modules\Reports\Models\ReportExport;
+use App\Modules\Reports\Services\ReportAccess;
 use App\Modules\Reports\Services\ReportBuilder;
 use App\Modules\Reports\Services\ReportFile;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -28,7 +29,7 @@ class BuildExport implements ShouldQueue
         $this->onQueue('exports');
     }
 
-    public function handle(ReportBuilder $reports, ReportFile $files): void
+    public function handle(ReportBuilder $reports, ReportFile $files, ReportAccess $access): void
     {
         $export = ReportExport::query()->with(['user', 'company'])->findOrFail($this->exportId);
 
@@ -36,6 +37,7 @@ class BuildExport implements ShouldQueue
             return;
         }
 
+        $departments = $access->departments($export->user, $export->company_id);
         $query = $reports->query($export->kind, $export->user, $export->company_id, ReportFilters::of($export->filters));
         $columns = $reports->columns($export->kind, $export->company_id === null);
         $total = $query->count();
@@ -51,7 +53,7 @@ class BuildExport implements ShouldQueue
             }
         })());
 
-        $export->forceFill(['status' => ExportStatus::Ready, 'rows' => $rows, 'path' => $path])->save();
+        $export->forceFill(['status' => ExportStatus::Ready, 'rows' => $rows, 'department_ids' => $departments, 'path' => $path])->save();
     }
 
     public function failed(?Throwable $e): void

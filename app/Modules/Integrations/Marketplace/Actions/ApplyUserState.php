@@ -46,6 +46,7 @@ class ApplyUserState
 
             $external->forceFill([
                 'external_version' => $record->version,
+                'is_active' => $record->isActive,
                 'lms_access' => $record->isActive ? $record->hasLmsAccess : $external->lms_access,
                 'external_email' => $record->email ?? $external->external_email,
                 // An account that is off is no longer staff. The next sign-in says so again.

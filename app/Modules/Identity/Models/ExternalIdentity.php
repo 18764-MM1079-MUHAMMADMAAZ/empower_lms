@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Ties a user to their Marketplace user ID, which never changes. */
-#[Fillable(['provider', 'external_user_id', 'external_email', 'is_staff', 'last_authenticated_at'])]
+#[Fillable(['provider', 'external_user_id', 'external_email', 'is_staff', 'is_active', 'last_authenticated_at'])]
 #[UseFactory(ExternalIdentityFactory::class)]
 class ExternalIdentity extends Model
 {
@@ -25,7 +25,7 @@ class ExternalIdentity extends Model
      */
     protected function casts(): array
     {
-        return ['is_staff' => 'boolean', 'lms_access' => 'boolean', 'external_version' => 'integer', 'last_authenticated_at' => 'datetime'];
+        return ['is_staff' => 'boolean', 'is_active' => 'boolean', 'lms_access' => 'boolean', 'external_version' => 'integer', 'last_authenticated_at' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

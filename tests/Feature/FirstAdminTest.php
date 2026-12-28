@@ -45,7 +45,7 @@ class FirstAdminTest extends TestCase
         $practice = FakeMarketplace::practiceExample();
         $practice['practice']['partner'] = $partner;
         $this->marketplace->practices["{$partner}/1011163"] = $practice;
-        session([MarketplaceSignInController::PENDING_IDENTITY => $claims]);
+        session([MarketplaceSignInController::PENDING_IDENTITY => $claims, MarketplaceSignInController::PENDING_SINCE => now()->getTimestamp()]);
 
         Livewire::test('pages::onboarding')->set('role', 'provider')->call('confirm')->assertRedirect(route('dashboard'));
 

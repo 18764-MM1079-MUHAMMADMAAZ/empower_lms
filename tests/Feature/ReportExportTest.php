@@ -7,13 +7,16 @@ use App\Modules\Companies\Actions\SuspendMembership;
 use App\Modules\Companies\Enums\SuspensionReason;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
+use App\Modules\Departments\Models\Department;
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
 use App\Modules\Reports\Enums\ExportStatus;
 use App\Modules\Reports\Jobs\BuildExport;
 use App\Modules\Reports\Models\ReportExport;
+use App\Modules\Roles\Actions\ChangeAccessRole;
 use App\Modules\Roles\Enums\AccessRole;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -166,5 +169,37 @@ class ReportExportTest extends TestCase
         $this->artisan('model:prune', ['--model' => [ReportExport::class]]);
         Storage::disk(ReportExport::DISK)->assertMissing($export->path);
         $this->assertModelMissing($export);
+    }
+
+    public function test_a_file_closes_when_the_reader_may_see_fewer_people(): void
+    {
+        $department = Department::factory()->for($this->company)->create();
+        $other = Department::factory()->for($this->company)->create();
+        $manage = fn (Department $which) => DB::table('department_managers')->insert(['company_id' => $this->company->id, 'department_id' => $which->id, 'company_member_id' => $this->admin->id]);
+        $department->members()->attach($this->admin->id, ['company_id' => $this->company->id]);
+        $manage($department);
+        $this->export('csv');
+        $whole = ReportExport::query()->sole();
+
+        // Still a department manager, so the report itself stays open.
+        $this->member($this->company, AccessRole::CompanyAdmin);
+        app(ChangeAccessRole::class)->revoke($this->admin, AccessRole::CompanyAdmin, by: null);
+        $this->get(route('report-file', $whole))->assertNotFound();
+
+        $this->export('csv')->assertSee('No longer available')->assertSee('Download');
+        $part = ReportExport::query()->latest('id')->firstOrFail();
+        $this->assertSame([$department->id], $part->department_ids);
+        $manage($other);
+        $this->get(route('report-file', $part))->assertOk();
+        DB::table('department_managers')->where('department_id', $department->id)->delete();
+        $this->get(route('report-file', $part))->assertNotFound();
+    }
+
+    public function test_text_that_opens_a_new_cell_in_other_countries_is_no_formula(): void
+    {
+        User::query()->where('name', 'like', '=HYPER%')->update(['name' => 'Ann; =1+1;"=2+2"']);
+        $this->export('csv');
+
+        $this->assertStringContainsString("\"Ann; '=1+1;\"\"'=2+2\"\"\"", $this->download());
     }
 }

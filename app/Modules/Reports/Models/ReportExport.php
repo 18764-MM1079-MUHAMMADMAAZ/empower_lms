@@ -27,7 +27,7 @@ class ReportExport extends Model
      */
     protected function casts(): array
     {
-        return ['kind' => ReportKind::class, 'format' => ExportFormat::class, 'status' => ExportStatus::class, 'filters' => 'array'];
+        return ['kind' => ReportKind::class, 'format' => ExportFormat::class, 'status' => ExportStatus::class, 'filters' => 'array', 'department_ids' => 'array'];
     }
 
     public function isReady(): bool

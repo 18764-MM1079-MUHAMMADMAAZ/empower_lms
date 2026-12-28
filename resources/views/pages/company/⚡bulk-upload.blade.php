@@ -25,6 +25,8 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
 
     private const UPLOADS_PER_HOUR = 5;
 
+    private const CHECKS_PER_HOUR = 30;
+
     #[Locked]
     public int $companyId;
 
@@ -59,6 +61,14 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
 
         if ($upload === null) {
             $this->addError('file', 'Choose a file.');
+
+            return;
+        }
+
+        if (! RateLimiter::attempt('bulk-check:'.auth()->id(), self::CHECKS_PER_HOUR, fn (): bool => true, 3600)) {
+            rescue(fn () => $upload->delete());
+            $this->file = null;
+            $this->addError('file', 'You have checked many files. Please wait an hour and continue.');
 
             return;
         }

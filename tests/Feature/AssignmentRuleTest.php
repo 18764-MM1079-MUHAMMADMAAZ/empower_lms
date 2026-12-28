@@ -351,4 +351,16 @@ class AssignmentRuleTest extends TestCase
         $this->assertSame(['Privacy'], $this->courses());
         $this->artisan('schedule:list')->expectsOutputToContain('apply-assignment-rules');
     }
+
+    public function test_a_practice_does_not_learn_of_courses_closed_to_it(): void
+    {
+        $draft = ['status' => CourseStatus::Draft];
+        Course::factory()->create(['title' => 'Unannounced'] + $draft);
+        Course::factory()->create(['title' => 'Pilot only', 'is_available_by_default' => false]);
+        Course::factory()->for($this->company, 'owner')->create(['title' => 'Own draft'] + $draft);
+        $titles = fn (?int $companyId): array => app(ManageRules::class)->courses($companyId)->orderBy('title')->pluck('title')->all();
+
+        $this->assertSame(['Own draft', 'Privacy'], $titles($this->company->id));
+        $this->assertSame(['Pilot only', 'Privacy', 'Unannounced'], $titles(null));
+    }
 }

@@ -39,7 +39,8 @@ class RecordMarketplaceSignIn
                 throw new SignInFailed(SignInFailure::Blocked);
             }
 
-            $external->update(['external_email' => $identity->email, 'is_staff' => $identity->isStaff, 'last_authenticated_at' => now()]);
+            // The Marketplace signs in only people whose account is on.
+            $external->update(['external_email' => $identity->email, 'is_staff' => $identity->isStaff, 'is_active' => true, 'last_authenticated_at' => now()]);
             $user = $external->user->fill(['name' => $identity->name, 'email' => $identity->email]);
             $changed = array_keys($user->getDirty());
 

@@ -180,7 +180,7 @@ class CertificateTest extends TestCase
 
     public function test_guessing_numbers_is_slowed_down(): void
     {
-        for ($i = 0; $i < 30; $i++) {
+        for ($i = 0; $i < 60; $i++) {
             $this->get(route('certificate.verify', 'EMP-22222-22222'))->assertOk();
         }
 

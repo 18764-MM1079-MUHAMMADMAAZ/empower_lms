@@ -5,6 +5,7 @@ namespace App\Modules\Enrollments\Actions;
 use App\Models\User;
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Companies\Models\Company;
 use App\Modules\Courses\Enums\CourseStatus;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Services\CourseAccess;
@@ -97,11 +98,13 @@ class ManageRules
         });
     }
 
-    /** @return Builder<Course> courses that a rule may name: also drafts, which count once they are published */
+    /** @return Builder<Course> courses that a rule may name: also own drafts, which count once they are published. A practice sees no drafts of Empower and no courses closed to it. */
     public function courses(?int $companyId): Builder
     {
         return Course::query()->where('status', '!=', CourseStatus::Archived)
-            ->where(fn (Builder $owner) => $owner->whereNull('owner_company_id')->when($companyId !== null, fn (Builder $query) => $query->orWhere('owner_company_id', $companyId)));
+            ->when($companyId === null, fn (Builder $query) => $query->whereNull('owner_company_id'), fn (Builder $query) => $query->where(fn (Builder $either) => $either
+                ->where('owner_company_id', $companyId)
+                ->orWhereIn('id', Course::query()->availableTo(Company::query()->findOrFail($companyId))->select('courses.id'))));
     }
 
     /**

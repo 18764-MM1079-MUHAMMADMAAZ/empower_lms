@@ -27,10 +27,15 @@ class ChangeEnrollment
     {
         return DB::transaction(function () use ($enrollment, $status, $by): Enrollment {
             Company::query()->lockForUpdate()->findOrFail($enrollment->company_id);
-            $enrollment = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
+            $enrollment = Enrollment::query()->with('member')->lockForUpdate()->findOrFail($enrollment->id);
 
             if (! $this->access->allows($by, $enrollment->company_id, CompanyPermission::ManageEnrollments)) {
                 throw new AuthorizationException('You cannot change this enrollment.');
+            }
+
+            // Withdrawing and enrolling again would give back used quiz attempts.
+            if ($status === EnrollmentStatus::Withdrawn && $enrollment->member->user_id === $by->id) {
+                throw new AuthorizationException('You cannot withdraw yourself from a course.');
             }
 
             if (! $enrollment->status->canBecome($status)) {

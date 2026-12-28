@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'home')->name('home');
 
 Route::controller(MarketplaceSignInController::class)->group(function (): void {
-    Route::middleware('throttle:30,1')->group(function (): void {
+    Route::middleware('throttle:sign-in')->group(function (): void {
         Route::get('/auth/marketplace', 'redirect')->name('login');
         Route::get('/auth/marketplace/callback', 'callback')->name('auth.marketplace.callback');
     });
@@ -21,9 +21,9 @@ Route::controller(MarketplaceSignInController::class)->group(function (): void {
     Route::get('/signed-out', 'signedOut')->name('signed-out');
 });
 
-Route::get('/invitation/{token}', InvitationController::class)->name('invitation')->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]+');
+Route::get('/invitation/{token}', InvitationController::class)->name('invitation')->middleware('throttle:invitation')->where('token', '[A-Za-z0-9]+');
 
-Route::get('/certificates/verify/{number?}', [CertificateController::class, 'verify'])->name('certificate.verify')->middleware('throttle:30,1');
+Route::get('/certificates/verify/{number?}', [CertificateController::class, 'verify'])->name('certificate.verify')->middleware('throttle:certificate-check');
 
 // For people the Marketplace has confirmed, with or without an LMS account.
 Route::livewire('/onboarding', 'pages::onboarding')->name('onboarding')->middleware('active');

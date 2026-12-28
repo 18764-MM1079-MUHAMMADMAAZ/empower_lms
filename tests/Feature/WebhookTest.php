@@ -356,4 +356,27 @@ class WebhookTest extends TestCase
         $this->artisan('model:prune', ['--model' => [WebhookEvent::class]]);
         $this->assertSame(['failed', 'received'], WebhookEvent::query()->orderBy('external_event_id')->pluck('external_event_id')->all());
     }
+
+    public function test_staff_without_lms_access_are_no_platform_admins(): void
+    {
+        $admin = $this->platformAdmin();
+        $id = $admin->externalIdentities()->sole()->external_user_id;
+        $send = fn (int $version, bool $access) => $this->deliver(self::example('user-changed', ['user_id' => $id, 'status' => 'active', 'lms_access' => $access, 'version' => $version], ['event_id' => "evt_{$version}"]))->assertStatus(202);
+
+        $send(1, false);
+        $this->assertFalse(app(PlatformAccess::class)->isAdmin($admin));
+        $send(2, true);
+        $this->assertTrue(app(PlatformAccess::class)->isAdmin($admin));
+    }
+
+    public function test_a_flood_of_forged_events_does_not_fill_the_log(): void
+    {
+        foreach (range(1, 15) as $ignored) {
+            $this->deliver(self::example('entitlement-changed'), signature: 'wrong')->assertStatus(401);
+        }
+
+        $this->assertDatabaseCount('integration_logs', 10);
+        $this->deliver(self::example('entitlement-changed'))->assertStatus(202);
+        $this->assertDatabaseHas('integration_logs', ['operation' => 'webhook', 'http_status' => 202]);
+    }
 }

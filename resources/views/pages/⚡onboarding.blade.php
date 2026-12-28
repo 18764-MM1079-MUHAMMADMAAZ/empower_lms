@@ -104,6 +104,13 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
     public function enterWhenReady(): void
     {
         $identity = $this->identity();
+
+        if ($identity === null) {
+            $this->redirectRoute(Auth::check() ? 'dashboard' : 'home');
+
+            return;
+        }
+
         $request = $identity?->practice === null ? null : ProvisioningRequest::latestFor($identity);
 
         if ($request?->status !== ProvisioningStatus::Completed || $request->user === null) {
@@ -111,7 +118,7 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
         }
 
         // The request belongs to the Marketplace user ID that this browser session proved.
-        session()->forget([MarketplaceSignInController::PENDING_IDENTITY, InvitationController::OPENED]);
+        session()->forget([MarketplaceSignInController::PENDING_IDENTITY, MarketplaceSignInController::PENDING_SINCE, InvitationController::OPENED]);
         Auth::login($request->user);
         $request->user->forceFill(['last_login_at' => now()])->save();
         app(CompanyContext::class)->openPractice($request->user, $identity->practice);
@@ -120,9 +127,7 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
 
     private function identity(): ?MarketplaceIdentity
     {
-        $claims = session(MarketplaceSignInController::PENDING_IDENTITY);
-
-        return is_array($claims) ? MarketplaceIdentity::fromClaims($claims) : null;
+        return MarketplaceSignInController::pendingIdentity();
     }
 
     public function render(PartnerTrainingRole $partnerRole): View

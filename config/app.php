@@ -54,6 +54,9 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Addresses of the load balancers in front of the LMS, as a list with commas. Nobody else is believed.
+    'trusted_proxies' => array_values(array_filter(array_map(trim(...), explode(',', (string) env('TRUSTED_PROXIES', ''))))),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

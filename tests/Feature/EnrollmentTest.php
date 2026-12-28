@@ -287,4 +287,17 @@ class EnrollmentTest extends TestCase
         $this->actingAs($this->ann->user)->get($file)->assertNotFound();
         $this->assertSame(EnrollmentStatus::Active, $enrollment->fresh()->status);
     }
+
+    public function test_nobody_withdraws_themselves_to_start_a_quiz_again(): void
+    {
+        $self = CompanyMember::query()->where('user_id', $this->manager->id)->sole();
+        $enrollment = Enrollment::factory()->for($self, 'member')->for($this->privacy)->create();
+
+        $this->assertStopped(AuthorizationException::class, fn () => app(ChangeEnrollment::class)->handle($enrollment, EnrollmentStatus::Withdrawn, $this->manager));
+        Livewire::actingAs($this->manager)->test('member-training', ['memberId' => $self->id])->assertSee('Pause')->assertDontSee('Withdraw');
+
+        $other = $this->member($this->company, AccessRole::CompanyManager)->user;
+        app(ChangeEnrollment::class)->handle($enrollment, EnrollmentStatus::Withdrawn, $other);
+        $this->assertSame(EnrollmentStatus::Withdrawn, $enrollment->refresh()->status);
+    }
 }

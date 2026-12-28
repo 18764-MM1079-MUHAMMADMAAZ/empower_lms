@@ -132,7 +132,9 @@ new class extends Component
                                 @else
                                     <x-ui.button variant="ghost" wire:click="resume({{ $enrollment->id }})">Resume<span class="sr-only"> {{ $enrollment->course->title }}</span></x-ui.button>
                                 @endif
-                                <x-ui.button variant="ghost" wire:click="withdraw({{ $enrollment->id }})" wire:confirm="Withdraw this person from {{ $enrollment->course->title }}? The record is kept.">Withdraw<span class="sr-only"> from {{ $enrollment->course->title }}</span></x-ui.button>
+                                @if ($member->user_id !== auth()->id())
+                                    <x-ui.button variant="ghost" wire:click="withdraw({{ $enrollment->id }})" wire:confirm="Withdraw this person from {{ $enrollment->course->title }}? The record is kept.">Withdraw<span class="sr-only"> from {{ $enrollment->course->title }}</span></x-ui.button>
+                                @endif
                             </div>
                         @endif
                     </td>

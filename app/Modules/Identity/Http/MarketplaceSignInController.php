@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Companies\Http\InvitationController;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Identity\Actions\RecordMarketplaceSignIn;
+use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Identity\Data\MarketplacePractice;
 use App\Modules\Identity\Enums\SignInFailure;
 use App\Modules\Identity\Exceptions\SignInFailed;
@@ -23,6 +24,11 @@ class MarketplaceSignInController extends Controller
 {
     /** Session key of a verified identity that has not joined its practice in the LMS yet. */
     public const PENDING_IDENTITY = 'pending_identity';
+
+    /** When the Marketplace confirmed that identity, as a timestamp. */
+    public const PENDING_SINCE = 'pending_since';
+
+    private const int PENDING_MINUTES = 30;
 
     public function __construct(private readonly MarketplaceSignIn $signIn, private readonly CompanyContext $context) {}
 
@@ -66,13 +72,22 @@ class MarketplaceSignInController extends Controller
             }
         }
 
-        $request->session()->put(self::PENDING_IDENTITY, $identity->toClaims());
+        $request->session()->put([self::PENDING_IDENTITY => $identity->toClaims(), self::PENDING_SINCE => now()->getTimestamp()]);
 
         if ($invitationId !== null) {
             $request->session()->put(InvitationController::OPENED, $invitationId);
         }
 
         return redirect()->route('onboarding');
+    }
+
+    /** Null without a sign-in, or when it is so long ago that the person has to prove who they are again. */
+    public static function pendingIdentity(): ?MarketplaceIdentity
+    {
+        $claims = session(self::PENDING_IDENTITY);
+        $isRecent = (int) session(self::PENDING_SINCE) > now()->subMinutes(self::PENDING_MINUTES)->getTimestamp();
+
+        return is_array($claims) && $isRecent ? MarketplaceIdentity::fromClaims($claims) : null;
     }
 
     /** Suspended members count too: they must not go through onboarding again. */

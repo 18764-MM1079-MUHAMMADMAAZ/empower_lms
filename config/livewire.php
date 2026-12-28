@@ -11,7 +11,7 @@ return [
         'disk' => 'local',
         'rules' => ['required', 'file', 'max:'.(int) env('COURSES_MAX_VIDEO_MB', 500) * 1024],
         'directory' => 'livewire-tmp',
-        'middleware' => ['auth', 'throttle:30,1'],
+        'middleware' => ['auth', 'throttle:uploads'],
         'preview_mimes' => [],
         'max_upload_time' => 30,
         'cleanup' => true,

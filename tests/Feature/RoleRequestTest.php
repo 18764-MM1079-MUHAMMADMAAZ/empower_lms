@@ -261,7 +261,7 @@ class RoleRequestTest extends TestCase
         $marketplace = new FakeMarketplace;
         $marketplace->practices['talkehr/1011163'] = FakeMarketplace::practiceExample();
         Invitation::factory()->for($this->company)->for(TrainingRole::query()->where('key', $invitedAs)->sole())->create(['external_user_id' => '53']);
-        session([MarketplaceSignInController::PENDING_IDENTITY => $claims + FakeMarketplace::claims()]);
+        session([MarketplaceSignInController::PENDING_IDENTITY => $claims + FakeMarketplace::claims(), MarketplaceSignInController::PENDING_SINCE => now()->getTimestamp()]);
 
         Livewire::test('pages::onboarding')->call('confirm')->assertRedirect(route('dashboard'));
 

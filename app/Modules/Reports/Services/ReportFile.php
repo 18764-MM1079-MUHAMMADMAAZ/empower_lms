@@ -70,6 +70,13 @@ class ReportFile
 
     private function harmless(string|int|null $value): string|int|null
     {
-        return is_string($value) && preg_match('/\A\s*[=+\-@\t\r]/u', $value) === 1 ? "'".$value : $value;
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        // In many countries Excel starts a new cell at a semicolon.
+        $value = preg_replace('/([;\t\r\n][\s"]*)(?=[=+\-@])/', "$1'", $value);
+
+        return preg_match('/\A\s*[=+\-@\t\r]/u', $value) === 1 ? "'".$value : $value;
     }
 }

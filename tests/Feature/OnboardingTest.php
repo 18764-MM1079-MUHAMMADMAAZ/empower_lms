@@ -9,11 +9,15 @@ use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Enrollments\Models\CourseAssignmentRule;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Enrollments\Notifications\EnrolledInCourses;
+use App\Modules\Identity\Actions\RecordMarketplaceSignIn;
+use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Identity\Http\MarketplaceSignInController;
 use App\Modules\Identity\Models\ExternalIdentity;
+use App\Modules\Integrations\Marketplace\Actions\ApplyUserState;
 use App\Modules\Integrations\Marketplace\Actions\ProvisionMember;
 use App\Modules\Integrations\Marketplace\Actions\StartProvisioning;
+use App\Modules\Integrations\Marketplace\Data\UserRecord;
 use App\Modules\Integrations\Marketplace\Enums\ProvisioningRefusal;
 use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
 use App\Modules\Integrations\Marketplace\Jobs\FinishProvisioning;
@@ -54,7 +58,7 @@ class OnboardingTest extends TestCase
     /** @param  array<string, mixed>  $claims */
     private function verified(array $claims = []): Testable
     {
-        session([MarketplaceSignInController::PENDING_IDENTITY => $claims + FakeMarketplace::claims()]);
+        session([MarketplaceSignInController::PENDING_IDENTITY => $claims + FakeMarketplace::claims(), MarketplaceSignInController::PENDING_SINCE => now()->getTimestamp()]);
 
         return Livewire::test('pages::onboarding');
     }
@@ -346,5 +350,30 @@ class OnboardingTest extends TestCase
 
         $page->assertSee('Please wait a minute');
         $this->assertDatabaseCount('provisioning_requests', 5);
+    }
+
+    public function test_someone_switched_off_at_the_marketplace_cannot_join_another_practice(): void
+    {
+        $user = $this->knownUser();
+        app(ApplyUserState::class)->handle(new UserRecord('53', false, true, 5));
+
+        $this->assertRefused($this->verified()->call('confirm'), ProvisioningRefusal::UserBlocked);
+        $this->assertDatabaseEmpty('company_members');
+
+        // Only a new sign-in proves that the account is on again.
+        app(RecordMarketplaceSignIn::class)->handle(MarketplaceIdentity::fromClaims(FakeMarketplace::claims()));
+        $this->verified()->call('confirm')->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_a_sign_in_that_is_not_finished_in_time_has_to_be_repeated(): void
+    {
+        $page = $this->verified();
+        $this->travel(31)->minutes();
+
+        $page->call('enterWhenReady')->assertRedirect(route('home'));
+        $page->call('confirm')->assertForbidden();
+        Livewire::test('pages::onboarding')->assertRedirect(route('home'));
+        $this->assertDatabaseEmpty('provisioning_requests');
     }
 }

@@ -93,7 +93,7 @@ class InvitationTest extends TestCase
     /** @param  array<string, mixed>  $claims */
     private function uninvited(array $claims = []): Testable
     {
-        session([MarketplaceSignInController::PENDING_IDENTITY => $claims + FakeMarketplace::claims()]);
+        session([MarketplaceSignInController::PENDING_IDENTITY => $claims + FakeMarketplace::claims(), MarketplaceSignInController::PENDING_SINCE => now()->getTimestamp()]);
 
         return Livewire::test('pages::onboarding')->call('confirm')->assertSee(ProvisioningRefusal::InvitationNeeded->message());
     }
@@ -195,11 +195,11 @@ class InvitationTest extends TestCase
     {
         $this->invite();
         $link = $this->link();
-        $this->travel(13)->days();
+        $this->travelTo(now()->addDays(14)->subMinutes(10));
         $this->get($link)->assertOk();
         $page = $this->signIn(['partner_role' => null, 'iat' => time(), 'exp' => now()->addMinutes(5)->timestamp]);
 
-        $this->travel(2)->days();
+        $this->travel(20)->minutes();
 
         $page->call('$refresh')->assertSee('Choose your role')
             ->set('role', 'provider')->call('confirm')->assertSee(ProvisioningRefusal::InvitationNeeded->message());
@@ -349,7 +349,7 @@ class InvitationTest extends TestCase
 
     public function test_nobody_can_ask_before_being_refused(): void
     {
-        session([MarketplaceSignInController::PENDING_IDENTITY => FakeMarketplace::claims()]);
+        session([MarketplaceSignInController::PENDING_IDENTITY => FakeMarketplace::claims(), MarketplaceSignInController::PENDING_SINCE => now()->getTimestamp()]);
 
         Livewire::test('pages::onboarding')->call('askToJoin')->assertForbidden();
         $this->assertDatabaseEmpty('join_requests');

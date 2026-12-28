@@ -12,6 +12,7 @@ use App\Modules\Integrations\Marketplace\Services\WebhookSignature;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 /**
@@ -22,10 +23,17 @@ class WebhookController extends Controller
 {
     private const int MAX_BYTES = 262_144;
 
+    private const int REFUSED_LOGS_A_MINUTE = 10;
+
     public function __invoke(Request $request, WebhookSignature $signature): JsonResponse
     {
         $started = hrtime(true);
         [$status, $answer, $failure] = $this->receive($request, $signature);
+
+        // Anyone can send what is refused, so only some of it is written down.
+        if ($status >= 400 && ! RateLimiter::attempt('webhook-refused:'.$request->ip(), self::REFUSED_LOGS_A_MINUTE, fn (): bool => true)) {
+            return response()->json(['status' => $answer], $status);
+        }
 
         rescue(fn () => IntegrationLog::query()->create([
             'correlation_id' => (string) Str::uuid(),
