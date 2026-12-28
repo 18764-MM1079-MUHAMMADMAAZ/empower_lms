@@ -12,10 +12,12 @@ Route::controller(MarketplaceSignInController::class)->group(function (): void {
         Route::get('/auth/marketplace/callback', 'callback')->name('auth.marketplace.callback');
     });
 
-    Route::get('/welcome', 'welcome')->name('welcome');
     Route::post('/logout', 'logout')->name('logout');
     Route::get('/signed-out', 'signedOut')->name('signed-out');
 });
+
+// For people the Marketplace has confirmed, with or without an LMS account.
+Route::livewire('/onboarding', 'pages::onboarding')->name('onboarding')->middleware('active');
 
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/companies', [CompanySwitchController::class, 'choose'])->name('companies.choose');
@@ -30,6 +32,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     Route::middleware('platform')->prefix('platform')->name('platform.')->group(function (): void {
         Route::livewire('/companies', 'pages::platform.companies')->name('companies');
+        Route::livewire('/account-setups', 'pages::platform.setups')->name('setups');
     });
 });
 

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Companies\Enums\CompanyStatus;
 use App\Modules\Companies\Enums\MembershipStatus;
 use App\Modules\Companies\Models\Company;
+use App\Modules\Identity\Data\MarketplacePractice;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
@@ -59,6 +60,16 @@ class CompanyContext
         Session::put(self::SESSION_KEY, $company->id);
 
         return $company;
+    }
+
+    /** Opens the practice someone picked at the Marketplace, if they are active in it. */
+    public function openPractice(User $user, MarketplacePractice $practice): void
+    {
+        $company = $this->availableTo($user)->where('partner', $practice->partner)->where('external_practice_id', $practice->id)->first();
+
+        if ($company !== null) {
+            Session::put(self::SESSION_KEY, $company->id);
+        }
     }
 
     public function forget(): void

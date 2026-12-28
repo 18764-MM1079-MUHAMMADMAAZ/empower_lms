@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Companies\Models\Company;
+use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Identity\Http\MarketplaceSignInController;
 use App\Modules\Identity\Models\ExternalIdentity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,6 +38,7 @@ class IdentityTest extends TestCase
     {
         $user = User::factory()->create(['name' => 'Old Name', 'email' => 'old@practice.test']);
         ExternalIdentity::factory()->for($user)->create(['external_user_id' => '53', 'external_email' => 'old@practice.test']);
+        CompanyMember::factory()->for($user)->for(Company::factory()->create(['external_practice_id' => '1011163']))->create();
 
         return $user;
     }
@@ -58,7 +61,7 @@ class IdentityTest extends TestCase
         $other = User::factory()->create(['email' => 'jane@practice.test']);
         ExternalIdentity::factory()->for($other)->create(['external_user_id' => '99']);
 
-        $this->signIn()->assertRedirect(route('welcome'));
+        $this->signIn()->assertRedirect(route('onboarding'));
 
         $this->assertGuest();
         $this->assertTrue(session()->has(MarketplaceSignInController::PENDING_IDENTITY));
@@ -92,7 +95,7 @@ class IdentityTest extends TestCase
         $this->signIn();
         $this->assertAuthenticatedAs($user);
 
-        $this->signIn(['sub' => '54'])->assertRedirect(route('welcome'));
+        $this->signIn(['sub' => '54'])->assertRedirect(route('onboarding'));
 
         $this->assertGuest();
     }

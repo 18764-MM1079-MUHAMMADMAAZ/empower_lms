@@ -33,6 +33,7 @@ class PortalNavigation
 
         if ($this->platform->isAdmin($user)) {
             $links[] = ['route' => 'platform.companies', 'label' => 'All companies'];
+            $links[] = ['route' => 'platform.setups', 'label' => 'Account setups'];
         }
 
         return ['company' => $company, 'canSwitch' => $this->context->availableTo($user)->count() > 1, 'links' => $links];

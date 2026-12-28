@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Modules\Integrations\Marketplace\Actions;
+
+use App\Models\User;
+use App\Modules\Audit\Enums\AuditAction;
+use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Companies\Enums\CompanyStatus;
+use App\Modules\Companies\Models\Company;
+use App\Modules\Companies\Models\CompanyMember;
+use App\Modules\Entitlements\Actions\SyncEntitlement;
+use App\Modules\Identity\Data\MarketplaceIdentity;
+use App\Modules\Identity\Enums\UserStatus;
+use App\Modules\Identity\Models\ExternalIdentity;
+use App\Modules\Integrations\Marketplace\Data\PracticeRecord;
+use App\Modules\Integrations\Marketplace\Enums\ProvisioningRefusal;
+use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
+use App\Modules\Integrations\Marketplace\Exceptions\MarketplaceRequestFailed;
+use App\Modules\Integrations\Marketplace\Exceptions\ProvisioningRefused;
+use App\Modules\Integrations\Marketplace\Models\ProvisioningRequest;
+use App\Modules\Integrations\Marketplace\Services\MarketplaceClient;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Gives a verified person their account, practice and membership, all or nothing. It can safely run
+ * again: a finished request is left alone and existing records are reused.
+ */
+class ProvisionMember
+{
+    public function __construct(
+        private readonly MarketplaceClient $marketplace,
+        private readonly SyncEntitlement $syncEntitlement,
+        private readonly AuditLogger $audit,
+    ) {}
+
+    /**
+     * @throws MarketplaceRequestFailed
+     * @throws Throwable when it may work later; the request stays pending
+     */
+    public function handle(ProvisioningRequest $request): void
+    {
+        $request->refresh();
+
+        if ($request->status !== ProvisioningStatus::Pending) {
+            return;
+        }
+
+        $request->forceFill(['attempts' => $request->attempts + 1])->save();
+
+        try {
+            // Asked before the transaction: no lock is held while waiting for the network. The
+            // sign-in claims say who the person is, never what their practice has paid for.
+            $record = $this->marketplace->practice($request->partner, $request->external_practice_id)
+                ?? throw new ProvisioningRefused(ProvisioningRefusal::UnknownPractice);
+
+            try {
+                DB::transaction(fn () => $this->provision($request, $record), attempts: 3);
+            } catch (UniqueConstraintViolationException) {
+                // The same person was being added to another practice at this very moment. Their
+                // account exists now, so the second attempt finds it.
+                DB::transaction(fn () => $this->provision($request, $record), attempts: 3);
+            }
+        } catch (ProvisioningRefused $e) {
+            $request->refresh();
+
+            if ($request->status === ProvisioningStatus::Pending) {
+                $request->finish(ProvisioningStatus::Refused, $e->refusal);
+            }
+        } catch (Throwable $e) {
+            $request->refresh();
+            $request->forceFill(['last_error' => $e instanceof MarketplaceRequestFailed ? $e->failure->value : class_basename($e)])->save();
+
+            throw $e;
+        }
+    }
+
+    /** @throws ProvisioningRefused */
+    private function provision(ProvisioningRequest $request, PracticeRecord $record): void
+    {
+        $company = $this->lockedCompany($record);
+        $request = ProvisioningRequest::query()->with('trainingRole')->lockForUpdate()->findOrFail($request->id);
+
+        if ($request->status !== ProvisioningStatus::Pending) {
+            return;
+        }
+
+        if ($company->status !== CompanyStatus::Active) {
+            throw new ProvisioningRefused(ProvisioningRefusal::PracticeSuspended);
+        }
+
+        $user = $this->user(MarketplaceIdentity::fromClaims($request->claims));
+
+        // Locking reads: an ordinary read could still show the time before the lock was obtained.
+        $member = CompanyMember::query()->where('company_id', $company->id)->where('user_id', $user->id)->lockForUpdate()->first();
+
+        if ($member === null) {
+            if (CompanyMember::query()->where('company_id', $company->id)->lockForUpdate()->first() !== null) {
+                throw new ProvisioningRefused(ProvisioningRefusal::InvitationNeeded);
+            }
+
+            foreach ($record->entitlements as $entitlement) {
+                $this->syncEntitlement->handle($company, $entitlement);
+            }
+
+            if ($company->entitlements()->effective()->doesntExist()) {
+                throw new ProvisioningRefused(ProvisioningRefusal::NoPackage);
+            }
+
+            $this->join($company, $user, $request);
+        }
+
+        $request->forceFill(['user_id' => $user->id, 'company_id' => $company->id])->finish(ProvisioningStatus::Completed);
+
+        // Earlier failures of the same person are settled now, and their details are no longer needed.
+        ProvisioningRequest::query()
+            ->where('external_user_id', $request->external_user_id)
+            ->where('partner', $request->partner)
+            ->where('external_practice_id', $request->external_practice_id)
+            ->where('status', ProvisioningStatus::Failed)
+            ->update(['status' => ProvisioningStatus::Completed, 'claims' => null, 'user_id' => $user->id, 'company_id' => $company->id]);
+    }
+
+    /** Everyone who joins this company waits here for the one before them. */
+    private function lockedCompany(PracticeRecord $record): Company
+    {
+        // Insert first: looking first would let two people both find nothing.
+        $company = Company::query()->createOrFirst(
+            ['partner' => $record->practice->partner, 'external_practice_id' => $record->practice->id],
+            [
+                'name' => $record->practice->name,
+                'slug' => Str::limit(Str::slug($record->practice->name) ?: 'practice', 200, '').'-'.Str::lower(Str::random(8)),
+                'state_code' => $record->practice->state,
+                'state_source' => $record->practice->state === null ? null : 'marketplace',
+            ],
+        );
+
+        if ($company->wasRecentlyCreated) {
+            $this->audit->record(AuditAction::CompanyCreated, $company, $company->id, after: ['partner' => $company->partner->value, 'external_practice_id' => $company->external_practice_id]);
+        }
+
+        return Company::query()->lockForUpdate()->findOrFail($company->id);
+    }
+
+    /** @throws ProvisioningRefused */
+    private function user(MarketplaceIdentity $identity): User
+    {
+        $external = ExternalIdentity::query()->with('user')
+            ->where('provider', ExternalIdentity::MARKETPLACE)->where('external_user_id', $identity->subject)->first();
+
+        if ($external !== null) {
+            return $external->user->status === UserStatus::Active ? $external->user : throw new ProvisioningRefused(ProvisioningRefusal::UserBlocked);
+        }
+
+        $user = User::query()->create(['name' => $identity->name, 'email' => $identity->email]);
+        $user->externalIdentities()->create([
+            'provider' => ExternalIdentity::MARKETPLACE,
+            'external_user_id' => $identity->subject,
+            'external_email' => $identity->email,
+            'last_authenticated_at' => now(),
+        ]);
+
+        return $user;
+    }
+
+    private function join(Company $company, User $user, ProvisioningRequest $request): void
+    {
+        $member = (new CompanyMember)->forceFill([
+            'company_id' => $company->id,
+            'user_id' => $user->id,
+            'training_role_id' => $request->training_role_id,
+            'role_source' => $request->role_source,
+            'partner_role_raw' => $request->claims['partner_role'] ?? null,
+            'joined_at' => now(),
+        ]);
+        $member->save();
+
+        $this->audit->record(AuditAction::MemberJoined, $member, $company->id, $user, after: ['training_role' => $request->trainingRole->key, 'decided_by' => $request->role_source->value]);
+    }
+}

@@ -61,11 +61,11 @@ class MarketplaceSignInTest extends TestCase
     {
         $before = $this->startedSessionId();
 
-        $this->signIn()->assertRedirect(route('welcome'));
+        $this->signIn()->assertRedirect(route('onboarding'));
 
         $this->assertNotSame($before, session()->getId());
         $this->assertSame(FakeMarketplace::claims(), session(MarketplaceSignInController::PENDING_IDENTITY));
-        $this->get(route('welcome'))->assertOk()->assertSee('Jane Provider')->assertSee('Example Clinic');
+        $this->get(route('onboarding'))->assertOk()->assertSee('Jane Provider')->assertSee('Example Clinic');
         $this->assertGuest();
     }
 
@@ -78,21 +78,21 @@ class MarketplaceSignInTest extends TestCase
 
     public function test_empower_staff_need_no_practice(): void
     {
-        $this->signIn(FakeMarketplace::claims('staff'))->assertRedirect(route('welcome'));
+        $this->signIn(FakeMarketplace::claims('staff'))->assertRedirect(route('onboarding'));
 
-        $this->get(route('welcome'))->assertOk()->assertSee('Sam Staff');
+        $this->get(route('onboarding'))->assertOk()->assertSee('Sam Staff');
     }
 
     public function test_the_welcome_page_needs_a_sign_in(): void
     {
-        $this->get(route('welcome'))->assertRedirect(route('home'));
+        $this->get(route('onboarding'))->assertRedirect(route('home'));
     }
 
     public function test_a_callback_works_once(): void
     {
         $query = $this->marketplace->approve($this->start());
 
-        $this->get(route('auth.marketplace.callback', $query))->assertRedirect(route('welcome'));
+        $this->get(route('auth.marketplace.callback', $query))->assertRedirect(route('onboarding'));
         $this->get(route('auth.marketplace.callback', $query))->assertForbidden();
     }
 
@@ -118,7 +118,7 @@ class MarketplaceSignInTest extends TestCase
         $first = $this->start();
         $this->start();
 
-        $this->get(route('auth.marketplace.callback', $this->marketplace->approve($first)))->assertRedirect(route('welcome'));
+        $this->get(route('auth.marketplace.callback', $this->marketplace->approve($first)))->assertRedirect(route('onboarding'));
     }
 
     public function test_a_code_from_another_sign_in_is_refused(): void
@@ -170,7 +170,7 @@ class MarketplaceSignInTest extends TestCase
 
     public function test_a_small_clock_difference_is_accepted(): void
     {
-        $this->signIn(['iat' => time() + 30, 'exp' => time() - 30])->assertRedirect(route('welcome'));
+        $this->signIn(['iat' => time() + 30, 'exp' => time() - 30])->assertRedirect(route('onboarding'));
     }
 
     public function test_a_token_signed_with_an_unpublished_key_is_refused(): void
@@ -205,12 +205,12 @@ class MarketplaceSignInTest extends TestCase
 
     public function test_a_new_marketplace_key_is_picked_up_once_a_minute_at_most(): void
     {
-        $this->signIn()->assertRedirect(route('welcome'));
+        $this->signIn()->assertRedirect(route('onboarding'));
         $this->assertSame(1, $this->marketplace->keyDownloads);
 
         $this->marketplace->signingKey = 'key-2';
         $this->marketplace->publishedKeys = ['key-1', 'key-2'];
-        $this->signIn()->assertRedirect(route('welcome'));
+        $this->signIn()->assertRedirect(route('onboarding'));
         $this->assertSame(2, $this->marketplace->keyDownloads);
 
         $this->marketplace->signingKey = 'made-up';
@@ -261,7 +261,7 @@ class MarketplaceSignInTest extends TestCase
 
         $this->assertFalse(session()->has(MarketplaceSignInController::PENDING_IDENTITY));
         $this->get(route('signed-out'))->assertOk()->assertSee(FakeMarketplace::URL.'/oidc/logout?');
-        $this->get(route('welcome'))->assertRedirect(route('home'));
+        $this->get(route('onboarding'))->assertRedirect(route('home'));
     }
 
     public function test_signing_out_needs_a_form_not_a_link(): void

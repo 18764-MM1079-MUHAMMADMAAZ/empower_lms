@@ -5,6 +5,9 @@ namespace App\Modules\Audit\Enums;
 enum AuditAction: string
 {
     case UserProfileChanged = 'user.profile_changed';
+    case CompanyCreated = 'company.created';
+    case MemberJoined = 'member.joined';
+    case ProvisioningRetried = 'provisioning.retried';
     case MembershipSuspended = 'membership.suspended';
     case MembershipSuspensionLifted = 'membership.suspension_lifted';
     case AccessRoleGranted = 'access_role.granted';

@@ -3,12 +3,15 @@
 namespace App\Modules\Identity\Http;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Identity\Actions\RecordMarketplaceSignIn;
-use App\Modules\Identity\Data\MarketplaceIdentity;
+use App\Modules\Identity\Data\MarketplacePractice;
 use App\Modules\Identity\Enums\SignInFailure;
 use App\Modules\Identity\Exceptions\SignInFailed;
 use App\Modules\Identity\Services\MarketplaceSignIn;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -17,10 +20,10 @@ use Illuminate\Support\Facades\Log;
 
 class MarketplaceSignInController extends Controller
 {
-    /** Session key of a verified identity that has no LMS account yet. */
+    /** Session key of a verified identity that has not joined its practice in the LMS yet. */
     public const PENDING_IDENTITY = 'pending_identity';
 
-    public function __construct(private readonly MarketplaceSignIn $signIn) {}
+    public function __construct(private readonly MarketplaceSignIn $signIn, private readonly CompanyContext $context) {}
 
     public function redirect(Request $request): RedirectResponse|Response
     {
@@ -51,30 +54,25 @@ class MarketplaceSignInController extends Controller
         if ($user !== null) {
             Auth::login($user);
 
-            return redirect()->to($intended ?? route('dashboard'));
+            if ($identity->practice === null || $this->isMember($user, $identity->practice)) {
+                if ($identity->practice !== null) {
+                    $this->context->openPractice($user, $identity->practice);
+                }
+
+                return redirect()->to($intended ?? route('dashboard'));
+            }
         }
 
         $request->session()->put(self::PENDING_IDENTITY, $identity->toClaims());
 
-        return redirect()->route('welcome');
+        return redirect()->route('onboarding');
     }
 
-    /** Where a verified person without an LMS account lands, until onboarding (step 2.3) exists. */
-    public function welcome(Request $request): View|RedirectResponse
+    /** Suspended members count too: they must not go through onboarding again. */
+    private function isMember(User $user, MarketplacePractice $practice): bool
     {
-        if ($request->user() !== null) {
-            return redirect()->route('dashboard');
-        }
-
-        $claims = $request->session()->get(self::PENDING_IDENTITY);
-
-        if (! is_array($claims)) {
-            return redirect()->route('home');
-        }
-
-        $identity = MarketplaceIdentity::fromClaims($claims);
-
-        return view('auth.welcome', ['name' => $identity->name, 'practice' => $identity->practice?->name]);
+        return $user->memberships()->whereHas('company', fn (Builder $company) => $company
+            ->where('partner', $practice->partner)->where('external_practice_id', $practice->id))->exists();
     }
 
     public function logout(Request $request): RedirectResponse
