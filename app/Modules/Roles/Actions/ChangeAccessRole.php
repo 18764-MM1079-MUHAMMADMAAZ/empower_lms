@@ -5,6 +5,7 @@ namespace App\Modules\Roles\Actions;
 use App\Models\User;
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
@@ -37,6 +38,8 @@ class ChangeAccessRole
     private function change(CompanyMember $member, AccessRole $role, ?User $by, bool $grant): void
     {
         DB::transaction(function () use ($member, $role, $by, $grant): void {
+            // Company before member, the same order as joining, so that the two cannot block each other.
+            $company = Company::query()->lockForUpdate()->findOrFail($member->company_id);
             $member = CompanyMember::query()->with('user')->lockForUpdate()->findOrFail($member->id);
 
             if ($by !== null && ($by->id === $member->user_id || ! $this->access->allows($by, $member->company_id, CompanyPermission::ManageRoles))) {
@@ -50,6 +53,10 @@ class ChangeAccessRole
             $this->access->within($member->user, $member->company_id, fn (): User => $grant
                 ? $member->user->assignRole($role->value)
                 : $member->user->removeRole($role->value));
+
+            if ($grant && $role === AccessRole::CompanyAdmin && $company->initial_admin_assigned_at === null) {
+                $company->forceFill(['initial_admin_assigned_at' => now()])->save();
+            }
 
             $this->audit->record(
                 $grant ? AuditAction::AccessRoleGranted : AuditAction::AccessRoleRevoked,

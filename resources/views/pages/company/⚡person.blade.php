@@ -22,7 +22,7 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
     public function render(CompanyContext $context, CompanyAccess $access): View
     {
         // Only within the open practice, even for someone who manages several.
-        $member = CompanyMember::query()->with(['user', 'trainingRole'])
+        $member = CompanyMember::query()->with(['user', 'trainingRole', 'company'])
             ->where('company_id', $context->current()?->id)
             ->findOrFail($this->memberId);
         $this->authorize('view', $member);
@@ -42,6 +42,17 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
             <div><dt class="text-empower-muted">Status</dt><dd class="pt-1"><x-ui.badge :tone="$member->isActive() ? 'success' : 'danger'">{{ $member->isActive() ? 'Active' : 'Suspended' }}</x-ui.badge></dd></div>
             <div><dt class="text-empower-muted">Joined</dt><dd class="pt-1">{{ $member->joined_at->format('M j, Y') }}</dd></div>
             <div><dt class="text-empower-muted">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
+            @if ($member->partner_role_raw !== null)
+                <div>
+                    <dt class="text-empower-muted">Job at {{ $member->company->partner->label() }}</dt>
+                    <dd class="pt-1">
+                        {{ $member->partner_role_raw }}
+                        @if ($member->hasUnknownPartnerJob())
+                            <span class="block text-xs text-empower-muted">Empower LMS does not know this job. Please check that the training role fits.</span>
+                        @endif
+                    </dd>
+                </div>
+            @endif
             <div><dt class="text-empower-muted">Access</dt><dd class="pt-1">{{ $roles === [] ? 'Learner' : collect($roles)->map->label()->join(', ') }}</dd></div>
         </dl>
     </x-ui.card>

@@ -22,6 +22,7 @@ use App\Modules\Integrations\Marketplace\Exceptions\MarketplaceRequestFailed;
 use App\Modules\Integrations\Marketplace\Exceptions\ProvisioningRefused;
 use App\Modules\Integrations\Marketplace\Models\ProvisioningRequest;
 use App\Modules\Integrations\Marketplace\Services\MarketplaceClient;
+use App\Modules\Roles\Actions\AppointFirstAdmin;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -36,6 +37,7 @@ class ProvisionMember
     public function __construct(
         private readonly MarketplaceClient $marketplace,
         private readonly SyncEntitlement $syncEntitlement,
+        private readonly AppointFirstAdmin $appointFirstAdmin,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -94,7 +96,8 @@ class ProvisionMember
             throw new ProvisioningRefused(ProvisioningRefusal::PracticeSuspended);
         }
 
-        $user = $this->user(MarketplaceIdentity::fromClaims($request->claims));
+        $identity = MarketplaceIdentity::fromClaims($request->claims);
+        $user = $this->user($identity);
 
         // Locking reads: an ordinary read could still show the time before the lock was obtained.
         $member = CompanyMember::query()->where('company_id', $company->id)->where('user_id', $user->id)->lockForUpdate()->first();
@@ -106,7 +109,7 @@ class ProvisionMember
                 $this->openForFirstMember($company, $record);
             }
 
-            $this->join($company, $user, $request);
+            $this->appointFirstAdmin->handle($this->join($company, $user, $request, $identity), $identity);
         }
 
         $request->forceFill(['user_id' => $user->id, 'company_id' => $company->id])->finish(ProvisioningStatus::Completed);
@@ -194,14 +197,14 @@ class ProvisionMember
         return $user;
     }
 
-    private function join(Company $company, User $user, ProvisioningRequest $request): void
+    private function join(Company $company, User $user, ProvisioningRequest $request, MarketplaceIdentity $identity): CompanyMember
     {
         $member = (new CompanyMember)->forceFill([
             'company_id' => $company->id,
             'user_id' => $user->id,
             'training_role_id' => $request->training_role_id,
             'role_source' => $request->role_source,
-            'partner_role_raw' => $request->claims['partner_role'] ?? null,
+            'partner_role_raw' => $identity->partnerRole,
             'joined_at' => now(),
         ]);
         $member->save();
@@ -210,6 +213,13 @@ class ProvisionMember
         $company->joinRequests()->where('external_user_id', $request->external_user_id)->where('status', JoinRequestStatus::Open)
             ->update(['status' => JoinRequestStatus::Approved, 'decided_at' => now()]);
 
-        $this->audit->record(AuditAction::MemberJoined, $member, $company->id, $user, after: ['training_role' => $request->trainingRole->key, 'decided_by' => $request->role_source->value, 'invitation_id' => $request->invitation_id]);
+        $this->audit->record(AuditAction::MemberJoined, $member, $company->id, $user, after: [
+            'training_role' => $request->trainingRole->key,
+            'decided_by' => $request->role_source->value,
+            'partner_role' => $identity->partnerRole,
+            'invitation_id' => $request->invitation_id,
+        ]);
+
+        return $member;
     }
 }

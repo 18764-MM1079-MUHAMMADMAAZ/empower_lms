@@ -58,6 +58,12 @@ final readonly class MarketplaceIdentity
         );
     }
 
+    /** @return list<string> in lower case; CareCloud can send several jobs at once */
+    public function partnerJobs(): array
+    {
+        return array_values(array_filter(array_map(fn (string $job): string => mb_strtolower(trim($job)), explode(',', (string) $this->partnerRole))));
+    }
+
     /**
      * Plain data for the session, which holds no PHP objects. Read it back with fromClaims().
      *

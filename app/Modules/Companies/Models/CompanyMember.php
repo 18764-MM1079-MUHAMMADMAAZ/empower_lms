@@ -44,6 +44,12 @@ class CompanyMember extends Model
         return $this->membership_status === MembershipStatus::Active;
     }
 
+    /** The partner sent a job the LMS has no training role for, so someone else had to choose one. */
+    public function hasUnknownPartnerJob(): bool
+    {
+        return $this->partner_role_raw !== null && in_array($this->role_source, [TrainingRoleSource::User, TrainingRoleSource::Manager], true);
+    }
+
     /** @return BelongsTo<Company, $this> */
     public function company(): BelongsTo
     {

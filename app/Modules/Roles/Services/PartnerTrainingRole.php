@@ -11,9 +11,9 @@ class PartnerTrainingRole
     /** Null when the partner sent no job, or one we do not know: the person chooses. */
     public function for(MarketplaceIdentity $identity): ?TrainingRoleKey
     {
-        // CareCloud can send several jobs at once; the first one we know decides.
-        foreach (explode(',', (string) $identity->partnerRole) as $job) {
-            $role = match (mb_strtolower(trim($job))) {
+        // The first job we know decides.
+        foreach ($identity->partnerJobs() as $job) {
+            $role = match ($job) {
                 'admin', 'administrator' => TrainingRoleKey::Admin,
                 'provider', 'other staff' => TrainingRoleKey::Provider,
                 'n.p/p.a' => TrainingRoleKey::NursePractitioner,
