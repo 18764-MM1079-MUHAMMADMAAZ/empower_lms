@@ -26,4 +26,10 @@ class PlatformAdmin extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /** @return BelongsTo<User, $this> null when it was done on the server */
+    public function grantedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'granted_by');
+    }
 }

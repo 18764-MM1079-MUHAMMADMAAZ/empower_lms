@@ -19,6 +19,14 @@ enum AccessRole: string
         };
     }
 
+    public function description(): string
+    {
+        return match ($this) {
+            self::CompanyAdmin => 'Runs one practice: its people, courses, enrollments and reports. Usually follows from the Marketplace.',
+            self::Learner => 'Takes the assigned courses and keeps the certificates. Everyone in a practice is a learner.',
+        };
+    }
+
     /**
      * Company-wide permissions only. What department managers see depends on their departments
      * (PeopleAccess).

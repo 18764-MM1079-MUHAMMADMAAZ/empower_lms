@@ -23,7 +23,7 @@ class NavigationTest extends TestCase
     public function test_the_menu_has_only_the_parts_someone_can_use(): void
     {
         $company = Company::factory()->create();
-        [$learner, $platform] = [['menu-my-learning'], ['menu-platform', 'menu-global-training', 'menu-requests', 'menu-marketplace', 'menu-system']];
+        [$learner, $platform] = [['menu-my-learning'], ['menu-platform', 'menu-global-training', 'menu-access', 'menu-requests', 'menu-marketplace', 'menu-system']];
 
         $this->actingAs($this->member($company)->user);
         $this->assertSame($learner, $this->parts('dashboard'));

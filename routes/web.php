@@ -78,6 +78,9 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/certificates/{design}', 'pages::platform.certificate')->name('certificate')->whereNumber('design');
         Route::get('/certificate-backgrounds/{version}', [CertificateController::class, 'background'])->name('certificate.background')->whereNumber('version');
         Route::livewire('/banners', 'pages::platform.banners')->name('banners');
+        Route::livewire('/roles', 'pages::platform.roles')->name('roles');
+        Route::livewire('/roles/{role}', 'pages::platform.role')->name('role');
+        Route::livewire('/permissions', 'pages::platform.permissions')->name('permissions');
         Route::livewire('/marketplace-events', 'pages::platform.events')->name('events');
         Route::livewire('/marketplace-comparison', 'pages::platform.reconciliation')->name('reconciliation');
         Route::livewire('/data-import', 'pages::platform.import')->name('import');

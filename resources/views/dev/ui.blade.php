@@ -78,6 +78,8 @@
             <x-ui.badge tone="danger">Suspended</x-ui.badge>
             <x-ui.badge tone="info">In progress</x-ui.badge>
             <x-ui.badge>Draft</x-ui.badge>
+            <span class="flex items-center gap-1.5 text-sm"><x-permission-mark :is-allowed="true" /> Allowed</span>
+            <span class="flex items-center gap-1.5 text-sm"><x-permission-mark :is-allowed="false" /> Not allowed</span>
         </div>
         <x-ui.progress :progress="new \App\Modules\Learning\Data\Progress(7, 12)" label="Sample progress" class="max-w-xs" />
         <x-ui.progress :progress="new \App\Modules\Learning\Data\Progress(12, 12)" label="Finished sample" class="max-w-xs" />
