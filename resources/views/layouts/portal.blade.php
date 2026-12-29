@@ -4,15 +4,9 @@
 
 <x-layouts::app :$title>
     <x-slot:navigation>
-        @foreach ($portal['portals'] as $key => $links)
-            <div data-tour="menu-{{ $key }}" class="flex flex-col gap-1">
-                <p id="menu-{{ $key }}" class="px-3 pb-1 text-xs font-semibold text-empower-subtle">{{ \App\Modules\Companies\Enums\Portal::from($key)->label() }}</p>
-                <div role="group" aria-labelledby="menu-{{ $key }}" class="flex flex-col gap-1">
-                    @foreach ($links as $link)
-                        <x-ui.nav-link :href="route($link['route'])" :active="request()->routeIs($link['route'])" data-tour="link-{{ $link['route'] }}">{{ $link['label'] }}</x-ui.nav-link>
-                    @endforeach
-                </div>
-            </div>
+        @php($current = \App\Modules\Companies\Services\PortalNavigation::linkOf(request()->route()?->getName()))
+        @foreach ($portal['groups'] as $heading => $links)
+            <x-nav-group :$heading :$links :$current />
         @endforeach
     </x-slot:navigation>
 

@@ -16,7 +16,7 @@ class TourGuide
     private const array WELCOME = [
         'learner' => ['Welcome to your training', 'Here you take your courses and find your certificates. This short tour shows where everything is.', 'My training has your courses. My certificates and Training history keep everything you finished. Under My access you can ask for more access.'],
         'practice' => ['Welcome to your practice', 'Here you look after the training of your practice. This short tour shows where everything is.', 'Everything for your practice is here. You see the pages that belong to your role.'],
-        'platform' => ['Welcome to the platform', 'Here you look after all practices on Empower LMS. This short tour shows where everything is.', 'Practices and reports come first, then global courses and certificates, then the connection to the Marketplace, and last the audit log and system status.'],
+        'platform' => ['Welcome to the platform', 'Here you look after all practices on Empower LMS. This short tour shows where everything is.', 'Practices and reports come first, then global courses and certificates, then requests, the Marketplace and the system. Select a heading to close or open its part.'],
     ];
 
     /** @var array<string, list<array{string, string, string}>> element, title, text */
@@ -79,7 +79,7 @@ class TourGuide
             $this->step(null, $title, $text),
             // On a phone the menu is behind a button; only one of the two is on the screen.
             $this->step('menu', 'Menu', $menu),
-            $this->step("menu-{$portal->value}", 'Menu', $menu),
+            $this->step('sidebar', 'Menu', $menu),
             ...$page,
             $this->step('bell', 'Notifications', $this->bell($portal)),
             $this->step('account', 'Your account', 'Your profile, your practices and signing out are here.'),

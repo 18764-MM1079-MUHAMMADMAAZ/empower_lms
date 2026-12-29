@@ -25,8 +25,8 @@ class TourTest extends TestCase
         $pages = collect(Route::getRoutes()->getRoutes())->filter(fn (RouteDefinition $route): bool => in_array('GET', $route->methods(), true) && in_array('auth', $route->gatherMiddleware(), true) && isset($route->action['livewire_component']) && $route->getName() !== null);
         $this->assertGreaterThan(30, $pages->count());
         $views = collect(File::allFiles(resource_path('views')))->map->getContents()->implode("\n");
-        // Two names are put together while the page is made.
-        $views = str_replace(['menu-{{ $key }}', "'group-'.\$kind"], ['menu-learner" data-tour="menu-practice" data-tour="menu-platform', '" data-tour="group-department" data-tour="group-cohort"'], $views);
+        // This name is put together while the page is made.
+        $views = str_replace("'group-'.\$kind", '" data-tour="group-department" data-tour="group-cohort"', $views);
 
         foreach ($pages as $page) {
             $this->assertTrue($guide->has($page->getName()), $page->getName());

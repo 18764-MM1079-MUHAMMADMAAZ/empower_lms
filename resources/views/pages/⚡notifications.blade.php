@@ -40,7 +40,7 @@ new #[Layout('layouts::portal'), Title('Notifications')] class extends Component
         return $this->view([
             'notifications' => $inbox->of(auth()->user(), $portal)->paginate(20),
             'hasUnread' => $inbox->of(auth()->user(), $portal)->whereNull('read_at')->exists(),
-            'portals' => array_map(Portal::from(...), array_keys($navigation->for(auth()->user())['portals'])),
+            'portals' => $navigation->for(auth()->user())['portals'],
             'days' => StoredNotification::DAYS,
         ]);
     }

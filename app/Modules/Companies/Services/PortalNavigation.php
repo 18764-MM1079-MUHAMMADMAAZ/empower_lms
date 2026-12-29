@@ -15,19 +15,24 @@ use App\Modules\Roles\Services\PlatformAccess;
 class PortalNavigation
 {
     private const array PLATFORM = [
-        'platform.overview' => 'Platform overview',
-        'platform.reports' => 'All reports',
-        'platform.companies' => 'All companies',
-        'platform.courses' => 'Global courses',
-        'platform.rules' => 'Global course rules',
-        'platform.categories' => 'Course categories',
-        'platform.certificates' => 'Certificate designs',
-        'platform.setups' => 'Account setups',
-        'platform.events' => 'Marketplace events',
-        'platform.reconciliation' => 'Marketplace comparison',
-        'platform.approvals' => 'All role requests',
-        'platform.audit' => 'Audit log',
-        'platform.system' => 'System status',
+        'Platform' => ['platform.overview' => 'Platform overview', 'platform.reports' => 'All reports', 'platform.companies' => 'All companies'],
+        'Global training' => ['platform.courses' => 'Global courses', 'platform.rules' => 'Global course rules', 'platform.categories' => 'Course categories', 'platform.certificates' => 'Certificate designs'],
+        'Requests' => ['platform.setups' => 'Account setups', 'platform.approvals' => 'All role requests'],
+        'Marketplace' => ['platform.events' => 'Marketplace events', 'platform.reconciliation' => 'Marketplace comparison'],
+        'System' => ['platform.system' => 'System status', 'platform.audit' => 'Audit log'],
+    ];
+
+    /** Pages without a link of their own, and the link they belong to. */
+    private const array BELONGS_TO = [
+        'training' => 'dashboard',
+        'training.lesson' => 'dashboard',
+        'company.person' => 'company.people',
+        'company.bulk-upload' => 'company.enrollments',
+        'company.course' => 'company.courses',
+        'company.course.preview' => 'company.courses',
+        'platform.course' => 'platform.courses',
+        'platform.course.preview' => 'platform.courses',
+        'platform.certificate' => 'platform.certificates',
     ];
 
     public function __construct(
@@ -38,54 +43,56 @@ class PortalNavigation
         private readonly ReportAccess $reports,
     ) {}
 
-    /** @return array{company: ?Company, canSwitch: bool, portals: array<string, list<array{route: string, label: string}>>} */
+    /** @return array{company: ?Company, canSwitch: bool, portals: list<Portal>, groups: array<string, array<string, string>>} groups: links by route, under their headings */
     public function for(User $user): array
     {
         $company = $this->context->current();
-        // Certificates, history and profile stay when access to a practice has ended.
-        $learner = [
+        // Certificates and history stay when access to a practice has ended.
+        $learner = ['My learning' => array_filter([
             'dashboard' => $company === null ? null : 'My training',
             'certificates' => 'My certificates',
             'history' => 'Training history',
             'access' => $company === null ? null : 'My access',
-        ];
+        ])];
+        $practice = $company === null ? [] : $this->practice($user, $company);
+        $platform = $this->platform->isAdmin($user) ? self::PLATFORM : [];
 
         return [
             'company' => $company,
             'canSwitch' => $this->context->availableTo($user)->count() > 1,
-            'portals' => array_filter([
-                Portal::Learner->value => $this->links($learner),
-                Portal::Practice->value => $company === null ? [] : $this->links($this->practice($user, $company)),
-                Portal::Platform->value => $this->platform->isAdmin($user) ? $this->links(self::PLATFORM) : [],
-            ]),
+            'portals' => [Portal::Learner, ...($practice === [] ? [] : [Portal::Practice]), ...($platform === [] ? [] : [Portal::Platform])],
+            // Empower staff without a practice do not come here to learn.
+            'groups' => $company === null ? [...$platform, ...$learner] : [...$learner, ...$practice, ...$platform],
         ];
     }
 
-    /** @return array<string, ?string> */
+    public static function linkOf(?string $route): ?string
+    {
+        return self::BELONGS_TO[$route] ?? $route;
+    }
+
+    /** @return array<string, array<string, string>> */
     private function practice(User $user, Company $company): array
     {
         $may = fn (CompanyPermission $permission): bool => $this->access->allows($user, $company->id, $permission);
         [$reports, $members, $courses] = [$this->reports->kinds($user, $company->id) !== [], $may(CompanyPermission::ManageMembers), $may(CompanyPermission::ManageCourses)];
 
-        return [
-            'company.overview' => $reports ? 'Practice overview' : null,
-            'company.reports' => $reports ? 'Reports' : null,
-            'company.people' => $this->people->seesAny($user, $company->id) ? 'People' : null,
-            'company.invitations' => $members ? 'Invitations' : null,
-            'company.groups' => $members ? 'Groups' : null,
-            'company.enrollments' => $may(CompanyPermission::ManageEnrollments) ? 'Enrollments' : null,
-            'company.approvals' => $may(CompanyPermission::ManageRoles) ? 'Role requests' : null,
-            'company.courses' => $courses ? 'Courses' : null,
-            'company.rules' => $courses ? 'Course rules' : null,
-        ];
-    }
-
-    /**
-     * @param  array<string, ?string>  $labels
-     * @return list<array{route: string, label: string}>
-     */
-    private function links(array $labels): array
-    {
-        return array_map(fn (string $route, string $label): array => ['route' => $route, 'label' => $label], array_keys(array_filter($labels)), array_values(array_filter($labels)));
+        return array_filter(array_map(array_filter(...), [
+            'Practice' => [
+                'company.overview' => $reports ? 'Practice overview' : null,
+                'company.reports' => $reports ? 'Reports' : null,
+            ],
+            'Staff' => [
+                'company.people' => $this->people->seesAny($user, $company->id) ? 'People' : null,
+                'company.groups' => $members ? 'Groups' : null,
+                'company.invitations' => $members ? 'Invitations' : null,
+                'company.approvals' => $may(CompanyPermission::ManageRoles) ? 'Role requests' : null,
+            ],
+            'Practice training' => [
+                'company.enrollments' => $may(CompanyPermission::ManageEnrollments) ? 'Enrollments' : null,
+                'company.courses' => $courses ? 'Courses' : null,
+                'company.rules' => $courses ? 'Course rules' : null,
+            ],
+        ]));
     }
 }

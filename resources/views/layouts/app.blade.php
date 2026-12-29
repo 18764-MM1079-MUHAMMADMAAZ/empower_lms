@@ -31,9 +31,9 @@
         @isset($navigation)
             <div x-cloak x-show="menu" x-on:click="menu = false" class="fixed inset-0 top-16 z-10 bg-navy-dark/40 lg:hidden" aria-hidden="true"></div>
 
-            <aside id="sidebar" x-bind:class="{ hidden: ! menu, flex: menu }"
-                class="fixed top-16 bottom-0 z-20 hidden w-60 shrink-0 flex-col overflow-y-auto border-r border-empower-border bg-white p-3 lg:sticky lg:flex lg:h-[calc(100vh-4rem)]">
-                <nav aria-label="Main" class="flex flex-col gap-4">{{ $navigation }}</nav>
+            <aside id="sidebar" wire:navigate:scroll x-bind:class="{ hidden: ! menu, flex: menu }"
+                class="fixed top-16 bottom-0 z-20 hidden w-60 shrink-0 flex-col overflow-y-auto border-r border-empower-border bg-white p-2 lg:sticky lg:flex lg:h-[calc(100vh-4rem)]">
+                <nav aria-label="Main" class="flex flex-col gap-1.5" data-tour="sidebar">{{ $navigation }}</nav>
             </aside>
         @endisset
 
