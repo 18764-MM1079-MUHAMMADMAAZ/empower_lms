@@ -14,6 +14,7 @@ enum ReportKind: string
     case Overdue = 'overdue';
     case QuizResults = 'quiz_results';
     case Certificates = 'certificates';
+    case Policies = 'policies';
     case Roles = 'roles';
     case Suspensions = 'suspensions';
     case Packages = 'packages';
@@ -34,6 +35,7 @@ enum ReportKind: string
             self::Overdue => 'Late training',
             self::QuizResults => 'Quiz results',
             self::Certificates => 'Certificates',
+            self::Policies => 'Policies',
             self::Roles => 'Roles',
             self::Suspensions => 'Suspensions',
             self::Packages => 'Training packages',
@@ -50,6 +52,7 @@ enum ReportKind: string
             self::Overview => 'Every active person and every course at one glance.',
             self::Courses => 'How far the active people are with each course.',
             self::Overdue => 'Active people who did not finish by the due date. Those who wait longest come first.',
+            self::Policies => 'Which policies the active people have confirmed. Those who still have to come first.',
             default => null,
         };
     }
@@ -76,13 +79,13 @@ enum ReportKind: string
             self::Packages => 'Starts',
             self::FailedSetups => 'Asked',
             self::IntegrationErrors => 'Happened',
-            self::Departments, self::Overview, self::Overdue, self::Roles, self::Companies => null,
+            self::Departments, self::Overview, self::Overdue, self::Policies, self::Roles, self::Companies => null,
         };
     }
 
     public function isAboutPeople(): bool
     {
-        return in_array($this, [self::People, self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::Overdue, self::QuizResults, self::Certificates, self::Roles, self::Suspensions], true);
+        return in_array($this, [self::People, self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::Overdue, self::QuizResults, self::Certificates, self::Policies, self::Roles, self::Suspensions], true);
     }
 
     public function isAboutCourses(): bool

@@ -20,6 +20,7 @@ use App\Modules\Entitlements\Models\CompanyEntitlement;
 use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
 use App\Modules\Integrations\Marketplace\Models\ProvisioningRequest;
+use App\Modules\Policies\Actions\ManagePolicy;
 use App\Modules\Quizzes\Models\Quiz;
 use App\Modules\Quizzes\Models\QuizAttempt;
 use App\Modules\Reports\Data\ReportFilters;
@@ -85,6 +86,11 @@ class ReportTest extends TestCase
             (new QuizAttempt)->forceFill(['enrollment_id' => $enrollment->id, 'quiz_id' => $quiz->id, 'number' => 1, 'questions' => [], 'answers' => [], 'pass_percent' => 80, 'started_at' => now(), 'submitted_at' => '2026-05-20 10:00:00', 'correct' => 1, 'score_percent' => 100, 'passed' => true])->save();
             app(SuspendMembership::class)->handle($this->member($member->company, user: User::factory()->create(['name' => 'Gone from '.$member->company->name])), SuspensionReason::RemovedByCompany);
         }
+
+        $manage = app(ManagePolicy::class);
+        $policy = $manage->create(null, 'Privacy policy', $platformAdmin = $this->platformAdmin());
+        $manage->save($policy, 'Privacy policy', 'Keep it safe.', null, $platformAdmin);
+        $manage->publish($policy, true, $platformAdmin);
 
         $open = Enrollment::factory()->for($this->bob, 'member')->for($this->course)->create(['enrolled_at' => '2026-06-05 12:00:00', 'due_on' => '2026-06-08']);
         DB::table('lesson_progress')->insert(['enrollment_id' => $open->id, 'lesson_id' => $lessons[0]->id, 'course_id' => $this->course->id, 'opened_at' => now(), 'completed_at' => now()]);

@@ -10,6 +10,7 @@ use App\Modules\Learning\Data\Progress;
 use App\Modules\Learning\Services\CourseProgress;
 use App\Modules\Paths\Models\LearningPath;
 use App\Modules\Paths\Services\PathOrder;
+use App\Modules\Policies\Services\PolicyRecords;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -17,7 +18,7 @@ use Livewire\Component;
 
 new #[Layout('layouts::portal'), Title('My training')] class extends Component
 {
-    public function render(CompanyContext $context, AccessDecision $decision, CourseEntry $entry, CourseProgress $progress, PathOrder $order): View
+    public function render(CompanyContext $context, AccessDecision $decision, CourseEntry $entry, CourseProgress $progress, PathOrder $order, PolicyRecords $policies): View
     {
         $company = $context->current() ?? abort(403);
         $user = auth()->user();
@@ -36,6 +37,7 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
         return $this->view([
             'company' => $company,
             'banners' => Banner::query()->shown()->inOrder()->get(),
+            'policies' => $policies->waiting($company->members()->where('user_id', $user->id)->firstOrFail(), $company)->count(),
             'access' => $decision->for($user, $company),
             // What can be opened now comes first, and of that what is due first.
             'groups' => array_filter([
@@ -54,6 +56,12 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
     <x-ui.page-header title="My training" :description="$company->name" />
 
     <x-learner-banners :$banners />
+
+    @if ($policies > 0)
+        <x-ui.alert tone="info" :title="trans_choice('{1} Please read a policy|[2,*] Please read :count policies', $policies)">
+            <div class="flex flex-wrap items-center justify-between gap-3"><span>{{ $company->name }} asks you to read and confirm {{ $policies === 1 ? 'it' : 'them' }}.</span><x-ui.button is-small variant="secondary" :href="route('policies')" wire:navigate>Open the policies</x-ui.button></div>
+        </x-ui.alert>
+    @endif
 
     @unless ($access->isAllowed())
         <x-ui.alert tone="warning" title="Training is not available right now">{{ $access->message() }}</x-ui.alert>

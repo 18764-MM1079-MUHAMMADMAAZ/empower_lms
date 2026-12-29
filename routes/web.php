@@ -9,6 +9,7 @@ use App\Modules\Courses\Http\LessonFileController;
 use App\Modules\Identity\Http\DemoSignInController;
 use App\Modules\Identity\Http\MarketplaceSignInController;
 use App\Modules\Integrations\Moodle\Http\ExportToolController;
+use App\Modules\Policies\Http\PolicyFileController;
 use App\Modules\Reports\Http\ReportExportController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +37,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/lesson-files/{file}', LessonFileController::class)->name('lesson-file')->whereNumber('file');
     Route::get('/banners/{banner}', BannerController::class)->name('banner')->whereNumber('banner');
     Route::get('/practice-logos/{company}', CompanyLogoController::class)->name('practice-logo')->whereNumber('company');
+    Route::get('/policy-files/{version}', [PolicyFileController::class, 'current'])->name('policy-file')->whereNumber('version');
+    Route::get('/policy-files/draft/{policy}', [PolicyFileController::class, 'draft'])->name('policy-draft')->whereNumber('policy');
     // One's own records, from every practice: they stay when access to a practice has ended.
     Route::get('/report-files/{export}', ReportExportController::class)->name('report-file')->whereNumber('export');
     Route::livewire('/training-history', 'pages::history')->name('history');
@@ -61,6 +64,10 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/company/enrollments', 'pages::company.enrollments')->name('company.enrollments');
         Route::livewire('/company/bulk-upload', 'pages::company.bulk-upload')->name('company.bulk-upload');
         Route::livewire('/company/course-rules', 'pages::company.rules')->name('company.rules');
+        Route::livewire('/policies', 'pages::policies')->name('policies');
+        Route::livewire('/policies/{policy}', 'pages::policy')->name('policy')->whereNumber('policy');
+        Route::livewire('/company/policies', 'pages::company.policies')->name('company.policies');
+        Route::livewire('/company/policies/{policy}', 'pages::company.policy')->name('company.policy')->whereNumber('policy');
         Route::livewire('/company/learning-paths', 'pages::company.paths')->name('company.paths');
         Route::livewire('/company/learning-paths/{path}', 'pages::company.path')->name('company.path')->whereNumber('path');
         Route::livewire('/company/courses', 'pages::company.courses')->name('company.courses');
@@ -77,6 +84,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/courses', 'pages::platform.courses')->name('courses');
         Route::livewire('/courses/{course}', 'pages::platform.course')->name('course')->whereNumber('course');
         Route::livewire('/courses/{course}/preview', 'pages::platform.course-preview')->name('course.preview')->whereNumber('course');
+        Route::livewire('/policies', 'pages::platform.policies')->name('policies');
+        Route::livewire('/policies/{policy}', 'pages::platform.policy')->name('policy')->whereNumber('policy');
         Route::livewire('/learning-paths', 'pages::platform.paths')->name('paths');
         Route::livewire('/learning-paths/{path}', 'pages::platform.path')->name('path')->whereNumber('path');
         Route::livewire('/course-rules', 'pages::platform.rules')->name('rules');

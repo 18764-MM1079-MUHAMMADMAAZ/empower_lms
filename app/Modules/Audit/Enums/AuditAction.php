@@ -58,6 +58,11 @@ enum AuditAction: string
     case RuleTurned = 'assignment_rule.turned';
     case RulesApplied = 'assignment_rule.applied';
     case CompanyLogoChanged = 'company.logo_changed';
+    case PolicyCreated = 'policy.created';
+    case PolicyChanged = 'policy.changed';
+    case PolicyPublished = 'policy.published';
+    case PolicyArchived = 'policy.archived';
+    case PolicyDeleted = 'policy.deleted';
     case PathCreated = 'learning_path.created';
     case PathChanged = 'learning_path.changed';
     case PathDeleted = 'learning_path.deleted';

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Companies\Enums\Portal;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Departments\Services\PeopleAccess;
+use App\Modules\Policies\Models\Policy;
 use App\Modules\Reports\Services\ReportAccess;
 use App\Modules\Roles\Enums\CompanyPermission;
 use App\Modules\Roles\Services\CompanyAccess;
@@ -16,7 +17,7 @@ class PortalNavigation
 {
     private const array PLATFORM = [
         'Platform' => ['platform.overview' => 'Platform overview', 'platform.reports' => 'All reports', 'platform.companies' => 'All companies'],
-        'Global training' => ['platform.courses' => 'Global courses', 'platform.paths' => 'Global learning paths', 'platform.rules' => 'Global course rules', 'platform.categories' => 'Course categories', 'platform.certificates' => 'Certificate designs', 'platform.banners' => 'Banners'],
+        'Global training' => ['platform.courses' => 'Global courses', 'platform.paths' => 'Global learning paths', 'platform.rules' => 'Global course rules', 'platform.policies' => 'Global policies', 'platform.categories' => 'Course categories', 'platform.certificates' => 'Certificate designs', 'platform.banners' => 'Banners'],
         'Access' => ['platform.roles' => 'Roles', 'platform.permissions' => 'Permissions'],
         'Requests' => ['platform.setups' => 'Account setups', 'platform.approvals' => 'All role requests'],
         'Marketplace' => ['platform.events' => 'Marketplace events', 'platform.reconciliation' => 'Marketplace comparison'],
@@ -31,6 +32,9 @@ class PortalNavigation
         'company.bulk-upload' => 'company.enrollments',
         'company.course' => 'company.courses',
         'company.course.preview' => 'company.courses',
+        'policy' => 'policies',
+        'company.policy' => 'company.policies',
+        'platform.policy' => 'platform.policies',
         'company.path' => 'company.paths',
         'platform.path' => 'platform.paths',
         'platform.company' => 'platform.companies',
@@ -55,6 +59,7 @@ class PortalNavigation
         // Certificates and history stay when access to a practice has ended.
         $learner = ['My learning' => array_filter([
             'dashboard' => $company === null ? null : 'My training',
+            'policies' => $company !== null && Policy::query()->inForceFor($company)->exists() ? 'Policies' : null,
             'certificates' => 'My certificates',
             'history' => 'Training history',
             'access' => $company === null ? null : 'My access',
@@ -99,6 +104,7 @@ class PortalNavigation
                 'company.courses' => $courses ? 'Courses' : null,
                 'company.paths' => $courses ? 'Learning paths' : null,
                 'company.rules' => $courses ? 'Course rules' : null,
+                'company.policies' => $courses ? 'Practice policies' : null,
             ],
         ]));
     }

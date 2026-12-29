@@ -7,6 +7,7 @@ use App\Modules\Certificates\Models\Certificate;
 use App\Modules\Companies\Enums\CompanyStatus;
 use App\Modules\Companies\Enums\MembershipStatus;
 use App\Modules\Companies\Enums\SuspensionReason;
+use App\Modules\Courses\Enums\CourseStatus;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Departments\Enums\DepartmentStatus;
 use App\Modules\Departments\Services\DepartmentTree;
@@ -32,6 +33,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Database\Query\Builder as BuilderContract;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -80,6 +82,7 @@ class ReportBuilder
             ReportKind::Overdue => $this->overdue(),
             ReportKind::QuizResults => $this->quizResults(),
             ReportKind::Certificates => $this->certificates(),
+            ReportKind::Policies => $this->policies(),
             ReportKind::Roles => $this->roles(),
             ReportKind::Suspensions => $this->suspensions(),
             ReportKind::Packages => $this->packages(),
@@ -166,6 +169,7 @@ class ReportBuilder
             ReportKind::Overdue => [...$person, ...$company, 'department' => ['Department', 'text'], ...$course, 'enrolled' => ['Enrolled', 'date'], 'due' => ['Due', 'day'], 'days' => ['Days late', 'number']],
             ReportKind::QuizResults => [...$person, ...$company, ...$course, 'quiz' => ['Quiz', 'text'], 'attempt' => ['Attempt', 'number'], 'handed_in' => ['Handed in', 'time'], 'score' => ['Score', 'percent'], 'needed' => ['Needed', 'percent'], 'result' => ['Result', 'text'], 'leaves' => ['Times left', 'number'], 'away' => ['Time away', 'text']],
             ReportKind::Certificates => ['number' => ['Number', 'text'], 'person' => ['Name on it', 'text'], 'email' => ['Email', 'text'], ...$company, 'department' => ['Department', 'text'], ...$course, 'status' => ['Course status', EnrollmentStatus::class], 'finished' => ['Finished', 'date'], 'issued' => ['Issued', 'date'], 'expires' => ['Valid until', 'day'], 'score' => ['Quiz score', 'percent']],
+            ReportKind::Policies => [...$person, ...$company, 'department' => ['Department', 'text'], 'policy' => ['Policy', 'text'], 'result' => ['Status', 'text'], 'version' => ['Version', 'number'], 'confirmed' => ['Confirmed', 'time']],
             ReportKind::Roles => [...$person, ...$company, 'training_role' => ['Training role', 'text'], 'roles' => ['Roles', 'text'], 'manages' => ['Manages departments', 'text'], 'status' => ['Status', MembershipStatus::class]],
             ReportKind::Suspensions => [...$person, ...$company, 'reason' => ['Reason', SuspensionReason::class], 'started' => ['Since', 'time'], 'started_by' => ['By', 'text'], 'ended' => ['Ended', 'time'], 'ended_by' => ['Ended by', 'text']],
             ReportKind::Packages => [...$company, 'package' => ['Package', 'text'], 'reference' => ['Marketplace ID', 'text'], 'status' => ['Status', EntitlementStatus::class], 'gives_access' => ['Gives access now', 'text'], 'starts' => ['Starts', 'date'], 'ends' => ['Ends', 'date'], 'confirmed' => ['Last confirmed', 'time']],
@@ -328,6 +332,19 @@ class ReportBuilder
     {
         return DB::table('department_members as x')->join('departments as d', 'd.id', '=', 'x.department_id')->whereColumn('x.company_member_id', 'm.id')
             ->where('d.status', DepartmentStatus::Active)->selectRaw("group_concat(d.name order by d.name separator ', ')");
+    }
+
+    /** @return array{Builder, null} every active person with every policy that is for them */
+    private function policies(): array
+    {
+        $pairs = DB::table('company_members as pm')->join('policies as pp', fn (JoinClause $join) => $join->where('pp.status', CourseStatus::Published)
+            ->where(fn (JoinClause $owner) => $owner->whereNull('pp.owner_company_id')->orWhereColumn('pp.owner_company_id', 'pm.company_id')))
+            ->where('pm.membership_status', MembershipStatus::Active)->selectRaw("concat(pm.id, '-', pp.id) as id, pm.id as member_id, pp.title, pp.needed_version, (select max(pa.id) from policy_acceptances as pa join policy_versions as pv on pv.id = pa.policy_version_id where pa.company_member_id = pm.id and pv.policy_id = pp.id) as acceptance_id");
+
+        return [$this->members()->joinSub($pairs, 'w', 'w.member_id', '=', 'm.id')->leftJoin('policy_acceptances as a', 'a.id', '=', 'w.acceptance_id')->leftJoin('policy_versions as v', 'v.id', '=', 'a.policy_version_id')
+            ->select(['w.id as row_id', 'u.name as person', 'u.email', 'c.name as company', 'w.title as policy', 'v.number as version', 'a.accepted_at as confirmed'])
+            ->selectSub($this->departmentNames(), 'department')->selectRaw("case when v.number is null then 'Waiting' when v.number < w.needed_version then 'Must confirm again' else 'Confirmed' end as result")
+            ->orderByRaw('coalesce(v.number, 0) >= w.needed_version')->orderBy('u.name')->orderBy('w.title')->orderBy('w.id'), null];
     }
 
     /** @return array{Builder, null} */

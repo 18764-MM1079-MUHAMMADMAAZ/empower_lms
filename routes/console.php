@@ -30,6 +30,7 @@ Schedule::job(new ApplyAllRules)->name('apply-assignment-rules')->dailyAt('00:15
 Schedule::call(fn () => RunPracticeTask::everywhere(PracticeTask::Renew))->name('renew-training')->dailyAt('00:45')->timezone(config('app.local_timezone'))->onOneServer();
 Schedule::call(fn () => RunPracticeTask::everywhere(PracticeTask::Remind))->name('remind-learners')->dailyAt('07:00')->timezone(config('app.local_timezone'))->onOneServer();
 Schedule::call(fn () => RunPracticeTask::everywhere(PracticeTask::TellAdmins))->name('tell-admins-who-is-late')->weeklyOn(1, '07:15')->timezone(config('app.local_timezone'))->onOneServer();
+Schedule::call(fn () => RunPracticeTask::everywhere(PracticeTask::RemindOfPolicies))->name('remind-of-policies')->weeklyOn(1, '07:30')->timezone(config('app.local_timezone'))->onOneServer();
 Schedule::job(new FinishDoneCourses)->name('finish-done-courses')->dailyAt('01:00')->timezone(config('app.local_timezone'))->onOneServer();
 Schedule::job(new CloseOverdueAttempts)->name('close-overdue-attempts')->everyTenMinutes()->onOneServer();
 // The second time only when the first was broken off by a fault that may have passed.
