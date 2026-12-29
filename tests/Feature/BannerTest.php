@@ -98,7 +98,7 @@ class BannerTest extends TestCase
         $this->page()->call('moveUp', $second->id)->call('moveUp', $second->id);
 
         $this->assertSame([$second->id, $first->id], Banner::query()->inOrder()->pluck('id')->all());
-        $this->actingAs($this->learner)->get(route('dashboard'))->assertSeeInOrder(['Beta in words', 'Alpha in words', 'of 2']);
+        $this->actingAs($this->learner)->get(route('dashboard'))->assertSeeInOrder(['Beta in words', 'Alpha in words', 'Next banner', 'Pause the banners']);
     }
 
     public function test_only_real_wide_pictures_and_safe_links_are_accepted(): void

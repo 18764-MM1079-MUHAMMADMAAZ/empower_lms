@@ -126,7 +126,7 @@ new #[Layout('layouts::portal'), Title('Banners')] class extends Component
                 </tr>
             @endforeach
         </x-ui.table>
-        <p class="text-sm text-empower-subtle">Learners see one banner at a time, in this order, and go to the next one themselves.</p>
+        <p class="text-sm text-empower-subtle">Learners see one banner at a time, in this order. With more than one it becomes a slider that moves on every 7 seconds.</p>
     @endif
 
     <x-ui.modal name="banner" :title="$bannerId === null ? 'New banner' : 'Edit banner'" submit="save">
