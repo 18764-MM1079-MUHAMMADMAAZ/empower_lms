@@ -33,7 +33,11 @@ class RecordLesson
             $lesson = $this->course->lesson($enrollment, $lessonId);
 
             if (! $lesson->type->isFinishedByLearner()) {
-                throw ValidationException::withMessages(['lesson' => $lesson->type === LessonType::Quiz ? 'Pass the quiz to finish this lesson.' : 'This lesson is finished once your trainer has noted that you came.']);
+                throw ValidationException::withMessages(['lesson' => match ($lesson->type) {
+                    LessonType::Quiz => 'Pass the quiz to finish this lesson.',
+                    LessonType::Session => 'This lesson is finished once your trainer has noted that you came.',
+                    default => 'This lesson is finished once you have reached its end.',
+                }]);
             }
 
             $this->save($enrollment, $lesson, true);

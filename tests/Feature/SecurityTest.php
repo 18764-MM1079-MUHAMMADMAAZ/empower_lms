@@ -21,7 +21,7 @@ class SecurityTest extends TestCase
 {
     use CreatesMembers, RefreshDatabase;
 
-    private const OPEN = ['home', 'login', 'auth.marketplace.callback', 'signed-out', 'invitation', 'certificate.verify', 'onboarding'];
+    private const OPEN = ['package.player', 'package.file', 'home', 'login', 'auth.marketplace.callback', 'signed-out', 'invitation', 'certificate.verify', 'onboarding'];
 
     protected function setUp(): void
     {

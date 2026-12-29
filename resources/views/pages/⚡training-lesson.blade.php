@@ -48,7 +48,7 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
     }
 
     /** Draws the page again, with the new progress. */
-    #[On('quiz-handed-in')]
+    #[On('quiz-handed-in'), On('package-finished')]
     public function refreshProgress(): void {}
 
     private function company(): Company
@@ -93,6 +93,8 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
                         <p class="text-sm">Finish the lessons before this one first.</p>
                     @elseif ($lesson->type === LessonType::Quiz)
                         <livewire:take-quiz :enrollment-id="$enrollment->id" :lesson-id="$lesson->id" wire:key="quiz-{{ $lesson->id }}" />
+                    @elseif ($lesson->type === LessonType::Scorm)
+                        <livewire:play-package :enrollment-id="$enrollment->id" :lesson-id="$lesson->id" wire:key="package-{{ $lesson->id }}" />
                     @else
                         <x-lesson-content :$lesson />
                         @if ($lesson->type === LessonType::Session)<livewire:choose-session :enrollment-id="$enrollment->id" :lesson-id="$lesson->id" wire:key="session-{{ $lesson->id }}" />@endif

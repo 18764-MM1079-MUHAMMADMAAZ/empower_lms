@@ -11,9 +11,16 @@ use App\Modules\Identity\Http\MarketplaceSignInController;
 use App\Modules\Integrations\Moodle\Http\ExportToolController;
 use App\Modules\Policies\Http\PolicyFileController;
 use App\Modules\Reports\Http\ReportExportController;
+use App\Modules\Scorm\Http\PackageController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'home')->name('home');
+
+// Only on the address for packages, see SeparateContentHost. The token is the permission.
+Route::controller(PackageController::class)->withoutMiddleware('web')->prefix('/package/{token}')->group(function (): void {
+    Route::get('/', 'player')->name('package.player');
+    Route::get('/files/{path}', 'file')->name('package.file')->where('path', '.*');
+});
 
 Route::controller(MarketplaceSignInController::class)->group(function (): void {
     Route::middleware('throttle:sign-in')->group(function (): void {

@@ -18,6 +18,8 @@ use App\Modules\Courses\Services\LessonFileInspector;
 use App\Modules\Courses\Services\LessonText;
 use App\Modules\Learning\Jobs\FinishDoneCourses;
 use App\Modules\Quizzes\Services\QuizWriter;
+use App\Modules\Scorm\Models\ScormPackage;
+use App\Modules\Scorm\Services\PackageFiles;
 use App\Modules\TrainingSessions\Models\TrainingSession;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -36,6 +38,7 @@ class ManageContent
         private readonly LessonText $text,
         private readonly LessonFileInspector $inspector,
         private readonly QuizWriter $quizzes,
+        private readonly PackageFiles $packages,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -106,12 +109,14 @@ class ManageContent
         $quiz = $type === LessonType::Quiz ? $this->quizzes->check($draft->quiz ?? []) : null;
         $stored = $type->hasFile() && $draft->file !== null ? $this->store($draft->file, $type, $by) : null;
 
-        if ($type->hasFile() && $stored === null && $lesson === null) {
+        $package = $type === LessonType::Scorm && $draft->file !== null ? $this->packages->store($draft->file, $by) : null;
+
+        if (($type->hasFile() || $type === LessonType::Scorm) && $stored === null && $package === null && $lesson === null) {
             throw ValidationException::withMessages(['file' => 'Choose a file.']);
         }
 
         try {
-            return $this->change($section->course_id, $by, function (Course $course) use ($section, $lesson, $draft, $type, $content, $quiz, $stored, $by): Lesson {
+            return $this->change($section->course_id, $by, function (Course $course) use ($section, $lesson, $draft, $type, $content, $quiz, $stored, $package, $by): Lesson {
                 $section = $course->sections()->findOrFail($section->id);
                 $isNew = $lesson === null;
                 $lesson = $isNew ? (new Lesson)->forceFill(['course_id' => $course->id, 'type' => $type]) : $course->lessons()->findOrFail($lesson->id);
@@ -126,12 +131,16 @@ class ManageContent
                     $this->replaceFile($lesson, $stored);
                 }
 
+                if ($package !== null) {
+                    $this->replacePackage($lesson, $package);
+                }
+
                 if ($quiz !== null) {
                     $this->quizzes->save($lesson, $quiz);
                 }
 
                 $this->audit->record(AuditAction::CourseContentChanged, $lesson, $course->owner_company_id, $by, after: [
-                    'change' => $isNew ? 'lesson added' : 'lesson changed', 'title' => $lesson->title, 'new_file' => $stored['checksum'] ?? null,
+                    'change' => $isNew ? 'lesson added' : 'lesson changed', 'title' => $lesson->title, 'new_file' => $stored['checksum'] ?? $package['checksum'] ?? null,
                 ]);
 
                 if (! $isNew) {
@@ -143,6 +152,10 @@ class ManageContent
         } catch (Throwable $e) {
             if ($stored !== null) {
                 rescue(fn () => Storage::disk('lessons')->delete($stored['path']));
+            }
+
+            if ($package !== null) {
+                $this->packages->delete($package['folder']);
             }
 
             throw $e;
@@ -270,6 +283,18 @@ class ManageContent
             'checksum' => $checksum,
             'uploaded_by' => $by->id,
         ];
+    }
+
+    /** @param  array<string, mixed>  $stored */
+    private function replacePackage(Lesson $lesson, array $stored): void
+    {
+        $package = $lesson->package()->first() ?? new ScormPackage;
+        $old = $package->exists ? $package->folder : null;
+        $package->forceFill(['lesson_id' => $lesson->id, ...$stored])->save();
+
+        if ($old !== null) {
+            DB::afterCommit(fn () => $this->packages->delete($old));
+        }
     }
 
     /** @param  array<string, string|int>  $stored */

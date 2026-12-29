@@ -6,6 +6,10 @@
         {{-- Cleaned by LessonText when it was saved. --}}
         <div class="lesson-text">{!! $lesson->body !!}</div>
         @break
+    @case (\App\Modules\Courses\Enums\LessonType::Scorm)
+        {{-- Only in a preview: for learners the lesson page gives the enrollment. --}}
+        <livewire:play-package :lesson-id="$lesson->id" wire:key="package-{{ $lesson->id }}" />
+        @break
     @case (\App\Modules\Courses\Enums\LessonType::Session)
         {{-- Learners also get the choose-session component. --}}
         @if ($lesson->body !== null)<div class="lesson-text">{!! $lesson->body !!}</div>@elseif ($showAnswers)<p class="text-sm">Learners choose one of the dates here.</p>@endif

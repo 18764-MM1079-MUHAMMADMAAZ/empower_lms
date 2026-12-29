@@ -285,7 +285,7 @@ new class extends Component
     public function render(): View
     {
         return $this->view([
-            'sections' => $this->course()->sections()->with('lessons.file')->get(),
+            'sections' => $this->course()->sections()->with(['lessons.file', 'lessons.package'])->get(),
             'chosenType' => LessonType::tryFrom($this->type) ?? LessonType::Text,
         ]);
     }
@@ -349,7 +349,7 @@ new class extends Component
                                 @else
                                     <div class="flex items-center gap-3 py-2 pr-1.5 pl-3 hover:bg-page">
                                         <x-lesson-icon :type="$entry->type" class="text-empower-subtle" />
-                                        <span class="min-w-0 grow break-words"><span class="font-medium">{{ $entry->title }}</span> <span class="block text-xs text-empower-subtle">{{ $entry->type->label() }}{{ $entry->file === null ? '' : ', '.$entry->file->original_name }}{{ $entry->is_required ? '' : ', optional' }}</span></span>
+                                        <span class="min-w-0 grow break-words"><span class="font-medium">{{ $entry->title }}</span> <span class="block text-xs text-empower-subtle">{{ $entry->type->label() }}{{ ($upload = $entry->file ?? $entry->package) === null ? '' : ', '.$upload->original_name }}{{ $entry->is_required ? '' : ', optional' }}</span></span>
                                         <span class="flex shrink-0">
                                             @if ($item->lessons->count() > 1)
                                                 <x-ui.icon-button icon="up" label="Move {{ $entry->title }} up" wire:click="moveLesson({{ $entry->id }}, -1)" :disabled="$loop->first" />

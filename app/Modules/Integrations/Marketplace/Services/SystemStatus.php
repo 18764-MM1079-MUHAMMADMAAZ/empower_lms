@@ -9,6 +9,7 @@ use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
 use App\Modules\Integrations\Marketplace\Models\ProvisioningRequest;
 use App\Modules\Integrations\Marketplace\Models\ReconciliationRun;
 use App\Modules\Integrations\Marketplace\Models\WebhookEvent;
+use App\Modules\Scorm\Services\ContentHost;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -76,6 +77,7 @@ class SystemStatus
             'Loss of access that stops it' => 'more than '.config('marketplace.reconcile.max_loss_percent').'% of practices or people',
             'Anyone can check a certificate number' => CertificateSetting::current()->public_verification ? 'Yes' : 'No',
             'Email' => in_array(config('mail.default'), ['log', 'array'], true) ? 'Not sent, only written to the log' : 'Sent by '.config('mail.default'),
+            'Address for SCORM packages' => app(ContentHost::class)->origin() ?? 'Not set, so there are no SCORM lessons',
             'Debug mode' => config('app.debug') ? 'On. It must be off for real users.' : 'Off',
         ];
     }

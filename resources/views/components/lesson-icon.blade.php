@@ -11,6 +11,7 @@
         LessonType::Pdf => 'M6 2h9l5 5v15H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM14 2v6h6M9 13h7M9 17h7',
         LessonType::Document => 'M6 2h9l5 5v15H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM14 2v6h6M12 11v7M9 15l3 3 3-3',
         LessonType::Quiz => 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .800-1 1.700M12 16.500h.01',
+        LessonType::Scorm => 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
         LessonType::Session => 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 14h3M8 17h6',
     };
 @endphp

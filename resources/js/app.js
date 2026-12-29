@@ -3,3 +3,4 @@ import './tour';
 import './quiz-guard';
 import './form-checks';
 import './request-problems';
+import './package-player';

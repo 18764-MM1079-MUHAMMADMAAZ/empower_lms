@@ -5,6 +5,7 @@ namespace App\Modules\Courses\Models;
 use App\Modules\Courses\Data\VideoLink;
 use App\Modules\Courses\Enums\LessonType;
 use App\Modules\Quizzes\Models\Quiz;
+use App\Modules\Scorm\Models\ScormPackage;
 use Database\Factories\LessonFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -49,6 +50,12 @@ class Lesson extends Model
     public function quiz(): HasOne
     {
         return $this->hasOne(Quiz::class);
+    }
+
+    /** @return HasOne<ScormPackage, $this> */
+    public function package(): HasOne
+    {
+        return $this->hasOne(ScormPackage::class);
     }
 
     /** @return HasOne<LessonFile, $this> */

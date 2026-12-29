@@ -2,6 +2,8 @@
 
 namespace App\Modules\Courses\Enums;
 
+use App\Modules\Scorm\Services\ContentHost;
+
 enum LessonType: string
 {
     case Text = 'text';
@@ -11,6 +13,7 @@ enum LessonType: string
     case Document = 'document';
     case Quiz = 'quiz';
     case Session = 'session';
+    case Scorm = 'scorm';
 
     public function label(): string
     {
@@ -22,6 +25,7 @@ enum LessonType: string
             self::Document => 'Word, Excel or PowerPoint file',
             self::Quiz => 'Quiz',
             self::Session => 'Classroom or webinar',
+            self::Scorm => 'SCORM package (ZIP)',
         };
     }
 
@@ -35,13 +39,24 @@ enum LessonType: string
             self::Document => 'File to download',
             self::Quiz => 'Quiz',
             self::Session => 'Classroom or webinar',
+            self::Scorm => 'Interactive lesson',
         };
     }
 
-    /** Whether learners finish it by saying so. A quiz is passed, and a trainer notes who came to a session. */
+    /**
+     * What an editor can choose for a new lesson.
+     *
+     * @return list<self>
+     */
+    public static function offered(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $type): bool => $type !== self::Scorm || app(ContentHost::class)->isSetUp()));
+    }
+
+    /** Whether learners finish it by saying so. A quiz is passed, a trainer notes who came to a session, and a package reports it. */
     public function isFinishedByLearner(): bool
     {
-        return ! in_array($this, [self::Quiz, self::Session], true);
+        return ! in_array($this, [self::Quiz, self::Session, self::Scorm], true);
     }
 
     public function hasFile(): bool
@@ -51,7 +66,11 @@ enum LessonType: string
 
     public function maxMegabytes(): int
     {
-        return config($this === self::Video ? 'courses.max_video_mb' : 'courses.max_document_mb');
+        return config(match ($this) {
+            self::Video => 'courses.max_video_mb',
+            self::Scorm => 'courses.max_package_mb',
+            default => 'courses.max_document_mb',
+        });
     }
 
     /** What the file dialog offers. It is a help, not a check. */
@@ -61,6 +80,7 @@ enum LessonType: string
             self::Video => '.mp4',
             self::Pdf => '.pdf',
             self::Document => '.docx,.xlsx,.pptx',
+            self::Scorm => '.zip',
             default => '',
         };
     }

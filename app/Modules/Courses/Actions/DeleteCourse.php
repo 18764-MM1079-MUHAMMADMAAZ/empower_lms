@@ -16,6 +16,8 @@ use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Integrations\Moodle\Enums\MoodleRecordKind;
 use App\Modules\Integrations\Moodle\Models\MoodleRecord;
 use App\Modules\Quizzes\Models\Quiz;
+use App\Modules\Scorm\Models\ScormPackage;
+use App\Modules\Scorm\Services\PackageFiles;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -28,7 +30,7 @@ use InvalidArgumentException;
  */
 class DeleteCourse
 {
-    public function __construct(private readonly CourseAccess $access, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly CourseAccess $access, private readonly PackageFiles $packages, private readonly AuditLogger $audit) {}
 
     /** Why it cannot be deleted, or null when it can. */
     public function obstacle(Course $course): ?string
@@ -49,7 +51,7 @@ class DeleteCourse
      */
     public function handle(Course $course, User $by): void
     {
-        $paths = DB::transaction(function () use ($course, $by): array {
+        [$paths, $folders] = DB::transaction(function () use ($course, $by): array {
             $course = Course::query()->lockForUpdate()->findOrFail($course->id);
 
             if (! $course->isGlobal()) {
@@ -67,7 +69,10 @@ class DeleteCourse
             $lessons = Lesson::withTrashed()->where('course_id', $course->id)->pluck('id');
             $paths = LessonFile::query()->whereIn('lesson_id', $lessons)->pluck('path')->all();
 
+            $folders = ScormPackage::query()->whereIn('lesson_id', $lessons)->pluck('folder')->all();
+
             Quiz::query()->whereIn('lesson_id', $lessons)->delete();
+            ScormPackage::query()->whereIn('lesson_id', $lessons)->delete();
             LessonFile::query()->whereIn('lesson_id', $lessons)->delete();
             Lesson::withTrashed()->where('course_id', $course->id)->forceDelete();
             CourseSection::withTrashed()->where('course_id', $course->id)->forceDelete();
@@ -80,11 +85,13 @@ class DeleteCourse
             $course->delete();
             $this->audit->record(AuditAction::CourseDeleted, $course, actor: $by, before: ['title' => $course->title, 'status' => $course->status->value, 'lessons' => $lessons->count()]);
 
-            return $paths;
+            return [$paths, $folders];
         });
 
         foreach ($paths as $path) {
             rescue(fn () => Storage::disk('lessons')->delete($path));
         }
+
+        array_walk($folders, fn (string $folder) => $this->packages->delete($folder));
     }
 }

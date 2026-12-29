@@ -46,8 +46,8 @@ use Illuminate\Support\Str;
  */
 class ReportBuilder
 {
-    /** The best attempt; for training that was finished in Moodle, its final score. */
-    private const string SCORE = 'coalesce((select max(a.score_percent) from quiz_attempts as a where a.enrollment_id = e.id), e.imported_score) as score';
+    /** The best attempt, or what a SCORM package reported; for training that was finished in Moodle, its final score. */
+    private const string SCORE = 'coalesce((select max(a.score_percent) from quiz_attempts as a where a.enrollment_id = e.id), (select max(p.score) from scorm_states as p where p.enrollment_id = e.id), e.imported_score) as score';
 
     /** Whether the enrollment "e" was begun: a lesson was opened. */
     private const string IS_STARTED = 'exists (select 1 from lesson_progress as g where g.enrollment_id = e.id)';
