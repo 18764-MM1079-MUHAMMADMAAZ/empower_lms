@@ -26,7 +26,7 @@ use Livewire\Component;
 new #[Layout('layouts::portal'), Title('Person')] class extends Component
 {
     /** A department's managers are appointed on the Groups page. */
-    private const ROLES = [AccessRole::CompanyAdmin, AccessRole::CompanyManager, AccessRole::OfficeManager];
+    private const ROLES = [AccessRole::CompanyAdmin, AccessRole::OfficeManager];
 
     #[Locked]
     public int $memberId;
@@ -201,7 +201,7 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
 
             @if ($choices !== [] && $member->isActive())
                 <form wire:submit="giveRole" class="flex max-w-lg flex-col gap-4">
-                    <x-ui.field name="role" label="Give a role" hint="A Company Admin can do everything in this practice. A Company Manager invites and suspends people, but does not decide about roles." required>
+                    <x-ui.field name="role" label="Give a role" hint="A Company Admin can do everything in this practice. An Office Manager sees the training reports of the whole practice." required>
                         <x-ui.select name="role" wire:model="role">
                             <option value="">Choose a role</option>
                             @foreach ($choices as $choice)

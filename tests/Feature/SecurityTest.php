@@ -65,13 +65,12 @@ class SecurityTest extends TestCase
     {
         $company = Company::factory()->create();
         $learner = ['access', 'certificates', 'companies.choose', 'dashboard', 'history', 'profile'];
-        $manager = [...$learner, 'company.bulk-upload', 'company.enrollments', 'company.groups', 'company.invitations', 'company.overview', 'company.people', 'company.reports'];
+        $admin = [...$learner, 'company.approvals', 'company.courses', 'company.rules', 'company.bulk-upload', 'company.enrollments', 'company.groups', 'company.invitations', 'company.overview', 'company.people', 'company.reports'];
         $expected = [
             AccessRole::Learner->value => $learner,
             AccessRole::Instructor->value => $learner,
             AccessRole::OfficeManager->value => [...$learner, 'company.overview', 'company.reports'],
-            AccessRole::CompanyManager->value => $manager,
-            AccessRole::CompanyAdmin->value => [...$manager, 'company.approvals', 'company.courses', 'company.rules'],
+            AccessRole::CompanyAdmin->value => $admin,
         ];
 
         foreach ($expected as $role => $pages) {

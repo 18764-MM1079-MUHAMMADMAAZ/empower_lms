@@ -71,7 +71,7 @@ class BulkUploadTest extends TestCase
         $this->seed(ReferenceDataSeeder::class);
         $this->company = Company::factory()->create(['name' => 'Example Clinic', 'external_practice_id' => '1011163']);
         CompanyEntitlement::factory()->for($this->company)->create();
-        $this->manager = $this->member($this->company, AccessRole::CompanyManager)->user;
+        $this->manager = $this->member($this->company, AccessRole::CompanyAdmin)->user;
         $this->courses = collect(['A', 'B', 'C', 'D', 'E'])->map(fn (string $title): int => Course::factory()->create(['title' => "Course {$title}"])->id)->all();
     }
 
@@ -468,7 +468,7 @@ class BulkUploadTest extends TestCase
     #[DataProvider('neededPermissions')]
     public function test_both_permissions_are_needed(CompanyPermission $permission): void
     {
-        Role::query()->where('name', AccessRole::CompanyManager->value)->sole()->revokePermissionTo($permission->value);
+        Role::query()->where('name', AccessRole::CompanyAdmin->value)->sole()->revokePermissionTo($permission->value);
 
         $this->page()->assertForbidden();
         $this->expectException(AuthorizationException::class);

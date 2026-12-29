@@ -42,7 +42,7 @@ class ManageMemberTest extends TestCase
         $this->seed(ReferenceDataSeeder::class);
         $this->company = Company::factory()->create(['name' => 'Riverside']);
         $this->admin = $this->member($this->company, AccessRole::CompanyAdmin);
-        $this->manager = $this->member($this->company, AccessRole::CompanyManager);
+        $this->manager = $this->member($this->company, AccessRole::CompanyAdmin);
         $this->learner = $this->member($this->company);
     }
 
@@ -92,26 +92,24 @@ class ManageMemberTest extends TestCase
 
     public function test_suspension_keeps_the_roles_and_the_other_practices(): void
     {
-        $elsewhere = $this->member(Company::factory()->create(['name' => 'Lakeside']), AccessRole::CompanyManager, $this->manager->user);
+        $elsewhere = $this->member(Company::factory()->create(['name' => 'Lakeside']), AccessRole::CompanyAdmin, $this->manager->user);
 
         $this->page($this->admin, $this->manager)->call('suspend');
 
-        $this->assertSame([AccessRole::CompanyManager], $this->roles($this->manager));
+        $this->assertSame([AccessRole::CompanyAdmin], $this->roles($this->manager));
         $this->actingAs($this->manager->user)->withSession(['company_id' => $elsewhere->company_id]);
         $this->get(route('company.people'))->assertOk()->assertSee('Lakeside');
         $this->get(route('company.person', $this->learner))->assertNotFound();
     }
 
-    public function test_nobody_suspends_themselves_and_a_manager_does_not_suspend_an_admin(): void
+    public function test_nobody_suspends_themselves_and_only_an_admin_suspends_an_admin(): void
     {
-        $this->page($this->manager, $this->admin)->assertDontSee('wire:click="suspend"', false)->call('suspend')->assertForbidden();
         $this->page($this->manager, $this->manager)->assertDontSee('wire:click="suspend"', false)->call('suspend')->assertForbidden();
-        $this->page($this->admin, $this->admin)->call('suspend')->assertForbidden();
+        $this->assertDatabaseCount('membership_suspensions', 0);
 
-        app(SuspendMembership::class)->handle($this->admin, SuspensionReason::RemovedByCompany);
-        $this->page($this->manager, $this->admin)->call('reactivate')->assertForbidden();
-
-        $this->assertDatabaseCount('membership_suspensions', 1);
+        $this->page($this->manager, $this->admin)->call('suspend')->assertSee('is suspended');
+        // A suspended admin cannot hit back, also not from a page that was open.
+        $this->assertFalse(app(ManageMembership::class)->allows($this->manager, $this->admin->user));
     }
 
     public function test_a_learner_and_a_stranger_cannot_suspend(): void
@@ -130,18 +128,18 @@ class ManageMemberTest extends TestCase
 
     public function test_an_admin_gives_and_removes_a_role(): void
     {
-        $this->page($this->admin, $this->learner)->set('role', 'company_manager')->call('giveRole')->assertHasNoErrors()->assertSee('is now Company Manager');
-        $this->assertSame([AccessRole::CompanyManager], $this->roles($this->learner));
+        $this->page($this->admin, $this->learner)->set('role', 'office_manager')->call('giveRole')->assertHasNoErrors()->assertSee('is now Office Manager');
+        $this->assertSame([AccessRole::OfficeManager], $this->roles($this->learner));
 
-        $this->page($this->admin, $this->learner)->call('removeRole', 'company_manager')->assertSee('is no longer Company Manager');
+        $this->page($this->admin, $this->learner)->call('removeRole', 'office_manager')->assertSee('is no longer Office Manager');
         $this->assertSame([], $this->roles($this->learner));
         $this->assertDatabaseHas('audit_logs', ['action' => 'access_role.revoked', 'actor_id' => $this->admin->user_id]);
     }
 
     public function test_only_another_admin_changes_roles(): void
     {
-        $this->page($this->manager, $this->learner)->assertDontSee('Access roles')->set('role', 'company_manager')->call('giveRole')->assertForbidden();
-        $this->page($this->manager, $this->admin)->call('removeRole', 'company_admin')->assertForbidden();
+        $office = $this->member($this->company, AccessRole::OfficeManager);
+        $this->page($office, $this->learner)->assertNotFound();
         $this->page($this->admin, $this->admin)->assertDontSee('Access roles')->call('removeRole', 'company_admin')->assertForbidden();
 
         $this->assertSame([[AccessRole::CompanyAdmin], []], [$this->roles($this->admin), $this->roles($this->learner)]);
@@ -152,7 +150,7 @@ class ManageMemberTest extends TestCase
         $page = $this->page($this->admin, $this->learner)->set('role', 'instructor')->call('giveRole')->assertHasErrors('role');
         app(SuspendMembership::class)->handle($this->learner, SuspensionReason::MarketplaceInactive);
 
-        $page->set('role', 'company_manager')->call('giveRole')->assertHasErrors('role');
+        $page->set('role', 'office_manager')->call('giveRole')->assertHasErrors('role');
 
         $this->assertSame([], $this->roles($this->learner));
     }

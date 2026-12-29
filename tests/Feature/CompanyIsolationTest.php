@@ -208,7 +208,7 @@ class CompanyIsolationTest extends TestCase
 
     public function test_a_manager_cannot_touch_invitations_and_requests_of_another_company(): void
     {
-        $manager = $this->member($this->riverside, AccessRole::CompanyManager);
+        $manager = $this->member($this->riverside, AccessRole::CompanyAdmin);
         $this->member($this->lakeside, AccessRole::CompanyAdmin, $manager->user);
         $invitation = Invitation::factory()->for($this->lakeside)->create();
         $request = JoinRequest::factory()->for($this->lakeside)->create();
@@ -268,7 +268,7 @@ class CompanyIsolationTest extends TestCase
     {
         $course = Course::factory()->for($this->riverside, 'owner')->create();
 
-        foreach ([null, AccessRole::CompanyManager] as $role) {
+        foreach ([null, AccessRole::OfficeManager] as $role) {
             $this->actingAs($this->member($this->riverside, $role)->user);
 
             $this->get(route('company.courses'))->assertForbidden();
@@ -283,7 +283,7 @@ class CompanyIsolationTest extends TestCase
 
     public function test_a_manager_cannot_touch_enrollments_of_another_company(): void
     {
-        $manager = $this->member($this->riverside, AccessRole::CompanyManager);
+        $manager = $this->member($this->riverside, AccessRole::CompanyAdmin);
         $this->member($this->lakeside, AccessRole::CompanyAdmin, $manager->user);
         $foreign = Enrollment::factory()->for($this->member($this->lakeside), 'member')->create();
         $own = Enrollment::factory()->for($manager, 'member')->create();
@@ -329,7 +329,7 @@ class CompanyIsolationTest extends TestCase
 
     public function test_an_upload_stays_in_the_open_company(): void
     {
-        $manager = $this->member($this->riverside, AccessRole::CompanyManager);
+        $manager = $this->member($this->riverside, AccessRole::CompanyAdmin);
         $this->member($this->lakeside, AccessRole::CompanyAdmin, $manager->user);
         $foreign = $this->member($this->lakeside);
         $file = fn (): UploadedFile => UploadedFile::fake()->createWithContent('staff.csv', "Name,Email,Role\nX,{$foreign->user->email},NP\n");
@@ -386,7 +386,7 @@ class CompanyIsolationTest extends TestCase
 
     public function test_only_admins_open_role_requests(): void
     {
-        foreach ([null, AccessRole::CompanyManager, AccessRole::OfficeManager] as $role) {
+        foreach ([null, AccessRole::OfficeManager] as $role) {
             $this->actingAs($this->member($this->riverside, $role)->user);
 
             $this->get(route('company.approvals'))->assertForbidden();
@@ -404,12 +404,12 @@ class CompanyIsolationTest extends TestCase
 
     public function test_losing_the_manager_role_stops_an_open_invitations_page(): void
     {
-        $manager = $this->member($this->riverside, AccessRole::CompanyManager);
+        $manager = $this->member($this->riverside, AccessRole::CompanyAdmin);
         $invitation = Invitation::factory()->for($this->riverside)->create();
         $this->actingAs($manager->user);
         $page = Livewire::test('pages::company.invitations');
 
-        app(ChangeAccessRole::class)->revoke($manager, AccessRole::CompanyManager, by: null);
+        app(ChangeAccessRole::class)->revoke($manager, AccessRole::CompanyAdmin, by: null);
 
         $page->call('cancel', $invitation->id)->assertForbidden();
         $this->assertSame(InvitationStatus::Open, $invitation->fresh()->status);

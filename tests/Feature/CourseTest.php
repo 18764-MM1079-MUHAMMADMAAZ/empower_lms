@@ -106,7 +106,7 @@ class CourseTest extends TestCase
     {
         $global = Course::factory()->create();
         $own = Course::factory()->for($this->company, 'owner')->create();
-        $manager = $this->member($this->company, AccessRole::CompanyManager)->user;
+        $manager = $this->member($this->company, AccessRole::OfficeManager)->user;
         $stranger = $this->member(Company::factory()->create(), AccessRole::CompanyAdmin)->user;
         $manage = app(ManageCourse::class);
         $prerequisites = app(ChangePrerequisites::class);

@@ -94,7 +94,6 @@ class AccessRoleTest extends TestCase
 
         $this->assertSame([
             'company_admin' => CompanyPermission::cases(),
-            'company_manager' => [CompanyPermission::ViewMembers, CompanyPermission::ManageMembers, CompanyPermission::ManageEnrollments, CompanyPermission::ViewReports],
             'department_manager' => [], 'office_manager' => [CompanyPermission::ViewReports], 'instructor' => [], 'learner' => [],
         ], $allowed);
     }
@@ -112,7 +111,7 @@ class AccessRoleTest extends TestCase
     {
         $roles = app(ChangeAccessRole::class);
         $admin = $this->member($this->company, AccessRole::CompanyAdmin);
-        $manager = $this->member($this->company, AccessRole::CompanyManager);
+        $manager = $this->member($this->company, AccessRole::OfficeManager);
         $learner = $this->member($this->company);
         $outsideAdmin = $this->member(Company::factory()->create(), AccessRole::CompanyAdmin);
 
@@ -122,11 +121,11 @@ class AccessRoleTest extends TestCase
         $this->assertRefused(fn () => $roles->grant($manager, AccessRole::CompanyAdmin, $manager->user));
         $this->assertRefused(fn () => $roles->revoke($admin, AccessRole::CompanyAdmin, $admin->user));
 
-        $roles->grant($learner, AccessRole::CompanyManager, $admin->user);
-        $roles->grant($learner, AccessRole::CompanyManager, $admin->user);
+        $roles->grant($learner, AccessRole::CompanyAdmin, $admin->user);
+        $roles->grant($learner, AccessRole::CompanyAdmin, $admin->user);
         $this->assertSame(1, AuditLog::query()->where(['action' => 'access_role.granted', 'subject_id' => $learner->id, 'actor_id' => $admin->user_id])->count());
 
-        $roles->revoke($learner, AccessRole::CompanyManager, $admin->user);
+        $roles->revoke($learner, AccessRole::CompanyAdmin, $admin->user);
         $this->assertSame([], app(CompanyAccess::class)->rolesOf($learner));
     }
 
@@ -203,5 +202,25 @@ class AccessRoleTest extends TestCase
         $this->expectException(LogicException::class);
 
         User::factory()->create()->delete();
+    }
+
+    public function test_former_company_managers_become_company_admins(): void
+    {
+        $both = $this->member($this->company, AccessRole::CompanyAdmin);
+        $manager = $this->member($other = Company::factory()->create());
+        $former = DB::table('roles')->insertGetId(['name' => 'company_manager', 'guard_name' => 'web']);
+
+        foreach ([$both, $manager] as $member) {
+            DB::table('model_has_roles')->insert(['role_id' => $former, 'model_type' => $member->user->getMorphClass(), 'model_id' => $member->user_id, 'company_id' => $member->company_id]);
+        }
+
+        (require database_path('migrations/2026_12_29_090000_merge_company_manager_into_company_admin.php'))->up();
+
+        foreach ([$both, $manager] as $member) {
+            $this->assertSame([AccessRole::CompanyAdmin], app(CompanyAccess::class)->rolesOf($member));
+        }
+
+        $this->assertDatabaseMissing('roles', ['name' => 'company_manager']);
+        $this->assertNotNull($other->fresh()->initial_admin_assigned_at);
     }
 }

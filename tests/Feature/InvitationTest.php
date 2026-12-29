@@ -58,7 +58,7 @@ class InvitationTest extends TestCase
         $this->marketplace = new FakeMarketplace;
         $this->marketplace->practices['talkehr/1011163'] = FakeMarketplace::practiceExample();
         $this->company = Company::factory()->create(['name' => 'Example Clinic', 'external_practice_id' => '1011163']);
-        $this->manager = $this->member($this->company, AccessRole::CompanyManager);
+        $this->manager = $this->member($this->company, AccessRole::CompanyAdmin);
     }
 
     private function invite(string $email = 'jane@practice.test'): Invitation

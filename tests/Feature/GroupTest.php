@@ -50,7 +50,7 @@ class GroupTest extends TestCase
         $this->company = Company::factory()->create();
         CompanyEntitlement::factory()->for($this->company)->create();
         $this->admin = $this->member($this->company, AccessRole::CompanyAdmin)->user;
-        $this->manager = $this->member($this->company, AccessRole::CompanyManager)->user;
+        $this->manager = $this->member($this->company, AccessRole::CompanyAdmin)->user;
         $this->ann = $this->member($this->company, user: User::factory()->create(['name' => 'Ann Lee']));
         $this->ben = $this->member($this->company, user: User::factory()->create(['name' => 'Ben Ray']));
         $this->groups = app(ManageGroups::class);
@@ -81,15 +81,15 @@ class GroupTest extends TestCase
         Livewire::actingAs($this->manager)->test('member-groups', ['kind' => 'department', 'companyId' => $this->company->id])
             ->call('add')->call('save')->assertHasErrors('name')
             ->set(['name' => 'Nurses', 'parent' => (string) $clinic->id])->call('save')->assertHasNoErrors()
-            ->set('find', 'ann')->assertSee('Ann Lee')->assertDontSee('Ben Ray')
-            ->set('people', [(string) $this->ann->id])->call('addPeople')->assertHasNoErrors()->assertSee('1 person')
-            ->assertDontSee('Add manager');
+            ->set('find', 'ann')->assertSee('Ann Lee')
+            ->set('people', [(string) $this->ann->id])->call('addPeople')->assertHasNoErrors()->assertSee('1 person');
 
         $nurses = Department::query()->where('name', 'Nurses')->sole();
         $this->assertSame([$clinic->id, [$this->ann->id]], [$nurses->parent_id, $nurses->members->modelKeys()]);
 
         Livewire::test('member-groups', ['kind' => 'cohort', 'companyId' => $this->company->id])
             ->call('add')->set('name', 'New hires')->call('save')->assertHasNoErrors()
+            ->set('find', 'ann')->assertSee('Ann Lee')->assertDontSee('Ben Ray')->set('find', '')
             ->set('people', [(string) $this->ann->id, (string) $this->ben->id])->call('addPeople')
             ->call('removePerson', $this->ann->id)->set('name', 'New hires 2027')->call('save')
             ->assertSee('New hires 2027');
@@ -180,9 +180,10 @@ class GroupTest extends TestCase
     public function test_only_an_admin_appoints_managers_and_nobody_themselves(): void
     {
         $department = $this->department('Clinical');
+        $officeManager = $this->member($this->company, AccessRole::OfficeManager)->user;
         $adminMember = $this->company->members()->where('user_id', $this->admin->id)->sole();
 
-        foreach ([[$this->ann->id, $this->manager], [$adminMember->id, $this->admin]] as [$memberId, $by]) {
+        foreach ([[$this->ann->id, $officeManager], [$adminMember->id, $this->admin]] as [$memberId, $by]) {
             try {
                 $this->groups->appoint($department, $memberId, $by);
                 $this->fail('The appointment was allowed.');
@@ -196,7 +197,7 @@ class GroupTest extends TestCase
         $this->assertSame([$this->ann->id], $department->managers->modelKeys());
 
         $this->expectException(AuthorizationException::class);
-        $this->groups->dismiss($department, $this->ann->id, $this->manager);
+        $this->groups->dismiss($department, $this->ann->id, $officeManager);
     }
 
     public function test_a_learner_cannot_change_groups(): void

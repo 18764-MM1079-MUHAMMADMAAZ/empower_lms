@@ -219,7 +219,7 @@ class AssignmentRuleTest extends TestCase
     public function test_a_new_training_role_adds_courses_and_takes_none(): void
     {
         $nurse = TrainingRole::factory()->create(['name' => 'Nurse']);
-        $manager = $this->member($this->company, AccessRole::CompanyManager)->user;
+        $manager = $this->member($this->company, AccessRole::CompanyAdmin)->user;
         $this->rule(['training_role_id' => $this->ann->training_role_id]);
         $this->rule(['training_role_id' => $nurse->id], Course::factory()->create(['title' => 'Vaccines']));
         $this->apply();
@@ -299,7 +299,7 @@ class AssignmentRuleTest extends TestCase
     public function test_only_the_owner_manages_rules(): void
     {
         $admin = $this->member($this->company, AccessRole::CompanyAdmin)->user;
-        $manager = $this->member($this->company, AccessRole::CompanyManager)->user;
+        $manager = $this->member($this->company, AccessRole::OfficeManager)->user;
         $global = $this->rule();
         $own = $this->rule(['company_id' => $this->company->id]);
         $manage = app(ManageRules::class);

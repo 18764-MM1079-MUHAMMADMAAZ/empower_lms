@@ -135,7 +135,7 @@ class RoleRequestTest extends TestCase
     public function test_only_a_current_admin_of_the_practice_decides(): void
     {
         $request = $this->request();
-        $manager = $this->member($this->company, AccessRole::CompanyManager);
+        $manager = $this->member($this->company, AccessRole::OfficeManager);
         $elsewhere = $this->member(Company::factory()->create(), AccessRole::CompanyAdmin);
         app(SuspendMembership::class)->handle($this->admin, SuspensionReason::RemovedByCompany);
 

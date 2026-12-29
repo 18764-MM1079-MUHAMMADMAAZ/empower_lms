@@ -6,7 +6,6 @@ namespace App\Modules\Roles\Enums;
 enum AccessRole: string
 {
     case CompanyAdmin = 'company_admin';
-    case CompanyManager = 'company_manager';
     case DepartmentManager = 'department_manager';
     case OfficeManager = 'office_manager';
     case Instructor = 'instructor';
@@ -16,7 +15,6 @@ enum AccessRole: string
     {
         return match ($this) {
             self::CompanyAdmin => 'Company Admin',
-            self::CompanyManager => 'Company Manager',
             self::DepartmentManager => 'Department Manager',
             self::OfficeManager => 'Office Manager',
             self::Instructor => 'Instructor',
@@ -34,7 +32,6 @@ enum AccessRole: string
     {
         return match ($this) {
             self::CompanyAdmin => CompanyPermission::cases(),
-            self::CompanyManager => [CompanyPermission::ViewMembers, CompanyPermission::ManageMembers, CompanyPermission::ManageEnrollments, CompanyPermission::ViewReports],
             self::OfficeManager => [CompanyPermission::ViewReports],
             default => [],
         };

@@ -139,7 +139,7 @@ class CertificateTest extends TestCase
         $url = route('certificate.download', Certificate::query()->sole());
         $this->get($url)->assertRedirect(route('login'));
 
-        $manager = $this->member($this->company, AccessRole::CompanyManager);
+        $manager = $this->member($this->company, AccessRole::CompanyAdmin);
         $this->member($other = Company::factory()->create(), AccessRole::CompanyAdmin, $manager->user);
         $lead = $this->member($this->company);
         $clinical = Department::factory()->for($this->company)->create();

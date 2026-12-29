@@ -58,7 +58,7 @@ class EnrollmentTest extends TestCase
         $this->seed(ReferenceDataSeeder::class);
         $this->company = Company::factory()->create();
         CompanyEntitlement::factory()->for($this->company)->create();
-        $this->manager = $this->member($this->company, AccessRole::CompanyManager)->user;
+        $this->manager = $this->member($this->company, AccessRole::CompanyAdmin)->user;
         $this->ann = $this->member($this->company, user: User::factory()->create(['name' => 'Ann Lee']));
         $this->ben = $this->member($this->company, user: User::factory()->create(['name' => 'Ben Ray']));
         $this->privacy = Course::factory()->create(['title' => 'Privacy']);
@@ -296,7 +296,7 @@ class EnrollmentTest extends TestCase
         $this->assertStopped(AuthorizationException::class, fn () => app(ChangeEnrollment::class)->handle($enrollment, EnrollmentStatus::Withdrawn, $this->manager));
         Livewire::actingAs($this->manager)->test('member-training', ['memberId' => $self->id])->assertSee('Pause')->assertDontSee('Withdraw');
 
-        $other = $this->member($this->company, AccessRole::CompanyManager)->user;
+        $other = $this->member($this->company, AccessRole::CompanyAdmin)->user;
         app(ChangeEnrollment::class)->handle($enrollment, EnrollmentStatus::Withdrawn, $other);
         $this->assertSame(EnrollmentStatus::Withdrawn, $enrollment->refresh()->status);
     }

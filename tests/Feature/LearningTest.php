@@ -260,7 +260,7 @@ class LearningTest extends TestCase
     {
         [$one] = [$this->lesson('One', 1), $this->lesson('Two', 2)];
         Livewire::test('pages::training-lesson', ['enrollment' => $this->enrollment, 'lesson' => $one])->call('done');
-        $manager = $this->member($this->company, AccessRole::CompanyManager)->user;
+        $manager = $this->member($this->company, AccessRole::CompanyAdmin)->user;
 
         $this->actingAs($manager)->get(route('company.enrollments'))->assertOk()->assertSee('50%');
         $this->get(route('company.person', $this->ann))->assertOk()->assertSee('50%');

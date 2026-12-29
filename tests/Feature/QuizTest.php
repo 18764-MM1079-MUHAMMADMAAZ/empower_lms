@@ -149,7 +149,7 @@ class QuizTest extends TestCase
         $this->page()->assertSee('Attempts left: 2')->call('start')->call('handIn')->assertSee('Attempts left: 1')->call('start')->call('handIn')->assertSee('no attempts left')->assertDontSee('Try again')->call('start')->assertHasErrors('quiz');
         $this->assertDatabaseCount('quiz_attempts', 2);
 
-        $manager = $this->member($this->company, AccessRole::CompanyManager)->user;
+        $manager = $this->member($this->company, AccessRole::CompanyAdmin)->user;
         $training = Livewire::actingAs($manager)->test('member-training', ['memberId' => $this->ann->id])->assertSee('Final test: not passed, best 0%, 2 attempts')->assertSee('Allow another attempt');
         $training->call('allowAttempt', $this->enrollment->id, $quiz->id)->assertHasNoErrors()->assertDontSee('Allow another attempt');
         $training->call('allowAttempt', $this->enrollment->id, $quiz->id)->assertHasErrors('enrollment');

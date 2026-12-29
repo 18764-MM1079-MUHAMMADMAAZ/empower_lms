@@ -125,7 +125,7 @@ class FirstAdminTest extends TestCase
     public function test_an_admin_appointed_by_a_person_counts_as_the_first(): void
     {
         $company = Company::factory()->create(['external_practice_id' => '1011163']);
-        $this->member($company, AccessRole::CompanyManager);
+        $this->member($company, AccessRole::OfficeManager);
         $this->assertNull($company->fresh()->initial_admin_assigned_at);
         $member = $this->member($company);
         app(ChangeAccessRole::class)->grant($member, AccessRole::CompanyAdmin, $this->platformAdmin());
