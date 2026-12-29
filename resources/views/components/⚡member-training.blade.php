@@ -45,17 +45,20 @@ new class extends Component
      * What this person did in quizzes, by enrollment.
      *
      * @param  \Illuminate\Support\Collection<int, Enrollment>  $enrollments
-     * @return array<int, list<array{quiz: Quiz, attempts: int, best: int, isPassed: bool, isStuck: bool}>>
+     * @return array<int, list<array{quiz: Quiz, attempts: int, best: int, isPassed: bool, isStuck: bool, leaves: int, away: int, isEnded: bool}>>
      */
     private function quizzes(\Illuminate\Support\Collection $enrollments): array
     {
         return QuizAttempt::query()->with('quiz.lesson')->whereIn('enrollment_id', $enrollments->pluck('id'))->whereNotNull('submitted_at')
-            ->select(['id', 'enrollment_id', 'quiz_id', 'score_percent', 'passed'])->get()
+            ->select(['id', 'enrollment_id', 'quiz_id', 'score_percent', 'passed', 'ended_by_leaving'])->with('leaves')->get()
             ->groupBy('enrollment_id')->map(fn ($mine, int $enrollmentId): array => $mine->groupBy('quiz_id')->map(fn ($attempts): array => [
                 'quiz' => $attempts->first()->quiz,
                 'attempts' => $attempts->count(),
                 'best' => (int) $attempts->max('score_percent'),
                 'isPassed' => $isPassed = $attempts->contains('passed', true),
+                'leaves' => $attempts->sum(fn (QuizAttempt $attempt): int => $attempt->leaves->count()),
+                'away' => (int) $attempts->sum(fn (QuizAttempt $attempt): float => $attempt->leaves->sum(fn ($leave): float => $leave->left_at->diffInSeconds($leave->returned_at))),
+                'isEnded' => $attempts->contains('ended_by_leaving', true),
                 'isStuck' => ! $isPassed && app(AttemptLimit::class)->left($attempts->first()->quiz, $enrollmentId) === 0,
             ])->values()->all())->all();
     }
@@ -115,6 +118,9 @@ new class extends Component
                     <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-subtle">Time {{ $enrollment->cycle }}</span>@endif
                         @foreach ($quizzes[$enrollment->id] ?? [] as $result)
                             <span class="block text-xs text-empower-subtle">{{ $result['quiz']->lesson->title }}: {{ $result['isPassed'] ? 'passed' : 'not passed' }}, best {{ $result['best'] }}%, {{ trans_choice('{1} 1 attempt|[2,*] :count attempts', $result['attempts']) }}</span>
+                            @if ($result['leaves'] > 0)
+                                <span class="block text-xs font-medium text-empower-text">Left the quiz {{ trans_choice('{1} once|[2,*] :count times', $result['leaves']) }}{{ $result['away'] > 0 ? ', away for '.\Carbon\CarbonInterval::seconds($result['away'])->cascade()->forHumans(['short' => true, 'parts' => 2]) : '' }}@if ($result['isEnded']). It was handed in because of that.@endif</span>
+                            @endif
                             @if ($canManage && $result['isStuck'] && $enrollment->status->isOpen() && $member->user_id !== auth()->id())
                                 <x-ui.button variant="ghost" wire:click="allowAttempt({{ $enrollment->id }}, {{ $result['quiz']->id }})">Allow another attempt<span class="sr-only"> at {{ $result['quiz']->lesson->title }}</span></x-ui.button>
                             @endif

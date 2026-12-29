@@ -15,6 +15,27 @@
     </div>
     <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="quiz.shuffle" class="size-4 accent-navy"> Mix the order of questions and answers for each attempt</label>
 
+    <fieldset class="flex flex-col gap-5 border-t border-empower-border pt-5">
+        <legend class="float-left mb-4 w-full"><span class="block text-sm font-semibold text-navy">Taking the quiz without help</span><span class="block text-xs text-empower-subtle">These make it harder to look answers up. None of them can stop a second phone or a colleague.</span></legend>
+        <div class="grid clear-both gap-x-8 gap-y-4 md:grid-cols-2">
+            @foreach ([
+                'watch_leaving' => ['Warn and record when someone leaves the quiz', 'Another tab, window or app covers the question. Practice Admins see how often and how long.'],
+                'show_name' => ['Show the learner\'s name across the questions', 'Faint, so that a screenshot tells who took it.'],
+                'full_screen' => ['Take it in full screen', 'Leaving full screen covers the question. Devices that cannot do it, such as iPhones, go on without.'],
+                'no_going_back' => ['No going back', 'A question is closed once someone goes on. Skipped ones cannot be answered later.'],
+                'one_device' => ['Only on one device at a time', 'Going on elsewhere closes it on the first device.'],
+                'needs_statement' => ['Ask for a promise before the start', '"I will answer on my own, without help."'],
+                'new_questions_first' => ['Other questions at the next attempt', 'Needs more questions than are drawn for an attempt.'],
+            ] as $name => [$title, $text])
+                <x-ui.choice wire:key="rule-{{ $name }}" wire:model="quiz.{{ $name }}" :$title :$text />
+            @endforeach
+        </div>
+        <div class="grid items-start gap-4 sm:grid-cols-2">
+            <x-ui.field name="quiz.max_leaves" label="Hand in after leaving this many times" hint="Empty: only warn. A call or a pop-up can count as leaving too."><x-ui.input name="quiz.max_leaves" type="number" min="1" max="100" wire:model="quiz.max_leaves" /></x-ui.field>
+            <x-ui.field name="quiz.retry_wait_hours" label="Hours to wait before the next attempt" hint="Empty: at once. An attempt you allow needs no waiting."><x-ui.input name="quiz.retry_wait_hours" type="number" min="1" max="720" wire:model="quiz.retry_wait_hours" /></x-ui.field>
+        </div>
+    </fieldset>
+
     @error('quiz.questions')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
 
     @foreach ($quiz['questions'] ?? [] as $index => $question)

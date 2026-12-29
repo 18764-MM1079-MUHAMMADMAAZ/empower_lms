@@ -21,6 +21,9 @@ class QuizWriter
 
     public const int MAX_OPTIONS = 10;
 
+    /** The rules that can be switched on and off, with what a new quiz has. Imported quizzes get the same. */
+    public const array SWITCHES = ['watch_leaving' => true, 'full_screen' => false, 'show_name' => true, 'no_going_back' => false, 'one_device' => false, 'needs_statement' => false, 'new_questions_first' => false];
+
     /** @return array{type: string, text: string, options: list<string>, one: string, many: list<string>} */
     public function emptyQuestion(): array
     {
@@ -32,7 +35,7 @@ class QuizWriter
     public function form(?Quiz $quiz): array
     {
         if ($quiz === null) {
-            return ['pass_percent' => '80', 'max_attempts' => '', 'time_limit_minutes' => '', 'questions_per_attempt' => '', 'shuffle' => true, 'questions' => [$this->emptyQuestion()]];
+            return ['pass_percent' => '80', 'max_attempts' => '', 'time_limit_minutes' => '', 'questions_per_attempt' => '', 'shuffle' => true, ...self::SWITCHES, 'max_leaves' => '', 'retry_wait_hours' => '', 'questions' => [$this->emptyQuestion()]];
         }
 
         return [
@@ -41,6 +44,9 @@ class QuizWriter
             'time_limit_minutes' => (string) $quiz->time_limit_minutes,
             'questions_per_attempt' => (string) $quiz->questions_per_attempt,
             'shuffle' => $quiz->shuffle,
+            ...$quiz->only(array_keys(self::SWITCHES)),
+            'max_leaves' => (string) $quiz->max_leaves,
+            'retry_wait_hours' => (string) $quiz->retry_wait_hours,
             'questions' => $quiz->questions()->get()->map(function (QuizQuestion $question): array {
                 $right = array_map(strval(...), array_keys(array_filter(array_column($question->options, 'correct'))));
 
@@ -57,6 +63,7 @@ class QuizWriter
      */
     public function check(array $form): array
     {
+        $form += self::SWITCHES;
         $trueFalse = fn (mixed $type): bool => $type === QuestionType::TrueFalse->value;
 
         foreach (is_array($form['questions'] ?? null) ? $form['questions'] : [] as $index => $question) {
@@ -71,6 +78,9 @@ class QuizWriter
             'quiz.time_limit_minutes' => ['nullable', 'integer', 'between:1,600'],
             'quiz.questions_per_attempt' => ['nullable', 'integer', 'min:1', 'max:'.count(is_array($form['questions'] ?? null) ? $form['questions'] : [])],
             'quiz.shuffle' => ['boolean'],
+            ...collect(self::SWITCHES)->mapWithKeys(fn (bool $isOn, string $name): array => ["quiz.{$name}" => ['boolean']])->all(),
+            'quiz.max_leaves' => ['nullable', 'integer', 'between:1,100'],
+            'quiz.retry_wait_hours' => ['nullable', 'integer', 'between:1,720'],
             'quiz.questions' => ['required', 'array', 'list', 'max:'.self::MAX_QUESTIONS],
             'quiz.questions.*.type' => ['required', Rule::enum(QuestionType::class)],
             'quiz.questions.*.text' => ['required', 'string', 'max:2000'],
@@ -84,15 +94,19 @@ class QuizWriter
             'quiz.questions_per_attempt.max' => 'The quiz has only :max questions.',
         ], [
             'quiz.pass_percent' => 'percentage', 'quiz.max_attempts' => 'number of attempts', 'quiz.time_limit_minutes' => 'time limit',
-            'quiz.questions_per_attempt' => 'number of questions', 'quiz.questions.*.text' => 'question', 'quiz.questions.*.options.*' => 'answer',
+            'quiz.max_leaves' => 'number of times', 'quiz.retry_wait_hours' => 'waiting time', 'quiz.questions_per_attempt' => 'number of questions', 'quiz.questions.*.text' => 'question', 'quiz.questions.*.options.*' => 'answer',
         ])->validate()['quiz'];
 
+        $switches = array_map(boolval(...), array_intersect_key($data, self::SWITCHES));
         $number = fn (string $field): ?int => ($data[$field] ?? '') === '' ? null : (int) $data[$field];
 
         return [
             'settings' => [
                 'pass_percent' => (int) $data['pass_percent'], 'max_attempts' => $number('max_attempts'), 'time_limit_minutes' => $number('time_limit_minutes'),
                 'questions_per_attempt' => $number('questions_per_attempt'), 'shuffle' => (bool) ($data['shuffle'] ?? false),
+                ...$switches, 'retry_wait_hours' => $number('retry_wait_hours'),
+                // Without watching there is nothing to count.
+                'max_leaves' => $switches['watch_leaving'] || $switches['full_screen'] ? $number('max_leaves') : null,
             ],
             'questions' => array_map($this->question(...), $data['questions'], array_keys($data['questions'])),
         ];

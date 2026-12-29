@@ -17,12 +17,17 @@ class Quiz extends Model
     /** @use HasFactory<QuizFactory> */
     use HasFactory;
 
+    /** What an attempt keeps from the quiz when it begins, so that a change does not reach it. */
+    public const array RULES = ['watch_leaving', 'max_leaves', 'full_screen', 'show_name', 'no_going_back', 'one_device'];
+
+    protected $attributes = ['watch_leaving' => true, 'full_screen' => false, 'show_name' => true, 'no_going_back' => false, 'one_device' => false, 'needs_statement' => false, 'new_questions_first' => false];
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['shuffle' => 'boolean'];
+        return ['shuffle' => 'boolean', 'watch_leaving' => 'boolean', 'full_screen' => 'boolean', 'show_name' => 'boolean', 'no_going_back' => 'boolean', 'one_device' => 'boolean', 'needs_statement' => 'boolean', 'new_questions_first' => 'boolean'];
     }
 
     /** @return BelongsTo<Lesson, $this> */

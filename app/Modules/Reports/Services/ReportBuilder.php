@@ -144,7 +144,7 @@ class ReportBuilder
             ReportKind::Enrollments => [...$person, ...$company, ...$course, 'source' => ['Enrolled by', AssignmentSource::class], 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'status' => ['Status', EnrollmentStatus::class]],
             ReportKind::Finished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'score' => ['Quiz score', 'percent'], 'certificate' => ['Certificate', 'text']],
             ReportKind::Unfinished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'days' => ['Days open', 'number'], 'percent' => ['Progress', 'percent'], 'status' => ['Status', EnrollmentStatus::class]],
-            ReportKind::QuizResults => [...$person, ...$company, ...$course, 'quiz' => ['Quiz', 'text'], 'attempt' => ['Attempt', 'number'], 'handed_in' => ['Handed in', 'time'], 'score' => ['Score', 'percent'], 'needed' => ['Needed', 'percent'], 'result' => ['Result', 'text']],
+            ReportKind::QuizResults => [...$person, ...$company, ...$course, 'quiz' => ['Quiz', 'text'], 'attempt' => ['Attempt', 'number'], 'handed_in' => ['Handed in', 'time'], 'score' => ['Score', 'percent'], 'needed' => ['Needed', 'percent'], 'result' => ['Result', 'text'], 'leaves' => ['Times left', 'number'], 'away' => ['Time away', 'text']],
             ReportKind::Certificates => ['number' => ['Number', 'text'], 'person' => ['Name on it', 'text'], 'email' => ['Email', 'text'], ...$company, ...$course, 'finished' => ['Finished', 'date'], 'issued' => ['Issued', 'date']],
             ReportKind::Roles => [...$person, ...$company, 'training_role' => ['Training role', 'text'], 'roles' => ['Roles', 'text'], 'manages' => ['Manages departments', 'text'], 'status' => ['Status', MembershipStatus::class]],
             ReportKind::Suspensions => [...$person, ...$company, 'reason' => ['Reason', SuspensionReason::class], 'started' => ['Since', 'time'], 'started_by' => ['By', 'text'], 'ended' => ['Ended', 'time'], 'ended_by' => ['Ended by', 'text']],
@@ -270,6 +270,9 @@ class ReportBuilder
             ->join('quizzes as q', 'q.id', '=', 'a.quiz_id')->join('lessons as l', 'l.id', '=', 'q.lesson_id')->whereNotNull('a.submitted_at')
             ->select(['a.id as row_id', 'u.name as person', 'u.email', 'c.name as company', 'k.title as course', 'l.title as quiz', 'a.number as attempt', 'a.submitted_at as handed_in', 'a.score_percent as score', 'a.pass_percent as needed'])
             ->selectRaw("if(a.passed, 'Passed', 'Not passed') as result")
+            // Empty when nobody watched, which is not the same as never.
+            ->selectRaw("if(json_extract(a.rules, '$.watch_leaving') = true or json_extract(a.rules, '$.full_screen') = true, (select count(*) from quiz_leaves as v where v.quiz_attempt_id = a.id), null) as leaves")
+            ->selectRaw('(select left(sec_to_time(nullif(sum(timestampdiff(second, v.left_at, v.returned_at)), 0)), 8) from quiz_leaves as v where v.quiz_attempt_id = a.id) as away')
             ->orderByDesc('a.submitted_at')->orderByDesc('a.id'), 'a.submitted_at'];
     }
 

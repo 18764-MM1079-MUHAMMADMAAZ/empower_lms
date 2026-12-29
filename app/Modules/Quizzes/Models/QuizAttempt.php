@@ -5,6 +5,7 @@ namespace App\Modules\Quizzes\Models;
 use App\Modules\Enrollments\Models\Enrollment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One time that someone takes a quiz. It holds the right answers: show learners only questionsShown().
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class QuizAttempt extends Model
 {
     protected $hidden = ['questions'];
+
+    protected $attributes = ['position' => 1, 'ended_by_leaving' => false];
 
     /**
      * @return array<string, string>
@@ -28,7 +31,27 @@ class QuizAttempt extends Model
             'expires_at' => 'datetime',
             'submitted_at' => 'datetime',
             'passed' => 'boolean',
+            'rules' => 'array',
+            'statement_accepted_at' => 'datetime',
+            'ended_by_leaving' => 'boolean',
         ];
+    }
+
+    /** One of Quiz::RULES as it was when the attempt began. */
+    public function rule(string $name): bool|int|null
+    {
+        return $this->rules[$name] ?? null;
+    }
+
+    /** Whether this is the device that may go on. @param  string|null  $device  what its session holds */
+    public function isOn(?string $device): bool
+    {
+        return ! $this->rule('one_device') || $this->device === self::deviceHash($device);
+    }
+
+    public static function deviceHash(?string $device): string
+    {
+        return hash('sha256', (string) $device);
     }
 
     public function isOpen(): bool
@@ -64,6 +87,12 @@ class QuizAttempt extends Model
         }
 
         return $marks;
+    }
+
+    /** @return HasMany<QuizLeave, $this> */
+    public function leaves(): HasMany
+    {
+        return $this->hasMany(QuizLeave::class);
     }
 
     /** @return BelongsTo<Quiz, $this> */
