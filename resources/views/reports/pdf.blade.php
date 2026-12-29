@@ -10,7 +10,7 @@
         p { margin: 0 0 10pt; color: #4b5563; }
         table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         thead { display: table-header-group; }
-        th { text-align: left; background: #eef4fb; color: #0d3a61; padding: 4pt; }
+        th { text-align: left; background: #f4f7fa; color: #0d3a61; padding: 4pt; }
         td { padding: 4pt; border-bottom: 0.5pt solid #d5dfe9; vertical-align: top; word-wrap: break-word; }
     </style>
 </head>
