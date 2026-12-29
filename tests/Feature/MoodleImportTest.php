@@ -322,6 +322,25 @@ class MoodleImportTest extends TestCase
         $this->assertSame(1, Certificate::query()->whereRelation('user', 'email', 'ann@example.test')->count());
     }
 
+    public function test_only_the_courses_can_come_first_and_the_rest_later(): void
+    {
+        $users = User::query()->count();
+        $this->import('--force --only-courses');
+
+        $this->assertSame(['Privacy', 'Texas'], Course::query()->orderBy('title')->pluck('title')->all());
+        $this->assertSame(1, Quiz::query()->count());
+        $this->assertSame(1, CertificateDesign::query()->where('name', 'Privacy')->count());
+        LessonFile::query()->each(fn (LessonFile $file) => Storage::disk('lessons')->assertExists($file->path));
+        $this->assertSame([$users, 0, 0, 0], [User::query()->count(), Company::query()->count(), Enrollment::query()->count(), Certificate::query()->count()]);
+
+        $courses = Course::query()->whereIn('title', ['Privacy', 'Texas'])->orderBy('id')->pluck('id')->all();
+        $this->import();
+
+        $this->assertSame($courses, Course::query()->whereIn('title', ['Privacy', 'Texas'])->orderBy('id')->pluck('id')->all());
+        $this->assertSame(2, Company::query()->count());
+        $this->assertTrue(Enrollment::query()->whereIn('course_id', $courses)->exists());
+    }
+
     public function test_a_trial_changes_nothing(): void
     {
         $this->artisan('lms:import-moodle --dry-run')->expectsOutputToContain('Nothing was changed')->assertSuccessful();

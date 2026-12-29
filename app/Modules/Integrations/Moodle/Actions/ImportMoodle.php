@@ -28,10 +28,11 @@ class ImportMoodle
 
     /**
      * @param  Closure(string, array<string, int>): void|null  $progress  hears about each step, and every few seconds about the numbers
+     * @param  bool  $onlyCourses  leaves out practices, people and training. A later run without it adds them.
      *
      * @throws Throwable
      */
-    public function handle(bool $isTrial, ?Closure $progress = null): ImportReport
+    public function handle(bool $isTrial, ?Closure $progress = null, bool $onlyCourses = false): ImportReport
     {
         if (! $this->lock->get()) {
             throw new RuntimeException('Another import is running.');
@@ -45,12 +46,19 @@ class ImportMoodle
             DB::beginTransaction();
 
             try {
-                $report->step('Practices and people');
-                $this->people->handle($report);
+                if (! $onlyCourses) {
+                    $report->step('Practices and people');
+                    $this->people->handle($report);
+                }
+
                 $report->step('Courses, lessons and quizzes');
                 $this->courses->handle($report, storesFiles: ! $isTrial);
-                $report->step('Training, quiz attempts and certificates');
-                $this->training->handle($report);
+
+                if (! $onlyCourses) {
+                    $report->step('Training, quiz attempts and certificates');
+                    $this->training->handle($report);
+                }
+
                 $report->step('Finishing');
                 $isTrial ? DB::rollBack() : DB::commit();
             } catch (Throwable $e) {

@@ -306,6 +306,9 @@ new #[Layout('layouts::portal'), Title('Data import')] class extends Component
                     </ul>
                     <p>Runs that are started there do not appear under "Earlier runs".</p>
                 </x-ui.disclosure>
+                <x-ui.disclosure title="Importing only the courses">
+                    <p>To look at the courses before people come over, run this on the LMS server: <code>php artisan lms:import-moodle --only-courses</code>. It brings courses, lessons, quizzes and certificate designs. A later import adds practices, people and training to the same courses.</p>
+                </x-ui.disclosure>
                 <x-ui.disclosure title="Setting up the live connection">
                     <p>Whoever runs the LMS server adds these settings to its .env file. They are never shown or entered on this page.</p>
                     <ul>

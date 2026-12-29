@@ -9,7 +9,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use RuntimeException;
 
-#[Signature('lms:import-moodle {--file= : An export file instead of the live connection} {--dry-run : Show what would be imported and change nothing} {--force : Do not ask}')]
+#[Signature('lms:import-moodle {--file= : An export file instead of the live connection} {--only-courses : Leave out practices, people and their training} {--dry-run : Show what would be imported and change nothing} {--force : Do not ask}')]
 #[Description('Take over practices, people, courses, training records and certificates from Moodle')]
 class ImportMoodle extends Command
 {
@@ -34,7 +34,7 @@ class ImportMoodle extends Command
                 $reader->open($file, fn (string $step) => $this->line($step.'...'));
             }
 
-            $report = $import->handle($isTrial);
+            $report = $import->handle($isTrial, onlyCourses: (bool) $this->option('only-courses'));
         } catch (RuntimeException $e) {
             $this->components->error($e->getMessage());
             $this->line('Nothing was imported.');
