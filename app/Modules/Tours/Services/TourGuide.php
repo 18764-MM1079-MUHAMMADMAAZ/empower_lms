@@ -58,7 +58,7 @@ class TourGuide
         'platform.certificate' => [['header', 'Certificate designer', 'Drag each text to its place, or select it and use the arrow keys. Look at the PDF before you save.']],
         'platform.banners' => [['actions', 'New banner', 'Upload a wide picture. Every learner sees it above their courses.'], ['table', 'Banners', 'Change the order, hide a banner for a while or delete it.']],
         'platform.roles' => [['table', 'Roles', 'What each role is for, and how many people have it. Open a role to see them.']],
-        'platform.role' => [['permissions', 'Permissions', 'What this role allows.'], ['people', 'People', 'Everyone who has this role, and in which practice.']],
+        'platform.role' => [['permissions', 'Permissions', 'What this role allows.'], ['people', 'People', 'Everyone who has this role. For the admin roles you can add and remove people here.']],
         'platform.permissions' => [['table', 'Permissions', 'What can be allowed in a practice, and which roles have it.']],
         'platform.setups' => [['header', 'Account setups', 'People whose account could not be set up by itself. You see the reason and can try again.']],
         'platform.events' => [['header', 'Marketplace events', 'Changes that the Marketplace reported, such as a new or cancelled package. Failed ones can be tried again.']],

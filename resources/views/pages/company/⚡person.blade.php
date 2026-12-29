@@ -1,8 +1,6 @@
 <?php
 
-use App\Modules\Approvals\Actions\DecideRoleRequest;
-use App\Modules\Approvals\Enums\RoleRequestStatus;
-use App\Modules\Approvals\Models\RoleRequest;
+use App\Modules\Approvals\Actions\MakePracticeAdmin;
 use App\Modules\Companies\Actions\ManageMembership;
 use App\Modules\Companies\Enums\SuspensionReason;
 use App\Modules\Companies\Models\CompanyMember;
@@ -51,20 +49,10 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
             : "Your practice's suspension is lifted, but {$member->user->name} stays suspended for another reason. See below.";
     }
 
-    public function makeAdmin(ChangeAccessRole $roles, DecideRoleRequest $decide): void
+    public function makeAdmin(MakePracticeAdmin $make): void
     {
         $member = $this->member();
-
-        if (! $member->isActive()) {
-            $this->addError('request', 'This person is suspended. Reactivate them first.');
-
-            return;
-        }
-
-        $request = RoleRequest::query()->where('company_member_id', $member->id)->where('role', AccessRole::CompanyAdmin->value)->where('status', RoleRequestStatus::Pending)->first();
-
-        // Giving the role someone is waiting for is the same as approving their request.
-        $request === null ? $roles->grant($member, AccessRole::CompanyAdmin, auth()->user()) : $decide->approve($request, auth()->user());
+        $make->handle($member, auth()->user());
         $this->notice = "{$member->user->name} is now a Practice Admin.";
     }
 

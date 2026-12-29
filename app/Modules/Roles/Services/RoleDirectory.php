@@ -3,7 +3,10 @@
 namespace App\Modules\Roles\Services;
 
 use App\Models\User;
+use App\Modules\Companies\Enums\MembershipStatus;
 use App\Modules\Companies\Models\CompanyMember;
+use App\Modules\Identity\Enums\UserStatus;
+use App\Modules\Identity\Models\ExternalIdentity;
 use App\Modules\Roles\Data\RoleEntry;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
@@ -14,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 
 /**
- * The roles as they are stored, for the pages of platform admins. It only reads: AccessRole decides
+ * The roles as they are stored, and who has them, for the pages of platform admins. It only reads: AccessRole decides
  * what exists, and AccessRoleSeeder writes that down on every deployment.
  */
 class RoleDirectory
@@ -44,6 +47,23 @@ class RoleDirectory
             ->whereExists(DB::table('model_has_roles as h')->join('roles as r', 'r.id', '=', 'h.role_id')->selectRaw('1')
                 ->whereColumn('h.model_id', 'company_members.user_id')->whereColumn('h.company_id', 'company_members.company_id')
                 ->where('h.model_type', (new User)->getMorphClass())->where('r.name', $role)));
+    }
+
+    /** @return Builder<CompanyMember> who can become Practice Admin: active, and not one in that practice yet */
+    public function possiblePracticeAdmins(): Builder
+    {
+        return CompanyMember::query()->where('membership_status', MembershipStatus::Active)
+            ->whereRelation('user', 'status', UserStatus::Active)
+            ->whereNotIn('company_members.id', $this->members(AccessRole::CompanyAdmin->value)->select('company_members.id'));
+    }
+
+    /** @return Builder<User> who can become Super Admin: Empower staff, as PlatformAccess asks for */
+    public function possibleSuperAdmins(): Builder
+    {
+        return User::query()->where('status', UserStatus::Active)
+            ->whereNotIn('id', $this->superAdmins()->select('user_id'))
+            ->whereHas('externalIdentities', fn (Builder $identity) => $identity->where('provider', ExternalIdentity::MARKETPLACE)
+                ->where('is_staff', true)->where('is_active', true)->where('lms_access', true));
     }
 
     /** @return Builder<PlatformAdmin> */

@@ -3,10 +3,18 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Approvals\Enums\RoleRequestStatus;
+use App\Modules\Approvals\Models\RoleRequest;
+use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Companies\Actions\SuspendMembership;
 use App\Modules\Companies\Enums\SuspensionReason;
 use App\Modules\Companies\Models\Company;
+use App\Modules\Identity\Models\ExternalIdentity;
+use App\Modules\Roles\Actions\ChangePlatformAdmin;
 use App\Modules\Roles\Enums\AccessRole;
+use App\Modules\Roles\Models\PlatformAdmin;
+use App\Modules\Roles\Services\CompanyAccess;
+use App\Modules\Roles\Services\PlatformAccess;
 use App\Modules\Roles\Services\RoleDirectory;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -92,6 +100,81 @@ class RolePagesTest extends TestCase
         $page->set('person', 'nobody')->assertSee('Nobody found')->set('person', '%')->assertSee('Nobody found');
 
         Livewire::test('pages::platform.role', ['role' => 'learner'])->assertSee(['Lea Learner', 'Lakeside'])->set('practice', 'lake')->assertSee('Adam Admin')->assertDontSee('Lea Learner');
+    }
+
+    public function test_a_super_admin_gives_and_removes_practice_admin(): void
+    {
+        $by = $this->platformAdmin();
+        $lea = $this->riverside->members()->whereRelation('user', 'name', 'Lea Learner')->sole();
+        $access = app(CompanyAccess::class);
+        $page = Livewire::actingAs($by)->test('pages::platform.role', ['role' => 'company_admin'])->assertDontSee('Lea Learner')
+            ->set('candidate', 'riverside')->assertSee('Lea Learner')
+            ->call('give', $lea->id)->assertHasNoErrors()->assertSee('Lea Learner is now a Practice Admin of Riverside.')->assertDispatched('close-modal');
+
+        $this->assertSame([AccessRole::CompanyAdmin], $access->rolesOf($lea));
+        $this->assertSame(1, AuditLog::query()->where(['action' => 'access_role.granted', 'subject_id' => $lea->id, 'actor_id' => $by->id])->count());
+
+        $page->call('give', $lea->id)->assertHasErrors('request');
+        $page->call('remove', $lea->id)->assertSee('Lea Learner is a learner at Riverside now.');
+        $this->assertSame([], $access->rolesOf($lea));
+        $this->assertSame(1, AuditLog::query()->where(['action' => 'access_role.revoked', 'subject_id' => $lea->id, 'actor_id' => $by->id])->count());
+    }
+
+    public function test_giving_the_role_approves_a_waiting_request(): void
+    {
+        $lea = $this->riverside->members()->whereRelation('user', 'name', 'Lea Learner')->sole();
+        $request = RoleRequest::factory()->for($lea, 'member')->create(['company_id' => $this->riverside->id, 'role' => AccessRole::CompanyAdmin->value]);
+
+        Livewire::actingAs($this->platformAdmin())->test('pages::platform.role', ['role' => 'company_admin'])->call('give', $lea->id)->assertHasNoErrors();
+        $this->assertSame(RoleRequestStatus::Approved, $request->refresh()->status);
+    }
+
+    public function test_suspended_people_cannot_be_given_a_role(): void
+    {
+        $lea = $this->riverside->members()->whereRelation('user', 'name', 'Lea Learner')->sole();
+        app(SuspendMembership::class)->handle($lea, SuspensionReason::RemovedByCompany);
+
+        Livewire::actingAs($this->platformAdmin())->test('pages::platform.role', ['role' => 'company_admin'])
+            ->set('candidate', 'Lea')->assertSee('Nobody found who can get this role.')->call('give', $lea->id)->assertHasErrors('request');
+        $this->assertSame([], app(CompanyAccess::class)->rolesOf($lea));
+    }
+
+    public function test_a_super_admin_gives_and_removes_super_admin_only_for_staff(): void
+    {
+        [$by, $access] = [$this->platformAdmin(), app(PlatformAccess::class)];
+        $staff = User::factory()->create(['name' => 'Stella Staff']);
+        ExternalIdentity::factory()->for($staff)->create(['is_staff' => true]);
+        $page = Livewire::actingAs($by)->test('pages::platform.role', ['role' => 'super_admin']);
+
+        $page->set('candidate', 'Adam')->assertDontSee('Adam Admin')->call('give', $this->adam->id)->assertHasErrors('request');
+        $this->assertFalse(PlatformAdmin::query()->where('user_id', $this->adam->id)->exists());
+
+        $page->set('candidate', 'Stella')->call('give', $staff->id)->assertHasNoErrors()->assertSee('Stella Staff is now a Super Admin.');
+        $this->assertTrue($access->isAdmin($staff));
+
+        $page->call('remove', PlatformAdmin::query()->where('user_id', $staff->id)->sole()->id)->assertSee('Stella Staff is no longer a Super Admin.');
+        $this->assertFalse($access->isAdmin($staff));
+        $this->assertSame($by->id, PlatformAdmin::query()->where('user_id', $staff->id)->sole()->revoked_by);
+
+        // Never oneself, so somebody always stays.
+        $page->call('remove', PlatformAdmin::query()->where('user_id', $by->id)->sole()->id)->assertForbidden();
+        $this->assertTrue($access->isAdmin($by));
+    }
+
+    public function test_only_a_super_admin_changes_roles_even_with_the_page_open(): void
+    {
+        $lea = $this->riverside->members()->whereRelation('user', 'name', 'Lea Learner')->sole();
+        $own = $this->riverside->members()->where('user_id', $this->adam->id)->sole();
+        $by = $this->platformAdmin();
+        $page = fn () => Livewire::actingAs($by)->test('pages::platform.role', ['role' => 'company_admin']);
+        [$giving, $removing] = [$page(), $page()];
+        Livewire::test('pages::platform.role', ['role' => 'learner'])->assertDontSee('Add Learner')->call('remove', $lea->id)->assertNotFound();
+
+        app(ChangePlatformAdmin::class)->revoke($by, by: null);
+        $giving->call('give', $lea->id)->assertNotFound();
+        $removing->call('remove', $own->id)->assertNotFound();
+        $this->assertSame([], app(CompanyAccess::class)->rolesOf($lea));
+        $this->assertSame([AccessRole::CompanyAdmin], app(CompanyAccess::class)->rolesOf($own));
     }
 
     public function test_a_super_admin_without_the_marketplace_is_marked(): void

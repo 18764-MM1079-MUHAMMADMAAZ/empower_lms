@@ -51,6 +51,8 @@ class ChangePlatformAdmin
     /** @throws AuthorizationException */
     private function authorize(User $user, ?User $by): void
     {
+        // One change at a time, so that two admins cannot remove each other and leave nobody.
+        PlatformAdmin::query()->whereNull('revoked_at')->orderBy('id')->lockForUpdate()->get();
         User::query()->lockForUpdate()->findOrFail($user->id);
 
         if ($by !== null && ($by->id === $user->id || ! $this->access->isAdmin($by))) {

@@ -38,5 +38,5 @@ new #[Layout('layouts::portal'), Title('Permissions')] class extends Component
         @endforeach
     </x-ui.table>
 
-    <p class="max-w-prose text-sm text-empower-subtle">A Super Admin may do all of this in every practice, and alone opens the Platform pages. A Practice Admin may do it only in the practices where they have the role. The roles and their permissions are part of the LMS and cannot be changed here.</p>
+    <p class="max-w-prose text-sm text-empower-subtle">A Super Admin may do all of this in every practice, and alone opens the Platform pages. A Practice Admin may do it only in the practices where they have the role. What a role allows is part of the LMS and cannot be changed here. To give or remove a role, open it.</p>
 </div>
