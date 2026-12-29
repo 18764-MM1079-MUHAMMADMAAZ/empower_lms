@@ -115,7 +115,7 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
                 @foreach ($requests as $request)
                     <tr wire:key="request-{{ $request->id }}">
                         <td>{{ $request->roleLabel() }}</td>
-                        <td class="whitespace-nowrap">{{ $request->requested_at->format('M j, Y') }}</td>
+                        <td class="whitespace-nowrap">{{ $request->requested_at->local()->format('M j, Y') }}</td>
                         <td><x-ui.badge :tone="$request->status->tone()">{{ $request->status->label() }}</x-ui.badge>@if ($request->decision?->comments)<span class="block pt-1 text-xs text-empower-subtle">{{ $request->decision->comments }}</span>@endif</td>
                         <td class="text-right">
                             @if ($request->status === RoleRequestStatus::Pending)

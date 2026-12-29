@@ -205,7 +205,7 @@ new class extends Component
             <ul class="flex flex-col divide-y divide-empower-border text-sm">
                 @foreach ($files as $file)
                     <li class="flex flex-wrap items-center justify-between gap-3 py-3" wire:key="file-{{ $file->id }}">
-                        <span>{{ $file->kind->label() }}, {{ $file->format->label() }}<span class="block text-xs text-empower-subtle">{{ $file->created_at->format('M j, Y H:i') }}@if ($file->rows !== null), {{ number_format($file->rows) }} {{ $file->rows === 1 ? 'row' : 'rows' }}@endif</span></span>
+                        <span>{{ $file->kind->label() }}, {{ $file->format->label() }}<span class="block text-xs text-empower-subtle">{{ $file->created_at->local()->format('M j, Y H:i') }}@if ($file->rows !== null), {{ number_format($file->rows) }} {{ $file->rows === 1 ? 'row' : 'rows' }}@endif</span></span>
                         @if ($access->canOpen(auth()->user(), $file))
                             <x-ui.button variant="secondary" :href="route('report-file', $file)">Download<span class="sr-only"> {{ $file->kind->label() }}, {{ $file->format->label() }}</span></x-ui.button>
                         @elseif ($file->status === ExportStatus::Waiting)

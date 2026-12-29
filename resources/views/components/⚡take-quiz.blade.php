@@ -296,7 +296,7 @@ new class extends Component
         <div class="relative print:hidden" x-data x-on:question-shown.window="setTimeout(() => $el.querySelector('[data-focus]')?.focus({ preventScroll: true }), 50)">
             @if ($question !== null && $open->rule('show_name'))
                 <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-1 flex flex-wrap content-around justify-around gap-x-10 gap-y-14 overflow-hidden text-sm font-semibold whitespace-nowrap text-navy/8">
-                    @for ($i = 0; $i < 24; $i++)<span class="-rotate-20">{{ auth()->user()->name }} · {{ now()->format('M j, Y') }}</span>@endfor
+                    @for ($i = 0; $i < 24; $i++)<span class="-rotate-20">{{ auth()->user()->name }} · {{ now()->local()->format('M j, Y') }}</span>@endfor
                 </div>
             @endif
             @if ($question !== null)
@@ -402,7 +402,7 @@ new class extends Component
             <x-ui.table caption="Your attempts">
                 <x-slot:head><th scope="col">Attempt</th><th scope="col">Handed in</th><th scope="col">Score</th><th scope="col">Result</th></x-slot:head>
                 @foreach ($ended as $attempt)
-                    <tr wire:key="ended-{{ $attempt->id }}"><td>{{ $attempt->number }}</td><td class="whitespace-nowrap">{{ $attempt->submitted_at->format('M j, Y') }}</td><td>{{ $attempt->score_percent }}%</td><td><x-ui.badge :tone="$attempt->passed ? 'success' : 'warning'">{{ $attempt->passed ? 'Passed' : 'Not passed' }}</x-ui.badge></td></tr>
+                    <tr wire:key="ended-{{ $attempt->id }}"><td>{{ $attempt->number }}</td><td class="whitespace-nowrap">{{ $attempt->submitted_at->local()->format('M j, Y') }}</td><td>{{ $attempt->score_percent }}%</td><td><x-ui.badge :tone="$attempt->passed ? 'success' : 'warning'">{{ $attempt->passed ? 'Passed' : 'Not passed' }}</x-ui.badge></td></tr>
                 @endforeach
             </x-ui.table>
         @endif

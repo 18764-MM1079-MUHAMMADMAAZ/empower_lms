@@ -8,6 +8,7 @@ use App\Modules\Courses\Models\Course;
 use App\Modules\Enrollments\Enums\RuleEffect;
 use App\Modules\Identity\Enums\MarketplacePartner;
 use App\Modules\Roles\Models\TrainingRole;
+use App\Support\LocalTime;
 use Database\Factories\CourseAssignmentRuleFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -53,7 +54,7 @@ class CourseAssignmentRule extends Model
     #[Scope]
     protected function inEffect(Builder $query): void
     {
-        $today = today()->toDateString();
+        $today = LocalTime::today();
 
         $query->where('is_active', true)
             ->where(fn (Builder $from) => $from->whereNull('effective_from')->orWhere('effective_from', '<=', $today))

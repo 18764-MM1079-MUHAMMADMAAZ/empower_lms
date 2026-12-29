@@ -356,7 +356,7 @@ new class extends Component
                                                 <x-ui.icon-button icon="down" label="Move {{ $entry->title }} down" wire:click="moveLesson({{ $entry->id }}, 1)" :disabled="$loop->last" />
                                             @endif
                                             <x-ui.icon-button icon="edit" label="Edit {{ $entry->title }}" wire:click="editLesson({{ $entry->id }})" />
-                                            <x-ui.icon-button icon="remove" label="Remove {{ $entry->title }}" wire:click="removeLesson({{ $entry->id }})" wire:confirm="Remove the lesson {{ $entry->title }}?" />
+                                            <x-ui.icon-button icon="remove" label="Remove {{ $entry->title }}" wire:click="removeLesson({{ $entry->id }})" data-confirm="Remove" wire:confirm.danger="Remove the lesson {{ $entry->title }}?" />
                                         </span>
                                     </div>
                                 @endif

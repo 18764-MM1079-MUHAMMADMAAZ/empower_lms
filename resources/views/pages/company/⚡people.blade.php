@@ -89,7 +89,7 @@ new #[Layout('layouts::portal'), Title('People')] class extends Component
                         <span class="block text-xs text-empower-subtle">{{ $member->user->email }}</span>
                     </td>
                     <td>{{ $member->trainingRole->name }}</td>
-                    <td class="whitespace-nowrap">{{ $member->joined_at?->format('M j, Y') ?? '–' }}</td>
+                    <td class="whitespace-nowrap">{{ $member->joined_at?->local()->format('M j, Y') ?? '–' }}</td>
                     <td><x-ui.badge :tone="$member->isActive() ? 'success' : 'danger'">{{ $member->isActive() ? 'Active' : 'Suspended' }}</x-ui.badge></td>
                 </tr>
             @endforeach

@@ -5,14 +5,19 @@ namespace App\Providers;
 use App\Modules\Companies\Http\EnsureCompanyContext;
 use App\Modules\Identity\Http\EnsureUserIsActive;
 use App\Modules\Roles\Http\EnsurePlatformAdmin;
+use App\Support\LocalTime;
+use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\ViewErrorBag;
 use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
@@ -43,6 +48,12 @@ class AppServiceProvider extends ServiceProvider
 
         // Practice names come from outside: in an email they must stay text and never become a link.
         Markdown::withSecuredEncoding();
+
+        // A stored moment as people read it. Also for CarbonImmutable: both share their macros.
+        Carbon::macro('local', fn (): CarbonImmutable => $this->toImmutable()->setTimezone(LocalTime::zone()));
+
+        // Error pages are also shown before the session is open. The layout holds a form, which asks for the errors.
+        View::share('errors', new ViewErrorBag);
 
         $this->limitRequests();
 

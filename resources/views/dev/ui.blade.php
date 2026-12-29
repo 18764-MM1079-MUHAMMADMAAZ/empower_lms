@@ -214,6 +214,9 @@
         <div class="flex flex-wrap gap-2">
             <x-ui.button variant="secondary" x-data x-on:click="$dispatch('open-modal', { name: 'sample-form' })">Creating something</x-ui.button>
             <x-ui.button variant="secondary" x-data x-on:click="$dispatch('open-modal', { name: 'sample' })">Asking before an action</x-ui.button>
+            <x-ui.button variant="secondary" x-data x-on:click="lmsAsk({ title: 'Archive this course?', text: 'It can no longer be assigned. Training records are kept.', goOn: 'Archive' })">wire:confirm</x-ui.button>
+            <x-ui.button variant="secondary" x-data x-on:click="lmsAsk({ title: 'Delete the category Safety?', goOn: 'Delete', isDanger: true })">wire:confirm.danger</x-ui.button>
+            <x-ui.button variant="secondary" x-data x-on:click="lmsAsk({ title: 'Add a link', field: 'Address of the page', goOn: 'Add link' })">Asking for a text</x-ui.button>
         </div>
     </section>
 

@@ -3,6 +3,7 @@
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Roles\Services\PlatformAccess;
+use App\Support\LocalTime;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Validator;
@@ -59,15 +60,15 @@ new #[Layout('layouts::portal'), Title('Audit log')] class extends Component
             ->when(AuditAction::tryFrom($this->kind), fn (Builder $query, AuditAction $action) => $query->where('action', $action))
             ->when(trim($this->practice) !== '', fn (Builder $query) => $query->whereHas('company', fn (Builder $company) => $company->where('name', 'like', $this->term($this->practice))))
             ->when(trim($this->person) !== '', fn (Builder $query) => $query->whereHas('actor', fn (Builder $actor) => $actor->where(fn (Builder $match) => $match->where('name', 'like', $this->term($this->person))->orWhere('email', 'like', $this->term($this->person)))))
-            ->when($this->date($this->from), fn (Builder $query, string $date) => $query->where('created_at', '>=', $date.' 00:00:00'))
-            ->when($this->date($this->until), fn (Builder $query, string $date) => $query->where('created_at', '<=', $date.' 23:59:59'))
+            ->when($this->date($this->from), fn (Builder $query, string $date) => $query->where('created_at', '>=', LocalTime::startOf($date)))
+            ->when($this->date($this->until), fn (Builder $query, string $date) => $query->where('created_at', '<', LocalTime::endOf($date)))
             ->latest('id')->simplePaginate(25)]);
     }
 };
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header title="Audit log" description="Who changed what. Nothing in it can be changed or removed." />
+    <x-ui.page-header title="Audit log" description="Who changed what. Nothing in it can be changed or removed. Times are US Eastern." />
 
     <x-ui.toolbar data-tour="filters">
         <x-ui.field name="kind" label="What">
@@ -89,7 +90,7 @@ new #[Layout('layouts::portal'), Title('Audit log')] class extends Component
             <x-slot:head><th scope="col">When</th><th scope="col">What</th><th scope="col">Practice</th><th scope="col">Done by</th><th scope="col">Before</th><th scope="col">After</th></x-slot:head>
             @foreach ($entries as $entry)
                 <tr wire:key="entry-{{ $entry->id }}">
-                    <td class="whitespace-nowrap">{{ $entry->created_at->format('M j, Y H:i') }}</td>
+                    <td class="whitespace-nowrap">{{ $entry->created_at->local()->format('M j, Y H:i') }}</td>
                     <td>{{ $entry->action->label() }}<span class="block text-xs text-empower-subtle">{{ $entry->subject_type }} {{ $entry->subject_id }}</span></td>
                     <td>{{ $entry->company->name ?? '–' }}</td>
                     <td>{{ $entry->actor->name ?? 'System' }}@if ($entry->ip !== null)<span class="block text-xs text-empower-subtle">{{ $entry->ip }}</span>@endif</td>

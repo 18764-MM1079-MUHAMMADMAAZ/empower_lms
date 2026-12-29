@@ -110,9 +110,9 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
                     <td><a href="{{ route('platform.course', $course) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $course->title }}</a></td>
                     <td>{{ $course->category?->name ?? '–' }}</td>
                     <td>{{ $course->is_available_by_default ? 'Every practice' : 'Selected practices' }}</td>
-                    <td class="whitespace-nowrap">{{ $course->updated_at->format('M j, Y') }}</td>
+                    <td class="whitespace-nowrap">{{ $course->updated_at->local()->format('M j, Y') }}</td>
                     <td><x-ui.badge :tone="$course->status->tone()">{{ $course->status->label() }}</x-ui.badge></td>
-                    <td class="text-right">@if (! $course->is_used)<x-ui.button variant="ghost" wire:click="delete({{ $course->id }})" wire:confirm="Delete “{{ $course->title }}” for good, with its lessons, files and course rules? This cannot be undone.">Delete<span class="sr-only"> {{ $course->title }}</span></x-ui.button>@endif</td>
+                    <td class="text-right">@if (! $course->is_used)<x-ui.button variant="ghost" wire:click="delete({{ $course->id }})" wire:confirm.danger="Delete “{{ $course->title }}” for good, with its lessons, files and course rules? This cannot be undone.">Delete<span class="sr-only"> {{ $course->title }}</span></x-ui.button>@endif</td>
                 </tr>
             @endforeach
         </x-ui.table>

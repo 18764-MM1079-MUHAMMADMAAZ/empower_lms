@@ -61,7 +61,7 @@ new #[Layout('layouts::portal'), Title('Marketplace events')] class extends Comp
             @foreach ($events as $event)
                 <tr wire:key="event-{{ $event->id }}">
                     <td class="font-medium">{{ $event->type }}<span class="block text-xs font-normal break-all text-empower-subtle">{{ $event->reason === null ? '' : str($event->reason)->replace('_', ' ').', ' }}{{ $event->external_event_id }}</span></td>
-                    <td class="whitespace-nowrap">{{ $event->received_at->format('M j, Y H:i') }}</td>
+                    <td class="whitespace-nowrap">{{ $event->received_at->local()->format('M j, Y H:i') }}</td>
                     <td><x-ui.badge :tone="$event->status->tone()">{{ $event->status->label() }}</x-ui.badge></td>
                     <td>{{ $event->last_error === null ? '–' : str($event->last_error)->replace('_', ' ') }}</td>
                     <td class="num">{{ $event->attempts }}</td>

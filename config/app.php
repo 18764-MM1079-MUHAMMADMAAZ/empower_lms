@@ -71,6 +71,13 @@ return [
     'timezone' => 'UTC',
 
     /*
+    | Where days begin and end, and the time that people read. The database always holds UTC, so this
+    | can be changed at any time. US Eastern time, which is EST in winter and EDT in summer.
+    */
+
+    'local_timezone' => env('LMS_TIMEZONE', 'America/New_York'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

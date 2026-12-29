@@ -82,11 +82,11 @@ class PracticeCoursesTest extends TestCase
             ->set('until', '2027-03-20')->call('saveDays')->assertHasNoErrors()->assertSee(['Starts later', 'Mar 10, 2027 to Mar 20, 2027']);
         $this->assertSame([], $this->available());
 
-        $this->travelTo('2027-03-20 23:00');
+        $this->travelTo('2027-03-21 03:00');
         $page->call('$refresh')->assertDontSee(['Starts later', 'Ended']);
         $this->assertSame(['Spring'], $this->available());
 
-        $this->travelTo('2027-03-21 01:00');
+        $this->travelTo('2027-03-21 05:00');
         $page->call('$refresh')->assertSee('Ended')->call('editDays', $course->id)->assertSet('until', '2027-03-20')->set(['from' => '', 'until' => ''])->call('saveDays');
         $this->assertDatabaseEmpty('company_courses');
         $this->assertSame(['Spring'], $this->available());

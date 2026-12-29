@@ -4,6 +4,7 @@ namespace App\Modules\Courses\Data;
 
 use App\Modules\Courses\Models\CompanyCourse;
 use App\Modules\Courses\Models\Course;
+use App\Support\LocalTime;
 
 /** A global course as one practice has it. */
 final readonly class PracticeCourse
@@ -28,7 +29,7 @@ final readonly class PracticeCourse
         return match (true) {
             ! $this->isAssigned => ['neutral', 'Not assigned'],
             $this->isOpen() => ['success', 'Assigned'],
-            $this->setting->available_from?->isFuture() === true => ['info', 'Starts later'],
+            $this->setting->available_from?->toDateString() > LocalTime::today() => ['info', 'Starts later'],
             default => ['warning', 'Ended'],
         };
     }

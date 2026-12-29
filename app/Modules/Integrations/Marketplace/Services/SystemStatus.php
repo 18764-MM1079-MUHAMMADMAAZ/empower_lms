@@ -71,6 +71,7 @@ class SystemStatus
     {
         return [
             'Address of the LMS' => (string) config('app.url'),
+            'Days and times' => config('app.local_timezone'),
             'Nightly comparison' => '3:30, '.config('marketplace.reconcile.timezone'),
             'Loss of access that stops it' => 'more than '.config('marketplace.reconcile.max_loss_percent').'% of practices or people',
             'Anyone can check a certificate number' => CertificateSetting::current()->public_verification ? 'Yes' : 'No',

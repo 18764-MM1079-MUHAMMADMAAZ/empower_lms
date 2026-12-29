@@ -54,6 +54,6 @@ class InvitationToJoin extends Notification implements ShouldBeEncrypted, Should
 
     public static function for(Invitation $invitation, string $token): self
     {
-        return new self($invitation->company->name, $token, $invitation->expires_at->format('F j, Y'), $invitation->courses()->availableTo($invitation->company)->pluck('title')->all());
+        return new self($invitation->company->name, $token, $invitation->expires_at->local()->format('F j, Y'), $invitation->courses()->availableTo($invitation->company)->pluck('title')->all());
     }
 }

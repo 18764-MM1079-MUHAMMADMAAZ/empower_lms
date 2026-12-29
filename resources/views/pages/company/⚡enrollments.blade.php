@@ -204,7 +204,7 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
                     <tr wire:key="enrollment-{{ $enrollment->id }}">
                         <td><a href="{{ route('company.person', $enrollment->member) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $enrollment->member->user->name }}</a></td>
                         <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-subtle">Time {{ $enrollment->cycle }}</span>@endif</td>
-                        <td class="whitespace-nowrap">{{ $enrollment->enrolled_at->format('M j, Y') }}</td>
+                        <td class="whitespace-nowrap">{{ $enrollment->enrolled_at->local()->format('M j, Y') }}</td>
                         <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" /></td>
                         <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
                     </tr>

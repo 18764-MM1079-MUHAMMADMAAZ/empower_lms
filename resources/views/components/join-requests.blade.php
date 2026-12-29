@@ -10,11 +10,11 @@
                 <td>{{ $request->company->name }}</td>
             @endif
             <td>{{ $request->trainingRole->name }}</td>
-            <td class="whitespace-nowrap">{{ $request->requested_at->format('M j, Y') }}</td>
+            <td class="whitespace-nowrap">{{ $request->requested_at->local()->format('M j, Y') }}</td>
             <td>
                 <div class="flex flex-wrap justify-end gap-2">
                     <x-ui.button wire:click="approve({{ $request->id }})">Approve</x-ui.button>
-                    <x-ui.button variant="secondary" wire:click="decline({{ $request->id }})" wire:confirm="Decline the request of {{ $request->name }}?">Decline</x-ui.button>
+                    <x-ui.button variant="secondary" wire:click="decline({{ $request->id }})" wire:confirm.danger="Decline the request of {{ $request->name }}?">Decline</x-ui.button>
                 </div>
             </td>
         </tr>

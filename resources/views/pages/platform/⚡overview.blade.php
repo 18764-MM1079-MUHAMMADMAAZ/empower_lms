@@ -211,7 +211,7 @@ new #[Layout('layouts::portal'), Title('Platform overview')] class extends Compo
                         @foreach ($latest as $certificate)
                             <li wire:key="certificate-{{ $certificate->id }}" class="flex items-start justify-between gap-4 px-3 py-2.5">
                                 <span class="min-w-0 break-words"><span class="font-medium">{{ $certificate->learner_name }}</span><span class="block text-xs text-empower-subtle">{{ $certificate->course_title }}, {{ $certificate->company_name }}</span></span>
-                                <span class="shrink-0 text-xs leading-5 text-empower-subtle">{{ $certificate->completed_at->format('M j, Y') }}</span>
+                                <span class="shrink-0 text-xs leading-5 text-empower-subtle">{{ $certificate->completed_at->local()->format('M j, Y') }}</span>
                             </li>
                         @endforeach
                     </ul>
@@ -235,7 +235,7 @@ new #[Layout('layouts::portal'), Title('Platform overview')] class extends Compo
                             @foreach ($ending->take(5) as $package)
                                 <li wire:key="ending-{{ $loop->index }}" class="flex items-baseline justify-between gap-4 py-2">
                                     <a href="{{ route('platform.companies', ['search' => $package['name']]) }}" wire:navigate class="min-w-0 font-medium break-words text-accent-dark hover:underline">{{ $package['name'] }}</a>
-                                    <span class="shrink-0 text-right"><x-ui.badge :tone="$package['days'] <= 14 ? 'danger' : ($package['days'] <= 30 ? 'warning' : 'neutral')">{{ $package['days'] === 0 ? 'Today' : $package['days'].' '.Str::plural('day', $package['days']) }}</x-ui.badge><span class="block text-xs text-empower-subtle">{{ $package['ends']->format('M j, Y') }}</span></span>
+                                    <span class="shrink-0 text-right"><x-ui.badge :tone="$package['days'] <= 14 ? 'danger' : ($package['days'] <= 30 ? 'warning' : 'neutral')">{{ $package['days'] === 0 ? 'Today' : $package['days'].' '.Str::plural('day', $package['days']) }}</x-ui.badge><span class="block text-xs text-empower-subtle">{{ $package['ends']->local()->format('M j, Y') }}</span></span>
                                 </li>
                             @endforeach
                         </ul>

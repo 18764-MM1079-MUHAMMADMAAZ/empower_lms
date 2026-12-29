@@ -17,6 +17,7 @@ use App\Modules\Reports\Services\PlatformCharts;
 use Database\Seeders\DemoActivitySeeder;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\Support\CreatesMembers;
 use Tests\TestCase;
@@ -32,14 +33,20 @@ class PlatformOverviewTest extends TestCase
         parent::setUp();
 
         $this->seed(ReferenceDataSeeder::class);
-        $this->travelTo('2026-06-10 12:00:00');
+        $this->travelTo(Carbon::parse('2026-06-10 12:00:00', 'America/New_York')->utc());
         $this->charts = app(PlatformCharts::class);
     }
 
-    /** @param  array<string, mixed>  $values */
+    /**
+     * The moments are US Eastern time, as on the page.
+     *
+     * @param  array<string, mixed>  $values
+     */
     private function enroll(CompanyMember $member, string $enrolledAt, ?string $finishedAt = null, array $values = []): Enrollment
     {
-        return Enrollment::factory()->for($member, 'member')->create(['enrolled_at' => $enrolledAt, ...($finishedAt === null ? [] : ['status' => EnrollmentStatus::Completed, 'completed_at' => $finishedAt]), ...$values]);
+        $utc = fn (string $moment): Carbon => Carbon::parse($moment, 'America/New_York')->utc();
+
+        return Enrollment::factory()->for($member, 'member')->create(['enrolled_at' => $utc($enrolledAt), ...($finishedAt === null ? [] : ['status' => EnrollmentStatus::Completed, 'completed_at' => $utc($finishedAt)]), ...$values]);
     }
 
     public function test_the_page_is_complete_without_any_training(): void
@@ -119,7 +126,7 @@ class PlatformOverviewTest extends TestCase
     public function test_only_packages_that_really_end_soon_are_listed(): void
     {
         $package = fn (string $name, ?string $ends, array $values = []): CompanyEntitlement => CompanyEntitlement::factory()->for(Company::factory()->create(['name' => $name]))->create(['ends_at' => $ends, ...$values]);
-        $package('Later', '2026-08-01');
+        $package('Later', '2026-08-01 04:00:00');
         $package('Soon', '2026-06-15 08:00:00');
         $package('Far away', '2026-12-01');
         $package('Without an end', null);

@@ -164,8 +164,8 @@ new #[Layout('layouts::portal'), Title('Data import')] class extends Component
                             <div class="flex flex-col gap-3 rounded-xl border border-empower-border bg-page p-4">
                                 <div class="flex flex-wrap items-start justify-between gap-3 text-sm">
                                     <div class="min-w-0"><p class="font-semibold break-all text-navy">{{ $file->name }}</p>
-                                        <p class="text-empower-subtle">{{ Number::fileSize($file->size) }} · from {{ $file->manifest['site'] ?: 'Moodle' }} · exported {{ rescue(fn () => \Carbon\CarbonImmutable::parse($file->manifest['created_at'])->format('M j, Y H:i').' UTC', 'at an unknown time', false) }}</p></div>
-                                    @if ($active === null)<x-ui.button variant="secondary" wire:click="deleteFile" wire:confirm="Delete this export file from the LMS?">Delete file</x-ui.button>@endif
+                                        <p class="text-empower-subtle">{{ Number::fileSize($file->size) }} · from {{ $file->manifest['site'] ?: 'Moodle' }} · exported {{ rescue(fn () => \Carbon\CarbonImmutable::parse($file->manifest['created_at'])->local()->format('M j, Y H:i T'), 'at an unknown time', false) }}</p></div>
+                                    @if ($active === null)<x-ui.button variant="secondary" wire:click="deleteFile" wire:confirm.danger="Delete this export file from the LMS?">Delete file</x-ui.button>@endif
                                 </div>
                                 <x-import-facts :facts="$file->manifest['facts']" />
                                 <p class="text-xs text-empower-subtle">It holds personal data, so it is deleted after {{ $days }} days.</p>
@@ -226,7 +226,7 @@ new #[Layout('layouts::portal'), Title('Data import')] class extends Component
             </x-ui.card>
 
             @if ($run !== null && ! $run->status->isActive())
-                <x-ui.card :title="$run->title().' of '.$run->created_at->format('M j, Y H:i')" wire:key="run-{{ $run->id }}">
+                <x-ui.card :title="$run->title().' of '.$run->created_at->local()->format('M j, Y H:i')" wire:key="run-{{ $run->id }}">
                     <x-slot:actions><x-ui.badge :tone="$run->status->tone()">{{ $run->status->label() }}</x-ui.badge></x-slot:actions>
                     @if ($run->problem !== null)
                         <x-ui.alert tone="danger" title="Nothing was imported">{{ $run->problem }}</x-ui.alert>
@@ -258,13 +258,13 @@ new #[Layout('layouts::portal'), Title('Data import')] class extends Component
                         <x-slot:head><th scope="col">Started</th><th scope="col">What</th><th scope="col">Source</th><th scope="col">By</th><th scope="col">Time taken</th><th scope="col">Result</th><th scope="col"><span class="sr-only">Action</span></th></x-slot:head>
                         @foreach ($runs as $row)
                             <tr wire:key="row-{{ $row->id }}">
-                                <td class="whitespace-nowrap">{{ $row->created_at->format('M j, Y H:i') }}</td>
+                                <td class="whitespace-nowrap">{{ $row->created_at->local()->format('M j, Y H:i') }}</td>
                                 <td class="whitespace-nowrap">{{ $row->title() }}</td>
                                 <td class="break-all">{{ $row->file_name ?? $row->source->label() }}</td>
                                 <td>{{ $row->starter->name }}</td>
                                 <td class="whitespace-nowrap">{{ $row->started_at !== null && $row->finished_at !== null ? $row->started_at->diffForHumans($row->finished_at, ['syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE, 'parts' => 2, 'short' => true]) : '–' }}</td>
                                 <td><x-ui.badge :tone="$row->status->tone()">{{ $row->status->label() }}</x-ui.badge></td>
-                                <td><x-ui.button variant="secondary" wire:click="show({{ $row->id }})">Details<span class="sr-only"> of {{ $row->created_at->format('M j, H:i') }}</span></x-ui.button></td>
+                                <td><x-ui.button variant="secondary" wire:click="show({{ $row->id }})">Details<span class="sr-only"> of {{ $row->created_at->local()->format('M j, H:i') }}</span></x-ui.button></td>
                             </tr>
                         @endforeach
                     </x-ui.table>

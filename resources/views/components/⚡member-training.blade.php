@@ -126,8 +126,8 @@ new class extends Component
                             @endif
                         @endforeach
                     </td>
-                    <td class="whitespace-nowrap">{{ $enrollment->enrolled_at->format('M j, Y') }}@if ($enrollment->assignment_source === AssignmentSource::Rule)<span class="block text-xs text-empower-subtle">By a rule</span>@endif</td>
-                    <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" />@if ($enrollment->completed_at !== null)<span class="block text-xs text-empower-subtle">Finished {{ $enrollment->completed_at->format('M j, Y') }}</span>@endif
+                    <td class="whitespace-nowrap">{{ $enrollment->enrolled_at->local()->format('M j, Y') }}@if ($enrollment->assignment_source === AssignmentSource::Rule)<span class="block text-xs text-empower-subtle">By a rule</span>@endif</td>
+                    <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" />@if ($enrollment->completed_at !== null)<span class="block text-xs text-empower-subtle">Finished {{ $enrollment->completed_at->local()->format('M j, Y') }}</span>@endif
                         @if ($enrollment->certificate !== null)<a href="{{ route('certificate.download', $enrollment->certificate) }}" class="text-xs text-accent-dark underline">Certificate<span class="sr-only"> for {{ $enrollment->course->title }}</span></a>@endif</td>
                     <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
                     <td>
@@ -139,7 +139,7 @@ new class extends Component
                                     <x-ui.button variant="ghost" wire:click="resume({{ $enrollment->id }})">Resume<span class="sr-only"> {{ $enrollment->course->title }}</span></x-ui.button>
                                 @endif
                                 @if ($member->user_id !== auth()->id())
-                                    <x-ui.button variant="ghost" wire:click="withdraw({{ $enrollment->id }})" wire:confirm="Withdraw this person from {{ $enrollment->course->title }}? The record is kept.">Withdraw<span class="sr-only"> from {{ $enrollment->course->title }}</span></x-ui.button>
+                                    <x-ui.button variant="ghost" wire:click="withdraw({{ $enrollment->id }})" wire:confirm.danger="Withdraw this person from {{ $enrollment->course->title }}? The record is kept.">Withdraw<span class="sr-only"> from {{ $enrollment->course->title }}</span></x-ui.button>
                                 @endif
                             </div>
                         @endif

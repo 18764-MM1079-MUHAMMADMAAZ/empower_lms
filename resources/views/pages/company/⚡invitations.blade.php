@@ -155,7 +155,7 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
                         <td>{{ $invitation->trainingRole->name }}</td>
                         <td>
                             @if ($invitation->isUsable())
-                                {{ $invitation->expires_at->format('M j, Y') }}
+                                {{ $invitation->expires_at->local()->format('M j, Y') }}
                             @else
                                 <x-ui.badge tone="warning">Expired</x-ui.badge>
                             @endif
@@ -163,7 +163,7 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
                         <td>
                             <div class="flex flex-wrap justify-end gap-2">
                                 <x-ui.button variant="secondary" wire:click="resend({{ $invitation->id }})">Send again</x-ui.button>
-                                <x-ui.button variant="ghost" wire:click="cancel({{ $invitation->id }})" wire:confirm="Cancel the invitation of {{ $invitation->name }}?">Cancel</x-ui.button>
+                                <x-ui.button variant="ghost" wire:click="cancel({{ $invitation->id }})" data-confirm="Cancel invitation" data-dismiss="Keep it" wire:confirm.danger="Cancel the invitation of {{ $invitation->name }}?">Cancel</x-ui.button>
                             </div>
                         </td>
                     </tr>

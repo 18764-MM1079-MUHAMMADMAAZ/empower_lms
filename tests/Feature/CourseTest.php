@@ -18,6 +18,7 @@ use Closure;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Livewire;
@@ -166,7 +167,7 @@ class CourseTest extends TestCase
         app(ChangeAvailability::class)->setFor($course, $this->company, true, '2027-03-10', '2027-03-20', $this->platformAdmin);
 
         foreach (['2027-03-09 23:59' => [], '2027-03-10 00:00' => ['A'], '2027-03-20 23:59' => ['A'], '2027-03-21 00:00' => []] as $moment => $expected) {
-            $this->travelTo($moment);
+            $this->travelTo(Carbon::parse($moment, 'America/New_York')->utc());
             $this->assertSame($expected, $this->available(), $moment);
         }
     }

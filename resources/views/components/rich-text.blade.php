@@ -5,9 +5,14 @@
 <div wire:ignore x-data="{
         value: $wire.entangle(@js($model)),
         run(command, argument = null) { this.$refs.area.focus(); document.execCommand(command, false, argument); this.value = this.$refs.area.innerHTML },
-        link() {
-            const url = prompt('Address of the page (https://...)');
-            if (url) { this.run('createLink', /^(https?:|mailto:)/i.test(url) ? url : 'https://' + url) }
+        async link() {
+            // The dialog takes the focus, and with it the words that are selected.
+            const selection = window.getSelection(), range = selection.rangeCount && this.$refs.area.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
+            const url = await window.lmsAsk({ title: 'Add a link', text: range === null || range.collapsed ? 'Select the words in the text first, then choose Link again.' : '', field: 'Address of the page', goOn: 'Add link' });
+            if (! url) { return }
+            this.$refs.area.focus();
+            if (range !== null) { selection.removeAllRanges(); selection.addRange(range) }
+            this.run('createLink', /^(https?:|mailto:)/i.test(url) ? url : 'https://' + url);
         },
         paste(event) { document.execCommand('insertText', false, event.clipboardData.getData('text/plain')) },
     }" x-init="$refs.area.innerHTML = value ?? ''; document.execCommand('defaultParagraphSeparator', false, 'p')" class="overflow-hidden rounded-lg border border-empower-field bg-white">

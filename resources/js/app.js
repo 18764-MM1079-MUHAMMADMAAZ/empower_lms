@@ -1,3 +1,4 @@
+import './ask';
 import './tour';
 import './quiz-guard';
 import './form-checks';

@@ -15,6 +15,7 @@ use App\Modules\Identity\Enums\MarketplacePartner;
 use App\Modules\Learning\Data\Progress;
 use App\Modules\Reports\Data\Trend;
 use App\Modules\Reports\Enums\Period;
+use App\Support\LocalTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as Models;
@@ -34,7 +35,7 @@ class PlatformCharts
     /** @return array{steps: list<array{short: string, long: string}>, trends: array{enrolled: Trend, finished: Trend}} */
     public function activity(Period $period): array
     {
-        $now = CarbonImmutable::now();
+        $now = LocalTime::now();
 
         return [
             'steps' => array_map(fn (CarbonImmutable $step): array => $period->describe($step, $now), $period->steps($now)),
@@ -117,10 +118,10 @@ class PlatformCharts
             ->groupBy('companies.id', 'companies.name')->selectRaw('companies.name, max(ends_at) as ends')
             ->havingRaw('sum(ends_at is null) = 0 and min(starts_at) <= ? and max(ends_at) <= ?', [$now, $now->addDays(self::ENDING_DAYS)])
             ->orderBy('ends')->orderBy('companies.name')->toBase()->get()
-            ->map(function (object $row) use ($now): array {
+            ->map(function (object $row): array {
                 $ends = CarbonImmutable::parse($row->ends);
 
-                return ['name' => $row->name, 'ends' => $ends, 'days' => (int) $now->startOfDay()->diffInDays($ends->startOfDay())];
+                return ['name' => $row->name, 'ends' => $ends, 'days' => (int) CarbonImmutable::parse(LocalTime::today())->diffInDays($ends->local()->toDateString())];
             });
     }
 
@@ -140,15 +141,16 @@ class PlatformCharts
     private function trend(string $name, Builder $records, string $column, Period $period, CarbonImmutable $now): Trend
     {
         $steps = $period->steps($now);
-        $before = $records->clone()->where($column, '>=', $period->before($steps[0]))->where($column, '<', $period->before($now))->count();
-        $values = array_fill(0, count($steps), 0);
-        $days = $records->where($column, '>=', $steps[0])->where($column, '<=', $now)->toBase()->groupByRaw("date({$column})")->selectRaw("date({$column}) as day, count(*) as total")->pluck('total', 'day');
+        $before = $records->clone()->where($column, '>=', $period->before($steps[0])->utc())->where($column, '<', $period->before($now)->utc())->count();
+        $records->where($column, '>=', $steps[0]->utc())->where($column, '<=', $now->utc());
 
-        foreach ($days as $day => $total) {
-            $values[array_key_last(array_filter($steps, fn (CarbonImmutable $step): bool => $step->toDateString() <= $day))] += (int) $total;
+        // The database knows only UTC, so it is told where each step begins and ends.
+        foreach ($steps as $index => $step) {
+            $end = $steps[$index + 1] ?? $now->addSecond();
+            $records->selectRaw("sum({$column} >= ? and {$column} < ?) as step_{$index}", [$step->utc(), $end->utc()]);
         }
 
-        return new Trend($name, $values, $before);
+        return new Trend($name, array_map(intval(...), array_values((array) $records->toBase()->first())), $before);
     }
 
     /**

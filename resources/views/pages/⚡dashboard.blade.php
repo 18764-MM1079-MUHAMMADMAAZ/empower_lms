@@ -58,7 +58,7 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
                     <li wire:key="enrollment-{{ $enrollment->id }}" class="grid items-center gap-x-6 gap-y-3 px-3 py-4 sm:grid-cols-[minmax(0,1fr)_11rem_7rem]">
                         <div class="flex min-w-0 flex-col gap-1">
                             <h3 class="font-medium break-words text-navy">{{ $enrollment->course->title }}</h3>
-                            <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-empower-subtle"><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge>{{ $enrollment->completed_at === null ? 'Since '.$enrollment->enrolled_at->format('M j, Y') : 'Finished on '.$enrollment->completed_at->format('M j, Y') }}</p>
+                            <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-empower-subtle"><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge>{{ $enrollment->completed_at === null ? 'Since '.$enrollment->enrolled_at->local()->format('M j, Y') : 'Finished on '.$enrollment->completed_at->local()->format('M j, Y') }}</p>
                             @if (isset($closed[$enrollment->id]) && $access->isAllowed())<p class="text-sm">{{ $closed[$enrollment->id] }}</p>@endif
                         </div>
                         <div>@if ($enrollment->status->isOpen())<x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress of '.$enrollment->course->title" />@endif</div>

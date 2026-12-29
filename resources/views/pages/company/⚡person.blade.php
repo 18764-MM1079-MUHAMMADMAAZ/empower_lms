@@ -133,7 +133,7 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
         <x-ui.card data-tour="membership" title="Membership">
             <dl class="grid gap-4 text-sm sm:grid-cols-2">
                 <div><dt class="text-empower-subtle">Status</dt><dd class="pt-1"><x-ui.badge :tone="$member->isActive() ? 'success' : 'danger'">{{ $member->isActive() ? 'Active' : 'Suspended' }}</x-ui.badge></dd></div>
-                <div><dt class="text-empower-subtle">Joined</dt><dd class="pt-1">{{ $member->joined_at->format('M j, Y') }}</dd></div>
+                <div><dt class="text-empower-subtle">Joined</dt><dd class="pt-1">{{ $member->joined_at->local()->format('M j, Y') }}</dd></div>
                 <div><dt class="text-empower-subtle">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
                 @if ($member->partner_role_raw !== null)
                     <div>
@@ -155,7 +155,7 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
                     @if ($suspendedByPractice)
                         <x-ui.button wire:click="reactivate">Reactivate</x-ui.button>
                     @else
-                        <x-ui.button variant="danger" wire:click="suspend" wire:confirm="Suspend {{ $member->user->name }}? They cannot open this practice until you reactivate them. Their training records are kept.">Suspend</x-ui.button>
+                        <x-ui.button variant="danger" wire:click="suspend" wire:confirm.danger="Suspend {{ $member->user->name }}? They cannot open this practice until you reactivate them. Their training records are kept.">Suspend</x-ui.button>
                     @endif
                 </div>
             @endif
@@ -207,12 +207,12 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
                 @foreach ($suspensions as $suspension)
                     <tr wire:key="suspension-{{ $suspension->id }}">
                         <td>{{ $suspension->reason->label() }}</td>
-                        <td class="whitespace-nowrap">{{ $suspension->started_at->format('M j, Y') }}<span class="block text-xs text-empower-subtle">{{ $suspension->starter?->name ?? 'Automatic' }}</span></td>
+                        <td class="whitespace-nowrap">{{ $suspension->started_at->local()->format('M j, Y') }}<span class="block text-xs text-empower-subtle">{{ $suspension->starter?->name ?? 'Automatic' }}</span></td>
                         <td>
                             @if ($suspension->ended_at === null)
                                 <x-ui.badge tone="danger">Still open</x-ui.badge>
                             @else
-                                {{ $suspension->ended_at->format('M j, Y') }}<span class="block text-xs text-empower-subtle">{{ $suspension->ender?->name ?? 'Automatic' }}</span>
+                                {{ $suspension->ended_at->local()->format('M j, Y') }}<span class="block text-xs text-empower-subtle">{{ $suspension->ender?->name ?? 'Automatic' }}</span>
                             @endif
                         </td>
                     </tr>

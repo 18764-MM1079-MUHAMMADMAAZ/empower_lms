@@ -46,7 +46,7 @@ new #[Layout('layouts::portal'), Title('System status')] class extends Component
                     @endforeach
                     <div class="flex justify-between gap-2"><dt>Failed events</dt><dd><a href="{{ route('platform.events', ['status' => 'failed']) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['events'] }}</a></dd></div>
                     <div class="flex justify-between gap-2"><dt>Failed account setups</dt><dd><a href="{{ route('platform.setups') }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['setups'] }}</a></dd></div>
-                    <div class="flex justify-between gap-2"><dt>Last comparison</dt><dd><a href="{{ route('platform.reconciliation') }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['run'] === null ? 'None yet' : $attention['run']->started_at->format('M j, H:i').', '.$attention['run']->status->label() }}</a></dd></div>
+                    <div class="flex justify-between gap-2"><dt>Last comparison</dt><dd><a href="{{ route('platform.reconciliation') }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['run'] === null ? 'None yet' : $attention['run']->started_at->local()->format('M j, H:i').', '.$attention['run']->status->label() }}</a></dd></div>
                 </dl>
             </x-ui.card>
 
@@ -96,7 +96,7 @@ new #[Layout('layouts::portal'), Title('System status')] class extends Component
                 <x-slot:head><th scope="col">When</th><th scope="col">What</th><th scope="col">Problem</th><th scope="col">Answer</th><th scope="col">Time</th><th scope="col">Reference</th></x-slot:head>
                 @foreach ($problems as $problem)
                     <tr wire:key="problem-{{ $problem->id }}">
-                        <td class="whitespace-nowrap">{{ $problem->created_at->format('M j, Y H:i') }}</td>
+                        <td class="whitespace-nowrap">{{ $problem->created_at->local()->format('M j, Y H:i') }}</td>
                         <td>{{ $problem->operation }}<span class="block text-xs text-empower-subtle">{{ $problem->direction }}, try {{ $problem->attempt }}</span></td>
                         <td>{{ str($problem->error_code->value ?? 'refused')->replace('_', ' ') }}</td>
                         <td>{{ $problem->http_status ?? 'None' }}</td>

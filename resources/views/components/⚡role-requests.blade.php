@@ -146,7 +146,7 @@ new class extends Component
                         <td>{{ $request->member->user->name }}<span class="block text-xs text-empower-subtle">{{ $request->member->user->email }}</span></td>
                         @if ($companyId === null)<td>{{ $request->company->name }}</td>@endif
                         <td>{{ $request->roleLabel() }}</td>
-                        <td class="whitespace-nowrap">{{ $request->requested_at->format('M j, Y') }}</td>
+                        <td class="whitespace-nowrap">{{ $request->requested_at->local()->format('M j, Y') }}</td>
                         <td class="text-right"><x-ui.button variant="secondary" wire:click="review({{ $request->id }})">Review</x-ui.button></td>
                     </tr>
                 @endforeach
@@ -166,7 +166,7 @@ new class extends Component
                         @if ($companyId === null)<td>{{ $request->company->name }}</td>@endif
                         <td>{{ $request->roleLabel() }}</td>
                         <td><x-ui.badge :tone="$request->status->tone()">{{ $request->status->label() }}</x-ui.badge>@if ($request->decision?->comments)<span class="block pt-1 text-xs text-empower-subtle">{{ $request->decision->comments }}</span>@endif</td>
-                        <td>{{ $request->decision?->approver->name }}<span class="block text-xs text-empower-subtle">{{ $request->decided_at->format('M j, Y') }}</span></td>
+                        <td>{{ $request->decision?->approver->name }}<span class="block text-xs text-empower-subtle">{{ $request->decided_at->local()->format('M j, Y') }}</span></td>
                     </tr>
                 @endforeach
             </x-ui.table>

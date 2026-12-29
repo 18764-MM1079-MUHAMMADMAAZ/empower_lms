@@ -70,6 +70,16 @@ class InterfaceTest extends TestCase
             ->assertSee('Enter an email address.');
     }
 
+    public function test_the_browsers_own_dialogs_are_not_used(): void
+    {
+        $this->withoutVite()->get(route('login'))->assertSee('id="ask-title"', false);
+
+        foreach (File::allFiles(resource_path()) as $file) {
+            // wire:confirm="..." is ours too: resources/js/ask.js answers it.
+            $this->assertDoesNotMatchRegularExpression('/(?<![\w>:.-])(window\.)?(confirm|prompt|alert)\((?!\))(?!StartProvisioning)/', $file->getContents(), $file->getFilename());
+        }
+    }
+
     public function test_confirmation_runs_the_given_livewire_action(): void
     {
         $this->blade('<x-ui.confirm name="suspend" title="Suspend?" action="suspend" confirm-label="Suspend">Records are kept.</x-ui.confirm>')

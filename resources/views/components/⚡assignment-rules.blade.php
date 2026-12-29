@@ -8,6 +8,7 @@ use App\Modules\Enrollments\Models\CourseAssignmentRule;
 use App\Modules\Enrollments\Services\RulePreview;
 use App\Modules\Identity\Enums\MarketplacePartner;
 use App\Modules\Roles\Models\TrainingRole;
+use App\Support\LocalTime;
 use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
@@ -102,7 +103,7 @@ new class extends Component
             'courses' => ['required', 'array', 'max:50'],
             'courses.*' => ['integer'],
             'from' => ['nullable', 'date_format:Y-m-d'],
-            'until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today', ...($this->from === '' ? [] : ['after_or_equal:from'])],
+            'until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.LocalTime::today(), ...($this->from === '' ? [] : ['after_or_equal:from'])],
         ], [
             'courses.required' => 'Choose at least one course.',
             'courses.max' => 'Choose at most 50 courses at a time.',

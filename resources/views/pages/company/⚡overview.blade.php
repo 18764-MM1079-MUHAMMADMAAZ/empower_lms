@@ -79,7 +79,7 @@ new #[Layout('layouts::portal'), Title('Practice overview')] class extends Compo
                 <div>
                     <dt class="text-empower-subtle">Training package</dt>
                     @forelse ($packages as $package)
-                        <dd class="font-medium">{{ str($package->product ?? 'Training')->headline() }}<span class="font-normal text-empower-subtle">, {{ $package->ends_at === null ? 'no end date' : 'until '.$package->ends_at->format('M j, Y') }}</span></dd>
+                        <dd class="font-medium">{{ str($package->product ?? 'Training')->headline() }}<span class="font-normal text-empower-subtle">, {{ $package->ends_at === null ? 'no end date' : 'until '.$package->ends_at->local()->format('M j, Y') }}</span></dd>
                     @empty
                         <dd><x-ui.badge tone="warning">None active</x-ui.badge></dd>
                     @endforelse

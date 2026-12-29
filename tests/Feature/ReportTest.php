@@ -188,7 +188,7 @@ class ReportTest extends TestCase
         $this->assertStringStartsWith('EMP-', $finished[0]['certificate']);
 
         $quiz = $this->rows(ReportKind::QuizResults, $this->admin, $this->company);
-        $this->assertSame(['Final test', 1, '2026-05-20 10:00', '100%', '80%', 'Passed'], [$quiz[0]['quiz'], $quiz[0]['attempt'], $quiz[0]['handed_in'], $quiz[0]['score'], $quiz[0]['needed'], $quiz[0]['result']]);
+        $this->assertSame(['Final test', 1, '2026-05-20 06:00', '100%', '80%', 'Passed'], [$quiz[0]['quiz'], $quiz[0]['attempt'], $quiz[0]['handed_in'], $quiz[0]['score'], $quiz[0]['needed'], $quiz[0]['result']]);
 
         $this->assertSame([['department' => 'Clinical', 'parent' => null, 'people' => 1, 'open_courses' => 0, 'finished_courses' => 1, 'percent' => '100%']], $this->rows(ReportKind::Departments, $this->admin, $this->company));
 

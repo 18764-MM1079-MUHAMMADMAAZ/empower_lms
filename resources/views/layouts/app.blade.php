@@ -42,6 +42,7 @@
         </main>
     </div>
 
+    <x-ask-dialog />
     <x-request-problem />
     @livewireScripts
 </body>

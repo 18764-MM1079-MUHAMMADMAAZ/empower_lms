@@ -16,7 +16,7 @@ class ReportExportController extends Controller
     {
         abort_unless($access->canOpen($request->user(), $export), 404);
 
-        return Storage::disk(ReportExport::DISK)->download($export->path, str($export->kind->label())->slug().'-'.$export->created_at->format('Y-m-d').'.'.$export->format->value, [
+        return Storage::disk(ReportExport::DISK)->download($export->path, str($export->kind->label())->slug().'-'.$export->created_at->local()->format('Y-m-d').'.'.$export->format->value, [
             'Content-Type' => $export->format->mime(),
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-store',

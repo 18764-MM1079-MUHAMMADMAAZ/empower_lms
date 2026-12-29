@@ -164,7 +164,7 @@ new #[Layout('layouts::portal'), Title('Practice')] class extends Component
                             <div class="flex justify-end gap-2">
                                 @if ($row->isAssigned)
                                     <x-ui.button variant="ghost" wire:click="editDays({{ $row->course->id }})">Days<span class="sr-only"> of {{ $row->course->title }}</span></x-ui.button>
-                                    <x-ui.button variant="ghost" wire:click="assign({{ $row->course->id }}, false)" wire:confirm="Take “{{ $row->course->title }}” away from {{ $company->name }}? {{ $row->learning > 0 ? $row->learning.' '.Str::plural('person', $row->learning).' cannot open it any more. ' : '' }}Training records are kept.">Take away<span class="sr-only"> {{ $row->course->title }}</span></x-ui.button>
+                                    <x-ui.button variant="ghost" wire:click="assign({{ $row->course->id }}, false)" wire:confirm.danger="Take “{{ $row->course->title }}” away from {{ $company->name }}? {{ $row->learning > 0 ? $row->learning.' '.Str::plural('person', $row->learning).' cannot open it any more. ' : '' }}Training records are kept.">Take away<span class="sr-only"> {{ $row->course->title }}</span></x-ui.button>
                                 @else
                                     <x-ui.button variant="secondary" is-small wire:click="assign({{ $row->course->id }}, true)">Assign<span class="sr-only"> {{ $row->course->title }}</span></x-ui.button>
                                 @endif

@@ -16,7 +16,7 @@
 </head>
 <body>
     <h1>{{ $title }}</h1>
-    <p>{{ $practice }}, {{ now()->format('M j, Y H:i') }} UTC, {{ count($rows) }} {{ count($rows) === 1 ? 'row' : 'rows' }}</p>
+    <p>{{ $practice }}, {{ now()->local()->format('M j, Y H:i T') }}, {{ count($rows) }} {{ count($rows) === 1 ? 'row' : 'rows' }}</p>
     <table>
         <thead><tr>@foreach ($titles as $index => $name)<th style="width: {{ $widths[$index] }}%">{{ $name }}</th>@endforeach</tr></thead>
         <tbody>

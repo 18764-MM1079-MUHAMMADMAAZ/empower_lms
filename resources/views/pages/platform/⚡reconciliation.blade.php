@@ -92,12 +92,12 @@ new #[Layout('layouts::portal'), Title('Marketplace comparison')] class extends 
             <x-slot:head><th scope="col">Started</th><th scope="col">By</th><th scope="col">Result</th><th scope="col">Differences</th><th scope="col">Open</th><th scope="col"><span class="sr-only">Action</span></th></x-slot:head>
             @foreach ($runs as $row)
                 <tr wire:key="run-{{ $row->id }}">
-                    <td class="whitespace-nowrap">{{ $row->started_at->format('M j, Y H:i') }}</td>
+                    <td class="whitespace-nowrap">{{ $row->started_at->local()->format('M j, Y H:i') }}</td>
                     <td>{{ $row->starter->name ?? 'Nightly run' }}{{ $row->is_dry_run ? ' (only a check)' : '' }}</td>
                     <td><x-ui.badge :tone="$row->status->tone()">{{ $row->status->label() }}</x-ui.badge></td>
                     <td>{{ $row->items_count }}</td>
                     <td>{{ $row->open_count }}</td>
-                    <td><x-ui.button variant="secondary" wire:click="show({{ $row->id }})">Details<span class="sr-only"> of {{ $row->started_at->format('M j, H:i') }}</span></x-ui.button></td>
+                    <td><x-ui.button variant="secondary" wire:click="show({{ $row->id }})">Details<span class="sr-only"> of {{ $row->started_at->local()->format('M j, H:i') }}</span></x-ui.button></td>
                 </tr>
             @endforeach
         </x-ui.table>
@@ -105,13 +105,13 @@ new #[Layout('layouts::portal'), Title('Marketplace comparison')] class extends 
     @endif
 
     @if ($run !== null)
-        <x-ui.card :title="'Comparison of '.$run->started_at->format('M j, Y H:i')">
+        <x-ui.card :title="'Comparison of '.$run->started_at->local()->format('M j, Y H:i')">
             <div class="flex flex-col gap-4">
                 @if ($run->problem !== null)<x-ui.alert tone="danger">{{ str($run->problem)->replace('_', ' ')->ucfirst() }}. {{ $run->status === ReconciliationStatus::Stopped ? 'Those listed below were left as they are.' : '' }}</x-ui.alert>@endif
                 @if ($run->is_dry_run)<p class="text-sm text-empower-subtle">This was only a check. Nothing was changed.</p>@endif
                 @if ($canApprove)
                     <div class="flex flex-wrap items-center gap-3">
-                        <x-ui.button variant="danger" wire:click="approve({{ $run->id }})" wire:confirm="These practices or people lose their access to the training. Go on?">Apply anyway</x-ui.button>
+                        <x-ui.button variant="danger" wire:click="approve({{ $run->id }})" wire:confirm.danger="Apply it anyway? These practices or people lose their access to the training.">Apply anyway</x-ui.button>
                         <p class="text-sm text-empower-subtle">It compares again and stops if even more would lose access.</p>
                     </div>
                 @endif

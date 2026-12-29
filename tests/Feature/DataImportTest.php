@@ -112,7 +112,7 @@ class DataImportTest extends TestCase
 
     public function test_an_export_file_is_tried_and_then_imported(): void
     {
-        $page = $this->upload()->assertHasNoErrors()->assertSee(['moodle.zip', 'https://moodle.test', 'Dec 29, 2026 07:00', 'Some practices have no Marketplace code']);
+        $page = $this->upload()->assertHasNoErrors()->assertSee(['moodle.zip', 'https://moodle.test', 'Dec 29, 2026 02:00', 'Some practices have no Marketplace code']);
         // From here on only the file counts.
         config(['database.connections.moodle.database' => '/nowhere', 'moodle.data_path' => null]);
         DB::purge('moodle');

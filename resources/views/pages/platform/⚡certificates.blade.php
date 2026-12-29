@@ -98,7 +98,7 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
                 <tr wire:key="{{ $design->id }}">
                     <td>{{ $design->name }}</td>
                     <td class="num">{{ $design->courses_count }}</td>
-                    <td class="whitespace-nowrap">{{ $design->currentVersion->created_at->format('M j, Y') }}<span class="block text-xs text-empower-subtle">Version {{ $design->currentVersion->version }}</span></td>
+                    <td class="whitespace-nowrap">{{ $design->currentVersion->created_at->local()->format('M j, Y') }}<span class="block text-xs text-empower-subtle">Version {{ $design->currentVersion->version }}</span></td>
                     <td>
                         @if ($design->archived_at !== null)
                             <x-ui.badge tone="neutral">Archived</x-ui.badge>
@@ -117,7 +117,7 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
                                 <x-ui.button variant="ghost" wire:click="archive({{ $design->id }}, false)">Restore<span class="sr-only"> {{ $design->name }}</span></x-ui.button>
                             @endif
                             @if ($design->courses_count === 0 && $design->id !== $standardId)
-                                <x-ui.button variant="ghost" wire:click="delete({{ $design->id }})" wire:confirm="Delete the design {{ $design->name }} for good? This works only if no certificate was issued with it.">Delete<span class="sr-only"> {{ $design->name }}</span></x-ui.button>
+                                <x-ui.button variant="ghost" wire:click="delete({{ $design->id }})" wire:confirm.danger="Delete the design {{ $design->name }} for good? This works only if no certificate was issued with it.">Delete<span class="sr-only"> {{ $design->name }}</span></x-ui.button>
                             @endif
                         </div>
                     </td>

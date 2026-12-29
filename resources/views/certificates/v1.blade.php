@@ -31,7 +31,7 @@
         <p class="name">{{ Str::limit($certificate->learner_name, 70) }}</p>
         <p class="lead">has completed the course</p>
         <p class="course">{{ Str::limit($certificate->course_title, 130) }}</p>
-        <p class="lead">for {{ Str::limit($certificate->company_name, 90) }}<br>on {{ $certificate->completed_at->format('F j, Y') }}</p>
+        <p class="lead">for {{ Str::limit($certificate->company_name, 90) }}<br>on {{ $certificate->completed_at->local()->format('F j, Y') }}</p>
     </div>
     <div class="foot"><table><tr>
         <td style="text-align: left">Certificate number<br><strong style="font-size: 13px">{{ $certificate->number }}</strong></td>

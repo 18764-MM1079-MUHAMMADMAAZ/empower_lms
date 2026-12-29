@@ -22,6 +22,7 @@ use App\Modules\Reports\Enums\ReportKind;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
 use App\Modules\Roles\Services\CompanyAccess;
+use App\Support\LocalTime;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -87,8 +88,8 @@ class ReportBuilder
         return $query
             ->when($kind->isAboutCourses() && $filters->courseId !== null, fn (Builder $q) => $q->where('e.course_id', $filters->courseId))
             ->when($companyId === null && $filters->practice !== '' && ! in_array($kind, [ReportKind::FailedSetups, ReportKind::IntegrationErrors], true), fn (Builder $q) => $q->where('c.name', 'like', $this->term($filters->practice)))
-            ->when($date !== null && $filters->from !== null, fn (Builder $q) => $q->where($date, '>=', $filters->from.' 00:00:00'))
-            ->when($date !== null && $filters->until !== null, fn (Builder $q) => $q->where($date, '<=', $filters->until.' 23:59:59'));
+            ->when($date !== null && $filters->from !== null, fn (Builder $q) => $q->where($date, '>=', LocalTime::startOf($filters->from)))
+            ->when($date !== null && $filters->until !== null, fn (Builder $q) => $q->where($date, '<', LocalTime::endOf($filters->until)));
     }
 
     /**
@@ -138,7 +139,7 @@ class ReportBuilder
         $company = $isForAllCompanies ? ['company' => ['Practice', 'text']] : [];
         $course = ['course' => ['Course', 'text']];
 
-        return match ($kind) {
+        $columns = match ($kind) {
             ReportKind::People => [...$person, ...$company, 'role' => ['Training role', 'text'], 'status' => ['Status', MembershipStatus::class], 'joined' => ['Joined', 'date'], 'last_sign_in' => ['Last sign-in', 'date'], 'open_courses' => ['Open courses', 'number'], 'finished_courses' => ['Finished courses', 'number']],
             ReportKind::Departments => ['department' => ['Department', 'text'], 'parent' => ['Part of', 'text'], ...$company, 'people' => ['People', 'number'], 'open_courses' => ['Open courses', 'number'], 'finished_courses' => ['Finished courses', 'number'], 'percent' => ['Finished', 'percent']],
             ReportKind::Enrollments => [...$person, ...$company, ...$course, 'source' => ['Enrolled by', AssignmentSource::class], 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'status' => ['Status', EnrollmentStatus::class]],
@@ -153,6 +154,9 @@ class ReportBuilder
             ReportKind::FailedSetups => ['person' => ['Person', 'text'], 'email' => ['Email', 'text'], 'company' => ['Practice', 'text'], 'partner' => ['Partner', MarketplacePartner::class], 'practice_id' => ['Practice ID', 'text'], 'problem' => ['Problem', 'text'], 'tries' => ['Tries', 'number'], 'asked' => ['Asked', 'time']],
             ReportKind::IntegrationErrors => ['happened' => ['Happened', 'time'], 'direction' => ['Direction', 'text'], 'operation' => ['Operation', 'text'], 'problem' => ['Problem', 'text'], 'answer' => ['Answer', 'number'], 'try' => ['Try', 'number'], 'reference' => ['Reference', 'text']],
         };
+
+        // A file with times is read elsewhere too: ET is US Eastern time.
+        return array_map(fn (array $column): array => $column[1] === 'time' ? [$column[0].' (ET)', 'time'] : $column, $columns);
     }
 
     /**
@@ -183,8 +187,8 @@ class ReportBuilder
             $value === null || $value === '' => null,
             $type === 'number' => (int) $value,
             $type === 'percent' => $value.'%',
-            $type === 'date' => CarbonImmutable::parse($value)->format('Y-m-d'),
-            $type === 'time' => CarbonImmutable::parse($value)->format('Y-m-d H:i'),
+            $type === 'date' => CarbonImmutable::parse($value)->local()->format('Y-m-d'),
+            $type === 'time' => CarbonImmutable::parse($value)->local()->format('Y-m-d H:i'),
             is_subclass_of($type, BackedEnum::class) => ($case = $type::tryFrom($value)) !== null && method_exists($case, 'label') ? $case->label() : str($value)->replace('_', ' ')->ucfirst()->toString(),
             default => (string) $value,
         };

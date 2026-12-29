@@ -134,7 +134,7 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
                         <div class="flex justify-end gap-2">
                             <x-ui.button variant="ghost" wire:click="edit({{ $category->id }})">Rename<span class="sr-only"> {{ $category->name }}</span></x-ui.button>
                             @if ($category->courses_count === 0)
-                                <x-ui.button variant="ghost" wire:click="delete({{ $category->id }})" wire:confirm="Delete the category {{ $category->name }}?">Delete<span class="sr-only"> {{ $category->name }}</span></x-ui.button>
+                                <x-ui.button variant="ghost" wire:click="delete({{ $category->id }})" wire:confirm.danger="Delete the category {{ $category->name }}?">Delete<span class="sr-only"> {{ $category->name }}</span></x-ui.button>
                             @endif
                         </div>
                     </td>

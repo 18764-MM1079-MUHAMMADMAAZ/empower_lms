@@ -22,8 +22,9 @@ Artisan::command('inspire', function () {
 
 // Shows platform admins that the scheduler is alive.
 Schedule::call(fn () => Cache::put(SystemStatus::SCHEDULER, now()->getTimestamp(), now()->addWeek()))->name('scheduler-seen')->everyMinute();
-Schedule::job(new ApplyAllRules)->name('apply-assignment-rules')->dailyAt('00:15')->onOneServer();
-Schedule::job(new FinishDoneCourses)->name('finish-done-courses')->dailyAt('01:00')->onOneServer();
+// Just after midnight where days begin, so that a rule counts from its first day.
+Schedule::job(new ApplyAllRules)->name('apply-assignment-rules')->dailyAt('00:15')->timezone(config('app.local_timezone'))->onOneServer();
+Schedule::job(new FinishDoneCourses)->name('finish-done-courses')->dailyAt('01:00')->timezone(config('app.local_timezone'))->onOneServer();
 Schedule::job(new CloseOverdueAttempts)->name('close-overdue-attempts')->everyTenMinutes()->onOneServer();
 // The second time only when the first was broken off by a fault that may have passed.
 foreach (['03:30' => '', '04:30' => ' --if-broken-off'] as $time => $option) {

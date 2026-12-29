@@ -173,7 +173,7 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
             paper: $wire.entangle('paper'),
             orientation: $wire.entangle('orientation'),
             papers: @js(CertificateLayout::PAPERS),
-            sample: @js(['{name}' => 'Alexandra Johnson', '{course}' => 'Sample Course', '{practice}' => 'Sample Practice', '{finished}' => now()->format('F j, Y'), '{issued}' => now()->format('F j, Y'), '{number}' => 'EMP-XXXXX-XXXXX', '{check_address}' => route('certificate.verify', 'EMP-XXXXX-XXXXX')]),
+            sample: @js(['{name}' => 'Alexandra Johnson', '{course}' => 'Sample Course', '{practice}' => 'Sample Practice', '{finished}' => now()->local()->format('F j, Y'), '{issued}' => now()->local()->format('F j, Y'), '{number}' => 'EMP-XXXXX-XXXXX', '{check_address}' => route('certificate.verify', 'EMP-XXXXX-XXXXX')]),
             fonts: { sans: '\'DejaVu Sans\', Verdana, sans-serif', serif: '\'DejaVu Serif\', Georgia, serif', times: '\'Times New Roman\', Times, serif' },
             picture: @js($backgroundUrl),
             chosen: null,

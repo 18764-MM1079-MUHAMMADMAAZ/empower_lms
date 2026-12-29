@@ -4,6 +4,7 @@ namespace App\Modules\Courses\Models;
 
 use App\Modules\Companies\Models\Company;
 use App\Modules\Courses\Enums\CourseStatus;
+use App\Support\LocalTime;
 use Database\Factories\CourseFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -44,7 +45,7 @@ class Course extends Model
     #[Scope]
     protected function availableTo(Builder $query, Company $company): void
     {
-        $today = today()->toDateString();
+        $today = LocalTime::today();
 
         $query->where('courses.status', CourseStatus::Published)->where(fn (Builder $either) => $either
             ->where('courses.owner_company_id', $company->id)

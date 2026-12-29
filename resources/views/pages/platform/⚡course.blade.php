@@ -135,7 +135,7 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
                     [false, 'Only selected practices', 'You choose the practices one by one.', 'Offer this course only to selected practices? All others lose it at once.'],
                 ] as [$value, $name, $text, $question])
                     @php($isChosen = $course->is_available_by_default === $value)
-                    <button type="button" wire:key="offer-{{ (int) $value }}" aria-pressed="{{ $isChosen ? 'true' : 'false' }}" @if (! $isChosen) wire:click="setDefault({{ $value ? 'true' : 'false' }})" wire:confirm="{{ $question }}" @endif
+                    <button type="button" wire:key="offer-{{ (int) $value }}" aria-pressed="{{ $isChosen ? 'true' : 'false' }}" @if (! $isChosen) wire:click="setDefault({{ $value ? 'true' : 'false' }})" data-confirm="{{ $value ? 'Offer to all' : 'Only selected' }}" wire:confirm="{{ $question }}" @endif
                         @class(['flex items-start gap-3 rounded-lg border px-4 py-3 text-left text-sm', $isChosen ? 'border-navy bg-info-soft ring-1 ring-navy' : 'border-empower-field bg-white hover:bg-page'])>
                         <span aria-hidden="true" @class(['mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border', $isChosen ? 'border-navy' : 'border-empower-field'])>@if ($isChosen)<span class="size-2 rounded-full bg-navy"></span>@endif</span>
                         <span><span class="font-medium text-navy">{{ $name }}</span><span class="block text-xs text-empower-subtle">{{ $text }}</span></span>

@@ -113,14 +113,14 @@ new #[Layout('layouts::portal'), Title('Banners')] class extends Component
                 <tr wire:key="{{ $banner->id }}">
                     <td class="w-64"><img src="{{ $banner->pictureUrl() }}" alt="" width="{{ $banner->width }}" height="{{ $banner->height }}" class="h-auto w-56 min-w-40 rounded"></td>
                     <td><span class="font-medium">{{ $banner->name }}</span>@if ($banner->link !== null)<span class="block text-xs break-all text-empower-subtle">{{ $banner->link }}</span>@endif</td>
-                    <td class="whitespace-nowrap">{{ $banner->updated_at->format('M j, Y') }}</td>
+                    <td class="whitespace-nowrap">{{ $banner->updated_at->local()->format('M j, Y') }}</td>
                     <td><x-ui.badge :tone="$banner->is_shown ? 'success' : 'neutral'">{{ $banner->is_shown ? 'Shown' : 'Hidden' }}</x-ui.badge></td>
                     <td>
                         <div class="flex justify-end gap-2">
                             @unless ($loop->first)<x-ui.button variant="ghost" wire:click="moveUp({{ $banner->id }})">Move up<span class="sr-only"> {{ $banner->name }}</span></x-ui.button>@endunless
                             <x-ui.button variant="ghost" wire:click="edit({{ $banner->id }})">Edit<span class="sr-only"> {{ $banner->name }}</span></x-ui.button>
                             <x-ui.button variant="ghost" wire:click="show({{ $banner->id }}, {{ $banner->is_shown ? 'false' : 'true' }})">{{ $banner->is_shown ? 'Hide' : 'Show' }}<span class="sr-only"> {{ $banner->name }}</span></x-ui.button>
-                            <x-ui.button variant="ghost" wire:click="delete({{ $banner->id }})" wire:confirm="Delete this banner and its picture? To take it away only for a while, hide it instead.">Delete<span class="sr-only"> {{ $banner->name }}</span></x-ui.button>
+                            <x-ui.button variant="ghost" wire:click="delete({{ $banner->id }})" wire:confirm.danger="Delete this banner and its picture? To take it away only for a while, hide it instead.">Delete<span class="sr-only"> {{ $banner->name }}</span></x-ui.button>
                         </div>
                     </td>
                 </tr>

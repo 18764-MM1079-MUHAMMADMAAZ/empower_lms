@@ -119,8 +119,8 @@ final readonly class CertificateLayout
             '{name}' => Str::limit($certificate->learner_name, 70),
             '{course}' => Str::limit($certificate->course_title, 130),
             '{practice}' => Str::limit($certificate->company_name, 90),
-            '{finished}' => $certificate->completed_at->format('F j, Y'),
-            '{issued}' => $certificate->issued_at->format('F j, Y'),
+            '{finished}' => $certificate->completed_at->local()->format('F j, Y'),
+            '{issued}' => $certificate->issued_at->local()->format('F j, Y'),
             '{number}' => $certificate->number,
             '{check_address}' => route('certificate.verify', $certificate->number),
         ];

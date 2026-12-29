@@ -1,3 +1,5 @@
+import { ask } from './ask';
+
 // Tells people when the LMS could not be reached or could not answer. What they typed stays in the page.
 const TEXTS = {
     403: 'You can no longer do this. Your access may have changed. Reload the page to see what is open to you.',
@@ -7,6 +9,9 @@ const TEXTS = {
 };
 const OFFLINE = 'The LMS cannot be reached. Please check your connection and try again. What you typed is still here.';
 const FAILED = 'Something went wrong on our side. Please try again in a moment. What you typed is still here.';
+
+const EXPIRED = 'This page has expired. Reload it to go on.';
+let isExpired = false;
 
 const notice = () => document.getElementById('request-problem');
 
@@ -22,14 +27,26 @@ const tell = (text) => {
     place.showPopover();
 };
 
+// Asked once. Whoever wants to copy their text first is only reminded afterwards.
+const expired = async () => {
+    if (isExpired) { return tell(EXPIRED) }
+
+    isExpired = true;
+
+    if (await ask({ title: 'Reload the page?', text: 'This page has expired. What you typed and did not save is lost when you reload it.', goOn: 'Reload', dismiss: 'Not yet' })) { window.location.reload() }
+};
+
 document.addEventListener('livewire:init', () => window.Livewire.interceptRequest(({ onFailure, onError, onSuccess }) => {
     onFailure(() => tell(OFFLINE));
     onSuccess(() => { if (notice()?.matches(':popover-open')) { notice().hidePopover() } });
     onError(({ response, preventDefault }) => {
-        // Livewire asks people itself to reload an expired page (419). Developers see the whole error.
-        if (response.status === 419 || (response.status >= 500 && document.documentElement.hasAttribute('data-debug'))) { return }
+        // Developers see the whole error.
+        if (response.status >= 500 && document.documentElement.hasAttribute('data-debug')) { return }
 
         preventDefault();
+
+        if (response.status === 419) { return expired() }
+
         tell(TEXTS[response.status] ?? FAILED);
     });
 }));

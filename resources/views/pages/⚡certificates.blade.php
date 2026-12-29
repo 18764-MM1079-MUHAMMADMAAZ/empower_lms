@@ -30,7 +30,7 @@ new #[Layout('layouts::portal'), Title('My certificates')] class extends Compone
             @foreach ($certificates as $certificate)
                 <tr wire:key="certificate-{{ $certificate->id }}">
                     <td class="font-medium">{{ $certificate->course_title }}<span class="block text-xs font-normal text-empower-subtle">{{ $certificate->company_name }}</span></td>
-                    <td class="whitespace-nowrap">{{ $certificate->completed_at->format('M j, Y') }}</td>
+                    <td class="whitespace-nowrap">{{ $certificate->completed_at->local()->format('M j, Y') }}</td>
                     <td class="whitespace-nowrap"><a href="{{ route('certificate.verify', $certificate->number) }}" class="font-medium text-accent-dark hover:underline">{{ $certificate->number }}</a></td>
                     <td class="text-right"><x-ui.button variant="secondary" :href="route('certificate.download', $certificate)">Download<span class="sr-only"> the certificate for {{ $certificate->course_title }}</span></x-ui.button></td>
                 </tr>

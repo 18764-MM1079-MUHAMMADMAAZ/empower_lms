@@ -42,7 +42,7 @@ new #[Layout('layouts::portal'), Title('Profile')] class extends Component
                         <tr wire:key="membership-{{ $membership->id }}">
                             <td class="font-medium">{{ $membership->company->name }}</td>
                             <td>{{ $membership->trainingRole->name }}</td>
-                            <td class="whitespace-nowrap">{{ $membership->joined_at?->format('M j, Y') ?? '–' }}</td>
+                            <td class="whitespace-nowrap">{{ $membership->joined_at?->local()->format('M j, Y') ?? '–' }}</td>
                             <td><x-ui.badge :tone="$membership->isActive() ? 'success' : 'warning'">{{ $membership->isActive() ? 'Active' : 'Suspended' }}</x-ui.badge></td>
                         </tr>
                     @endforeach

@@ -3,6 +3,7 @@
 namespace App\Modules\Courses\Models;
 
 use App\Modules\Companies\Models\Company;
+use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -20,7 +21,9 @@ class CompanyCourse extends Model
     /** Both days count. */
     public function coversToday(): bool
     {
-        return ($this->available_from === null || $this->available_from->lte(today())) && ($this->available_until === null || $this->available_until->gte(today()));
+        $today = LocalTime::today();
+
+        return ($this->available_from === null || $this->available_from->toDateString() <= $today) && ($this->available_until === null || $this->available_until->toDateString() >= $today);
     }
 
     /** @return BelongsTo<Company, $this> */
