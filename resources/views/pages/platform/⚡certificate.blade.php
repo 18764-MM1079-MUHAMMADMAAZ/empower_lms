@@ -141,7 +141,7 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
 };
 ?>
 
-@php($control = 'w-full rounded-lg border border-empower-field bg-white px-3 py-2 text-sm text-empower-text')
+@php($control = 'w-full rounded-lg border border-empower-field bg-white px-2.5 py-2 text-sm sm:py-1.5 text-empower-text')
 
 <div class="flex flex-col gap-6">
     <x-ui.page-header :title="$design->name" description="Drag the texts to their place. Select one to change it.">
@@ -266,7 +266,7 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
                             <label class="flex flex-col gap-1.5 text-sm font-medium">Alignment
                                 <select x-model="item.align" class="{{ $control }} font-normal"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>
                             </label>
-                            <label class="flex flex-col gap-1.5 text-sm font-medium">Colour<input type="color" x-model="item.color" class="h-9.5 w-full rounded-lg border border-empower-field bg-white p-1"></label>
+                            <label class="flex flex-col gap-1.5 text-sm font-medium">Colour<input type="color" x-model="item.color" class="h-9.5 w-full sm:h-8.5 rounded-lg border border-empower-field bg-white p-1"></label>
                             <label class="flex flex-col gap-1.5 text-sm font-medium">From left (mm)<input type="number" min="0" max="297" step="0.5" x-model.number="item.x" class="{{ $control }} font-normal"></label>
                             <label class="flex flex-col gap-1.5 text-sm font-medium">From top (mm)<input type="number" min="0" max="297" step="0.5" x-model.number="item.y" class="{{ $control }} font-normal"></label>
                             <label class="flex flex-col gap-1.5 text-sm font-medium">Width (mm)<input type="number" min="5" max="297" step="0.5" x-model.number="item.width" class="{{ $control }} font-normal"></label>
