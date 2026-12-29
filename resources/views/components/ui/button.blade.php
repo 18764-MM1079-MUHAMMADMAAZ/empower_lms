@@ -2,7 +2,7 @@
 
 {{-- Livewire sets data-loading on the element that sent the request, which shows the spinner. --}}
 @php
-    $classes = 'group inline-flex items-center justify-center rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 data-loading:pointer-events-none data-loading:opacity-70 '.($isSmall ? 'min-h-8 gap-1.5 px-2.5 py-1 text-[0.8125rem] ' : 'min-h-10 gap-2 px-3.5 py-2 text-sm ').match ($variant) {
+    $classes = 'group inline-flex items-center justify-center rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 data-loading:pointer-events-none data-loading:opacity-70 '.($isSmall ? 'min-h-8 gap-1.5 px-2.5 py-1 text-[0.8125rem] ' : 'min-h-10 gap-2 px-3.5 py-1.5 text-sm sm:min-h-9 ').match ($variant) {
         'primary' => 'bg-navy text-white hover:bg-navy-dark',
         'secondary' => 'border border-empower-field bg-white text-navy hover:bg-page',
         'danger' => 'bg-danger text-white hover:bg-danger/90',
