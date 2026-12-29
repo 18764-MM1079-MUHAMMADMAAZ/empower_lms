@@ -6,7 +6,10 @@ use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Enrollments\Services\CourseEntry;
 use App\Modules\Entitlements\Services\AccessDecision;
+use App\Modules\Learning\Data\Progress;
 use App\Modules\Learning\Services\CourseProgress;
+use App\Modules\Paths\Models\LearningPath;
+use App\Modules\Paths\Services\PathOrder;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -14,7 +17,7 @@ use Livewire\Component;
 
 new #[Layout('layouts::portal'), Title('My training')] class extends Component
 {
-    public function render(CompanyContext $context, AccessDecision $decision, CourseEntry $entry, CourseProgress $progress): View
+    public function render(CompanyContext $context, AccessDecision $decision, CourseEntry $entry, CourseProgress $progress, PathOrder $order): View
     {
         $company = $context->current() ?? abort(403);
         $user = auth()->user();
@@ -23,7 +26,12 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
             // Only the latest time someone takes a course.
             ->unique('course_id')->sortBy('course.title')->values();
         $closed = $entry->closed($user, $company, $enrollments);
-        [$toDo, $finished] = $enrollments->partition(fn (Enrollment $enrollment): bool => $enrollment->status->isOpen());
+        // The courses of a path stand together in their order, not in the lists below.
+        $paths = $order->of($user, $company)->map(fn (LearningPath $path): array => ['path' => $path, 'steps' => $path->courses->map(fn ($course) => $enrollments->firstWhere('course_id', $course->id))->filter()->values()])
+            ->filter(fn (array $entry): bool => $entry['steps']->isNotEmpty())
+            ->map(fn (array $entry): array => [...$entry, 'progress' => new Progress($entry['steps']->whereNotNull('completed_at')->count(), $entry['steps']->count())])
+            ->sortBy(fn (array $entry): bool => $entry['progress']->isComplete())->values();
+        [$toDo, $finished] = $enrollments->whereNotIn('course_id', $paths->flatMap(fn (array $entry) => $entry['steps']->pluck('course_id')))->partition(fn (Enrollment $enrollment): bool => $enrollment->status->isOpen());
 
         return $this->view([
             'company' => $company,
@@ -34,6 +42,7 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
                 'To do' => $toDo->sortBy(fn (Enrollment $enrollment): array => [isset($closed[$enrollment->id]), $enrollment->due_on?->toDateString() ?? '9999'])->values(),
                 'Finished' => $finished->sortByDesc('completed_at')->values(),
             ], fn ($group) => $group->isNotEmpty()),
+            'paths' => $paths,
             'closed' => $closed,
             'progress' => $progress->for($enrollments),
         ]);
@@ -49,6 +58,10 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
     @unless ($access->isAllowed())
         <x-ui.alert tone="warning" title="Training is not available right now">{{ $access->message() }}</x-ui.alert>
     @endunless
+
+    @foreach ($paths as $entry)
+        <x-learner-path :path="$entry['path']" :steps="$entry['steps']" :progress="$entry['progress']" :$closed wire:key="path-{{ $entry['path']->id }}" />
+    @endforeach
 
     @forelse ($groups as $title => $enrollments)
         <section data-tour="courses" class="flex flex-col gap-3">
@@ -68,7 +81,7 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
             </ul>
         </section>
     @empty
-        @if ($access->isAllowed())
+        @if ($access->isAllowed() && $paths->isEmpty())
             <x-ui.empty-state title="No courses yet">Courses appear here once they are assigned to you.</x-ui.empty-state>
         @endif
     @endforelse

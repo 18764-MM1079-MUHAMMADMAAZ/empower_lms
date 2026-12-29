@@ -53,7 +53,7 @@ class CompanyIsolationTest extends TestCase
             ->map->getName()->sort()->values()->all();
 
         // Before adding a route to this list, add a test that opens it with a record of another company.
-        $this->assertSame(['access', 'company.approvals', 'company.bulk-upload', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.groups', 'company.invitations', 'company.overview', 'company.people', 'company.person', 'company.reports', 'company.rules', 'dashboard', 'training', 'training.lesson'], $routes);
+        $this->assertSame(['access', 'company.approvals', 'company.bulk-upload', 'company.course', 'company.course.preview', 'company.courses', 'company.enrollments', 'company.groups', 'company.invitations', 'company.overview', 'company.path', 'company.paths', 'company.people', 'company.person', 'company.reports', 'company.rules', 'dashboard', 'training', 'training.lesson'], $routes);
     }
 
     public function test_company_pages_need_a_sign_in(): void

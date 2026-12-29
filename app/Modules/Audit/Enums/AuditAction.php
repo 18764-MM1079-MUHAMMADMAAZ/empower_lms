@@ -57,6 +57,11 @@ enum AuditAction: string
     case RuleCreated = 'assignment_rule.created';
     case RuleTurned = 'assignment_rule.turned';
     case RulesApplied = 'assignment_rule.applied';
+    case PathCreated = 'learning_path.created';
+    case PathChanged = 'learning_path.changed';
+    case PathDeleted = 'learning_path.deleted';
+    case PathJoined = 'learning_path.people_added';
+    case PathLeft = 'learning_path.person_removed';
     case MoodleImportStarted = 'moodle_import.started';
     case MoodleExportUploaded = 'moodle_export.uploaded';
     case MoodleExportDeleted = 'moodle_export.deleted';

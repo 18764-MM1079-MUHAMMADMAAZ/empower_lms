@@ -16,7 +16,7 @@ class PortalNavigation
 {
     private const array PLATFORM = [
         'Platform' => ['platform.overview' => 'Platform overview', 'platform.reports' => 'All reports', 'platform.companies' => 'All companies'],
-        'Global training' => ['platform.courses' => 'Global courses', 'platform.rules' => 'Global course rules', 'platform.categories' => 'Course categories', 'platform.certificates' => 'Certificate designs', 'platform.banners' => 'Banners'],
+        'Global training' => ['platform.courses' => 'Global courses', 'platform.paths' => 'Global learning paths', 'platform.rules' => 'Global course rules', 'platform.categories' => 'Course categories', 'platform.certificates' => 'Certificate designs', 'platform.banners' => 'Banners'],
         'Access' => ['platform.roles' => 'Roles', 'platform.permissions' => 'Permissions'],
         'Requests' => ['platform.setups' => 'Account setups', 'platform.approvals' => 'All role requests'],
         'Marketplace' => ['platform.events' => 'Marketplace events', 'platform.reconciliation' => 'Marketplace comparison'],
@@ -31,6 +31,8 @@ class PortalNavigation
         'company.bulk-upload' => 'company.enrollments',
         'company.course' => 'company.courses',
         'company.course.preview' => 'company.courses',
+        'company.path' => 'company.paths',
+        'platform.path' => 'platform.paths',
         'platform.company' => 'platform.companies',
         'platform.role' => 'platform.roles',
         'platform.course' => 'platform.courses',
@@ -94,6 +96,7 @@ class PortalNavigation
             'Practice training' => [
                 'company.enrollments' => $may(CompanyPermission::ManageEnrollments) ? 'Enrollments' : null,
                 'company.courses' => $courses ? 'Courses' : null,
+                'company.paths' => $courses ? 'Learning paths' : null,
                 'company.rules' => $courses ? 'Course rules' : null,
             ],
         ]));

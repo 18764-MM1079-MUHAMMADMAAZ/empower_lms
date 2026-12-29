@@ -37,6 +37,7 @@ class DeleteCourse
             Enrollment::query()->where('course_id', $course->id)->exists() => 'People were enrolled in this course. Their training records stay, so it can only be archived.',
             DB::table('invitation_courses')->where('course_id', $course->id)->exists() => 'People were invited to this course, so it can only be archived.',
             DB::table('course_prerequisites')->where('required_course_id', $course->id)->exists() => 'Another course has to be finished after this one. Remove it there first.',
+            DB::table('learning_path_courses')->where('course_id', $course->id)->exists() => 'This course is part of a learning path. Remove it there first.',
             default => null,
         };
     }

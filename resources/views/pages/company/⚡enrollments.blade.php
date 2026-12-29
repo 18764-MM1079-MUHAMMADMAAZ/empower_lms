@@ -10,6 +10,7 @@ use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Learning\Services\CourseProgress;
 use App\Modules\Departments\Enums\DepartmentStatus;
 use App\Modules\Departments\Services\DepartmentTree;
+use App\Modules\Paths\Models\LearningPath;
 use App\Support\LocalTime;
 use App\Support\SortsTable;
 use Illuminate\Contracts\View\View;
@@ -42,6 +43,9 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
     /** @var list<string> course IDs */
     public array $courses = [];
 
+    /** @var list<string> learning path IDs */
+    public array $paths = [];
+
     public bool $repeat = false;
 
     public string $dueOn = '';
@@ -61,6 +65,10 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
         // From a person's page. It only ticks a box; the choice is checked when it is saved.
         if (($person = request()->integer('person')) > 0) {
             $this->people = [(string) $person];
+        }
+
+        if (($path = request()->integer('path')) > 0) {
+            $this->paths = [(string) $path];
         }
     }
 
@@ -98,23 +106,26 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
         $this->validate([
             'people' => ['required', 'array', 'max:500'],
             'people.*' => ['integer'],
-            'courses' => ['required', 'array', 'max:50'],
+            'courses' => ['required_without:paths', 'array', 'max:50'],
             'courses.*' => ['integer'],
+            'paths' => ['array', 'max:10'],
+            'paths.*' => ['integer'],
             'dueOn' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.LocalTime::today()],
         ], [
             'people.required' => 'Choose at least one person.',
             'people.max' => 'Choose at most 500 people at a time.',
-            'courses.required' => 'Choose at least one course.',
+            'courses.required_without' => 'Choose at least one course or learning path.',
+            'paths.max' => 'Choose at most 10 learning paths at a time.',
             'courses.max' => 'Choose at most 50 courses at a time.',
             'dueOn.*' => 'Choose today or a later day.',
         ]);
 
-        $batch = $enroll->handle($company, array_map(intval(...), $this->people), array_map(intval(...), $this->courses), $this->repeat, auth()->user(), $this->dueOn ?: null);
-        $this->reset('people', 'courses', 'repeat', 'find', 'dueOn');
+        $batch = $enroll->handle($company, array_map(intval(...), $this->people), array_map(intval(...), $this->courses), $this->repeat, auth()->user(), $this->dueOn ?: null, array_map(intval(...), $this->paths));
+        $this->reset('people', 'courses', 'paths', 'repeat', 'find', 'dueOn');
         $this->resetPage();
         $this->dispatch('close-modal', name: 'enroll');
         $this->notice = implode(' ', array_filter([
-            trans_choice('{1} 1 enrollment added.|[2,*] :count enrollments added.', $batch->enrolled),
+            trans_choice('{0} The learning path is set, with no new courses.|{1} 1 enrollment added.|[2,*] :count enrollments added.', $batch->enrolled),
             $batch->already_enrolled > 0 ? "Already enrolled: {$batch->already_enrolled}." : null,
             $batch->already_finished > 0 ? "Already finished, not added again: {$batch->already_finished}." : null,
         ]));
@@ -173,6 +184,7 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
                 ->select('company_members.*')->limit(self::PEOPLE_SHOWN + count($chosen))->get(),
             'departments' => $tree->of($company->id),
             'cohorts' => $company->cohorts()->where('status', DepartmentStatus::Active)->orderBy('name')->get(),
+            'learningPaths' => LearningPath::query()->offeredTo($company)->withCount('courses')->orderBy('title')->orderBy('id')->get(),
             'available' => $available,
             'missing' => $available->whereIn('id', $this->courses)->flatMap->prerequisites->unique('id')->whereNotIn('id', $this->courses)->pluck('title'),
             'enrollments' => $enrollments,
@@ -225,7 +237,7 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
         @endif
     </section>
 
-    <x-ui.modal name="enroll" title="Enroll people" submit="enroll" isWide :isOpen="$people !== []">
+    <x-ui.modal name="enroll" title="Enroll people" submit="enroll" isWide :isOpen="$people !== [] || $paths !== []">
         <div class="grid items-start gap-6 md:grid-cols-2">
             <fieldset class="flex min-w-0 flex-col gap-3">
                 <legend class="mb-2 text-sm font-semibold text-navy">People</legend>
@@ -266,6 +278,18 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
                     @endforelse
                 </div>
                 <x-ui.error name="courses" />
+                @if ($learningPaths->isNotEmpty())
+                    <p class="text-sm font-medium">Or a learning path <span class="font-normal text-empower-subtle">(its courses, one after the other)</span></p>
+                    <div class="flex max-h-40 flex-col overflow-y-auto rounded-lg border border-empower-field px-3 py-1 text-sm">
+                        @foreach ($learningPaths as $path)
+                            <label class="flex items-center gap-3 py-1.5" wire:key="path-{{ $path->id }}">
+                                <input type="checkbox" value="{{ $path->id }}" wire:model="paths" class="size-4 shrink-0 accent-navy">
+                                <span class="min-w-0 break-words">{{ $path->title }} <span class="text-xs text-empower-subtle">{{ trans_choice('{1} 1 course|[2,*] :count courses', $path->courses_count) }}</span></span>
+                            </label>
+                        @endforeach
+                    </div>
+                @endif
+                <x-ui.error name="paths" />
             </fieldset>
         </div>
 
