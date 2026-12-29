@@ -304,7 +304,7 @@ new #[Layout('layouts::portal'), Title('Data import')] class extends Component
                         <li><code>php artisan lms:import-moodle --file=/path/to/export.zip --dry-run</code> is the trial run.</li>
                         <li><code>php artisan lms:import-moodle --file=/path/to/export.zip</code> imports.</li>
                     </ul>
-                    <p>Runs that are started there do not appear in the list above.</p>
+                    <p>Runs that are started there do not appear under "Earlier runs".</p>
                 </x-ui.disclosure>
                 <x-ui.disclosure title="Setting up the live connection">
                     <p>Whoever runs the LMS server adds these settings to its .env file. They are never shown or entered on this page.</p>
