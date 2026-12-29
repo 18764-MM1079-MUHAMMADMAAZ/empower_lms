@@ -61,6 +61,7 @@
             <x-ui.button>Primary</x-ui.button>
             <x-ui.button variant="secondary">Secondary</x-ui.button>
             <x-ui.button variant="ghost">In a table row</x-ui.button>
+            <x-ui.button variant="secondary" is-small><x-format-icon :format="App\Modules\Reports\Enums\ExportFormat::Excel" class="text-empower-subtle" />Small, for table tools</x-ui.button>
             <x-ui.button variant="danger" x-data x-on:click="$dispatch('open-modal', { name: 'sample' })">Suspend</x-ui.button>
             <x-ui.button data-loading>Saving</x-ui.button>
             <x-ui.button disabled>Disabled</x-ui.button>

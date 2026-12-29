@@ -175,7 +175,7 @@ new class extends Component
             <h2 class="text-base font-semibold text-navy">{{ $kind->label() }} <span class="text-sm font-normal text-empower-subtle">({{ number_format($rows->total()) }})</span></h2>
             @if ($rows->isNotEmpty())
                 <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Make a file of this report">
-                    @foreach (ExportFormat::cases() as $format)<x-ui.button variant="secondary" wire:click="export('{{ $format->value }}')">{{ $format->label() }}</x-ui.button>@endforeach
+                    @foreach (ExportFormat::cases() as $format)<x-ui.button variant="secondary" is-small wire:click="export('{{ $format->value }}')"><x-format-icon :$format class="text-empower-subtle group-data-loading:hidden" />{{ $format->label() }}</x-ui.button>@endforeach
                 </div>
             @endif
         </div>
