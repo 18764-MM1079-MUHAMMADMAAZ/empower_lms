@@ -1,7 +1,7 @@
-@props(['caption', 'steps', 'series'])
+@props(['caption', 'steps', 'series', 'hasLegend' => true])
 
 {{-- Lines over time on one axis. $steps: list of short and long names. $series: name => values, text class and background
-     class. Point at it, or focus it and use the arrow keys, to read one step; the table has every number. --}}
+     class. Without a legend the page itself names the colours. Point at it, or focus it and use the arrow keys, to read one step; the table has every number. --}}
 @php
     use App\Support\ChartLine;
 
@@ -21,7 +21,7 @@
         go(step) { this.at = Math.min(this.steps.length - 1, Math.max(0, step)) },
     }">
     <figcaption class="sr-only">{{ $caption }}</figcaption>
-    <x-chart.legend :entries="array_map(fn (array $line): string => $line['background'], $series)" />
+    @if ($hasLegend)<x-chart.legend :entries="array_map(fn (array $line): string => $line['background'], $series)" />@endif
 
     <div class="flex gap-3">
         <div aria-hidden="true" class="flex h-56 flex-col justify-between text-right text-xs leading-none text-empower-subtle tabular-nums xl:h-64">

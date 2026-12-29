@@ -23,13 +23,15 @@ use Illuminate\Support\Collection;
 /** What the charts of the platform overview show, over all practices. Only for platform admins. */
 class PlatformCharts
 {
-    private const int ROWS = 8;
+    private const int ROWS = 10;
 
     private const int LATEST = 6;
 
     private const int ENDING_DAYS = 90;
 
-    /** @return array{steps: list<array{short: string, long: string}>, trends: array{enrolled: Trend, finished: Trend, certificates: Trend, joined: Trend}} */
+    private const int LATELY_DAYS = 30;
+
+    /** @return array{steps: list<array{short: string, long: string}>, trends: array{enrolled: Trend, finished: Trend}} */
     public function activity(Period $period): array
     {
         $now = CarbonImmutable::now();
@@ -39,9 +41,18 @@ class PlatformCharts
             'trends' => [
                 'enrolled' => $this->trend('Enrolled', $this->enrollments(), 'enrolled_at', $period, $now),
                 'finished' => $this->trend('Finished', $this->enrollments()->where('status', EnrollmentStatus::Completed), 'completed_at', $period, $now),
-                'certificates' => $this->trend('Certificates', Certificate::query(), 'completed_at', $period, $now),
-                'joined' => $this->trend('Joined a practice', CompanyMember::query(), 'joined_at', $period, $now),
             ],
+        ];
+    }
+
+    /** @return array{joined: int, certificates: int} what was added in the last 30 days */
+    public function lately(): array
+    {
+        $since = CarbonImmutable::now()->subDays(self::LATELY_DAYS);
+
+        return [
+            'joined' => CompanyMember::query()->where('membership_status', MembershipStatus::Active)->where('joined_at', '>=', $since)->distinct()->count('user_id'),
+            'certificates' => Certificate::query()->where('completed_at', '>=', $since)->count(),
         ];
     }
 
@@ -105,7 +116,7 @@ class PlatformCharts
             ->where(fn (Builder $end) => $end->whereNull('ends_at')->orWhere('ends_at', '>', $now))
             ->groupBy('companies.id', 'companies.name')->selectRaw('companies.name, max(ends_at) as ends')
             ->havingRaw('sum(ends_at is null) = 0 and min(starts_at) <= ? and max(ends_at) <= ?', [$now, $now->addDays(self::ENDING_DAYS)])
-            ->orderBy('ends')->orderBy('companies.name')->limit(self::LATEST)->toBase()->get()
+            ->orderBy('ends')->orderBy('companies.name')->toBase()->get()
             ->map(function (object $row) use ($now): array {
                 $ends = CarbonImmutable::parse($row->ends);
 

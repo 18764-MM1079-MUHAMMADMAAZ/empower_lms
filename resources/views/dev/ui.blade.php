@@ -114,6 +114,7 @@
         </div>
         <div class="grid gap-6 xl:grid-cols-3">
             <x-ui.card title="Over time" class="xl:col-span-2">
+                <x-slot:actions><x-ui.segments label="Show the last" property="sample" :options="['a' => '30 days', 'b' => '12 months']" chosen="b" /></x-slot:actions>
                 <x-chart.trend caption="Sample trend" :steps="array_map(fn (string $month): array => ['short' => $month, 'long' => $month.' 2026'], ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'])" :series="[
                     'Enrolled' => ['values' => [42, 58, 51, 77, 90, 84, 96, 112], 'text' => 'text-accent', 'background' => 'bg-accent'],
                     'Finished' => ['values' => [20, 41, 48, 52, 71, 80, 78, 95], 'text' => 'text-success', 'background' => 'bg-success'],
@@ -121,12 +122,11 @@
             </x-ui.card>
             <x-ui.card title="One whole in parts">
                 <x-chart.split :parts="[['name' => 'Finished', 'value' => 640, 'background' => 'bg-success'], ['name' => 'Enrolled, not finished', 'value' => 310, 'background' => 'bg-accent', 'ink' => 'text-navy-dark'], ['name' => 'Paused', 'value' => 24, 'background' => 'bg-warning-mark', 'ink' => 'text-navy-dark']]" />
-                <div class="flex items-center justify-between gap-4 text-sm"><span>Trend beside a number</span><x-chart.spark :values="[3, 5, 4, 8, 7, 9, 12]" class="mr-1" /></div>
             </x-ui.card>
             <x-ui.card title="Ranked">
                 <x-chart.bars :rows="collect([['name' => 'HIPAA Privacy', 'progress' => new \App\Modules\Learning\Data\Progress(210, 320)], ['name' => 'Infection Control', 'progress' => new \App\Modules\Learning\Data\Progress(88, 140)], ['name' => 'OSHA Essentials', 'progress' => new \App\Modules\Learning\Data\Progress(0, 35)]])" done="Finished" open="Not finished" />
             </x-ui.card>
-            <x-ui.card title="By state">
+            <x-ui.card title="By state" class="xl:col-span-2">
                 <x-chart.states :states="['TX' => ['practices' => 8, 'people' => 212], 'FL' => ['practices' => 5, 'people' => 90], 'NJ' => ['practices' => 3, 'people' => 41], 'CA' => ['practices' => 1, 'people' => 9]]" />
             </x-ui.card>
         </div>

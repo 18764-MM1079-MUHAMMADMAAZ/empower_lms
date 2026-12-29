@@ -215,11 +215,7 @@ new class extends Component
                 ]) as [$target, $name, $isDone, $yes, $no])
                     <li>
                         <a href="{{ $target }}" class="group flex min-h-10 items-center gap-3 py-1.5">
-                            @if ($isDone)
-                                <svg class="size-5 shrink-0 text-success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.500l2.700 2.700L16 9.500" /></svg>
-                            @else
-                                <svg class="size-5 shrink-0 text-empower-field" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /></svg>
-                            @endif
+                            <x-ui.check :$isDone />
                             <span class="grow font-medium text-accent-dark group-hover:underline">{{ $name }}</span>
                             <span class="text-right text-xs text-empower-subtle">{{ $isDone ? $yes : $no }}</span>
                         </a>

@@ -15,7 +15,7 @@ enum Period: string
     {
         return match ($this) {
             self::Days => '30 days',
-            self::Weeks => '13 weeks',
+            self::Weeks => '3 months',
             self::Months => '12 months',
         };
     }

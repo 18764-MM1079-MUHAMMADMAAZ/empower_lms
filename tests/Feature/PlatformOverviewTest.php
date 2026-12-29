@@ -44,9 +44,15 @@ class PlatformOverviewTest extends TestCase
 
     public function test_the_page_is_complete_without_any_training(): void
     {
-        Livewire::actingAs($this->platformAdmin())->test('pages::platform.overview')->assertOk()
-            ->assertSee(['Nothing is waiting for you', 'No enrollments yet', 'There is no active practice yet.', 'No practice loses its training in this time.', 'none before'])
-            ->assertDontSee(['Latest certificates', 'Practices with the most unfinished training']);
+        $page = Livewire::actingAs($this->platformAdmin())->test('pages::platform.overview')->assertOk()
+            ->assertSee(['Nothing is waiting for you', 'Getting started', '0 of 4 done', 'Nobody is enrolled yet'])->assertDontSee(['Latest certificates', 'Where training stands', 'Where practices are']);
+
+        CompanyEntitlement::factory()->create();
+        Course::factory()->create();
+        $page->call('$refresh')->assertSee(['3 of 4 done', 'Where practices are']);
+
+        $this->enroll(CompanyMember::factory()->create(), '2026-06-01');
+        $page->call('$refresh')->assertDontSee('Getting started')->assertSee(['Where training stands', 'No certificates yet']);
     }
 
     public function test_activity_falls_in_the_right_step_and_is_compared_with_the_same_time_before(): void
@@ -66,7 +72,7 @@ class PlatformOverviewTest extends TestCase
         $this->assertSame(100, $year['trends']['enrolled']->change());
         $this->assertSame([['short' => 'Jul', 'long' => 'July 2025'], ['short' => 'Jun', 'long' => 'June 2026, so far']], [$year['steps'][0], $year['steps'][11]]);
         $this->assertSame([1, null], [$year['trends']['finished']->total(), $year['trends']['finished']->change()]);
-        $this->assertSame(1, $year['trends']['joined']->total());
+        $this->assertSame(['joined' => 1, 'certificates' => 0], $this->charts->lately());
 
         $days = $this->charts->activity(Period::Days);
         $this->assertCount(30, $days['steps']);
@@ -90,7 +96,10 @@ class PlatformOverviewTest extends TestCase
         $this->assertSame([['Privacy', 1, 2], ['Safety', 0, 1]], $this->charts->courses()->map(fn (array $row): array => [$row['name'], $row['progress']->done, $row['progress']->total])->all());
         $this->assertSame([[1, 3]], $this->charts->trainingRoles()->map(fn (array $row): array => [$row['progress']->done, $row['progress']->total])->all());
 
-        Livewire::actingAs($this->platformAdmin())->test('pages::platform.overview')->assertSee('33%')->assertSeeHtml(e(route('platform.reports', ['report' => 'enrollments', 'courseId' => $privacy->id])));
+        Livewire::actingAs($this->platformAdmin())->test('pages::platform.overview')->assertSee('33%')
+            ->set('by', 'courses')->assertSee(['Courses with the most enrollments first.', 'Privacy'])->assertSeeHtml(e(route('platform.reports', ['report' => 'enrollments', 'courseId' => $privacy->id])))
+            ->set('by', 'roles')->assertSee('Training roles with the most enrollments first.')
+            ->set('by', 'anything')->assertSee('Practices with the most unfinished training first.');
     }
 
     public function test_practices_are_counted_by_state_and_partner(): void
@@ -104,7 +113,7 @@ class PlatformOverviewTest extends TestCase
 
         $this->assertEquals(['TX' => ['practices' => 2, 'people' => 2], '' => ['practices' => 1, 'people' => 0]], $this->charts->states());
         $this->assertSame([['talkEHR', 1, 2], ['CareCloud', 0, 1]], $this->charts->partners()->map(fn (array $row): array => [$row['name'], $row['progress']->done, $row['progress']->total])->all());
-        Livewire::actingAs($this->platformAdmin())->test('pages::platform.overview')->assertSee(['1 practice, 0 people without a known state.', 'Texas: 2 practices, 2 people']);
+        Livewire::actingAs($this->platformAdmin())->test('pages::platform.overview')->assertSee(['State not known', 'Texas: 2 practices, 2 people']);
     }
 
     public function test_only_packages_that_really_end_soon_are_listed(): void
@@ -119,6 +128,7 @@ class PlatformOverviewTest extends TestCase
         $renewed = $package('Renewed', '2026-06-20');
         CompanyEntitlement::factory()->for($renewed->company)->create(['starts_at' => '2026-06-20', 'ends_at' => '2027-06-20']);
 
+        Livewire::actingAs($this->platformAdmin())->test('pages::platform.overview')->assertSee('Training packages that end within 30 days')->assertDontSee('Nothing is waiting for you');
         $this->assertSame([['Soon', 5], ['Later', 52]], $this->charts->endingPackages()->map(fn (array $row): array => [$row['name'], $row['days']])->all());
     }
 
@@ -133,9 +143,11 @@ class PlatformOverviewTest extends TestCase
 
     public function test_the_period_can_be_chosen_and_nonsense_shows_a_year(): void
     {
+        $this->enroll(CompanyMember::factory()->create(), '2026-03-01');
+
         Livewire::actingAs($this->platformAdmin())->test('pages::platform.overview')
-            ->assertSee('Compared with the 12 months before')->set('period', '30-days')->assertSee('Compared with the 30 days before')
-            ->set('period', 'anything')->assertSee('Compared with the 12 months before');
+            ->assertSee('in the 12 months before')->set('period', '30-days')->assertSee(['in the 30 days before', 'Choose a longer time.'])
+            ->set('period', 'anything')->assertSee('in the 12 months before')->assertDontSee('Choose a longer time.');
     }
 
     public function test_the_made_up_activity_fills_the_page_and_is_added_only_once(): void
@@ -145,6 +157,6 @@ class PlatformOverviewTest extends TestCase
         $this->seed(DemoActivitySeeder::class);
 
         $this->assertSame($enrollments, Enrollment::query()->count());
-        Livewire::actingAs($this->platformAdmin())->test('pages::platform.overview')->assertOk()->assertSee(['HIPAA Privacy and Security (demo)', 'Latest certificates', 'Demo Maple Grove Family Medicine']);
+        Livewire::actingAs($this->platformAdmin())->test('pages::platform.overview')->assertOk()->assertSee(['Demo Maple Grove Family Medicine', 'Latest certificates'])->set('by', 'courses')->assertSee('HIPAA Privacy and Security (demo)');
     }
 }
