@@ -133,7 +133,7 @@ new class extends Component
                 @php($isMultiple = $question['type'] === QuestionType::Multiple->value)
                 <fieldset class="flex min-w-0 flex-col gap-2" wire:key="question-{{ $attemptId }}-{{ $question['id'] }}">
                     <legend class="mb-1 font-semibold whitespace-pre-line text-navy">{{ $loop->iteration }}. {{ $question['text'] }}</legend>
-                    @if ($isMultiple)<p class="text-xs text-empower-muted">Choose all that are right.</p>@endif
+                    @if ($isMultiple)<p class="text-xs text-empower-subtle">Choose all that are right.</p>@endif
                     @foreach ($question['options'] as $option)
                         <label class="flex min-h-10 items-center gap-3 rounded-lg border border-empower-border px-3 py-2 text-sm hover:bg-page has-checked:border-accent-dark has-checked:bg-page">
                             <input type="{{ $isMultiple ? 'checkbox' : 'radio' }}" name="question-{{ $question['id'] }}" value="{{ $option['id'] }}" wire:model.live="answers.{{ $question['id'] }}" class="size-4 shrink-0 accent-navy">
@@ -144,7 +144,7 @@ new class extends Component
             @endforeach
             <div class="flex flex-wrap items-center gap-3">
                 <x-ui.button type="submit">Hand in</x-ui.button>
-                <span class="text-xs text-empower-muted">Your answers are kept as you choose them. A question without an answer counts as wrong.</span>
+                <span class="text-xs text-empower-subtle">Your answers are kept as you choose them. A question without an answer counts as wrong.</span>
             </div>
         </form>
     @else
@@ -176,7 +176,7 @@ new class extends Component
                         @php($isRight = $last->results()[$question['id']])
                         <li class="flex items-start justify-between gap-3 border-b border-empower-border pb-3">
                             <span class="min-w-0"><span class="font-medium">{{ $question['text'] }}</span>
-                                <span class="block text-empower-muted">{{ collect($question['options'])->whereIn('id', $last->answers[$question['id']] ?? [])->pluck('text')->join(', ') ?: 'No answer' }}</span></span>
+                                <span class="block text-empower-subtle">{{ collect($question['options'])->whereIn('id', $last->answers[$question['id']] ?? [])->pluck('text')->join(', ') ?: 'No answer' }}</span></span>
                             <x-ui.badge :tone="$isRight ? 'success' : 'danger'">{{ $isRight ? 'Right' : 'Wrong' }}</x-ui.badge>
                         </li>
                     @endforeach
@@ -185,7 +185,7 @@ new class extends Component
             <x-ui.table caption="Your attempts">
                 <x-slot:head><th scope="col">Attempt</th><th scope="col">Handed in</th><th scope="col">Score</th><th scope="col">Result</th></x-slot:head>
                 @foreach ($ended as $attempt)
-                    <tr wire:key="ended-{{ $attempt->id }}"><td>{{ $attempt->number }}</td><td>{{ $attempt->submitted_at->format('M j, Y') }}</td><td>{{ $attempt->score_percent }}%</td><td><x-ui.badge :tone="$attempt->passed ? 'success' : 'warning'">{{ $attempt->passed ? 'Passed' : 'Not passed' }}</x-ui.badge></td></tr>
+                    <tr wire:key="ended-{{ $attempt->id }}"><td>{{ $attempt->number }}</td><td class="whitespace-nowrap">{{ $attempt->submitted_at->format('M j, Y') }}</td><td>{{ $attempt->score_percent }}%</td><td><x-ui.badge :tone="$attempt->passed ? 'success' : 'warning'">{{ $attempt->passed ? 'Passed' : 'Not passed' }}</x-ui.badge></td></tr>
                 @endforeach
             </x-ui.table>
         @endif

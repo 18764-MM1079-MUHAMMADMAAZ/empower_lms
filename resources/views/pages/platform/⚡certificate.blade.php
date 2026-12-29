@@ -239,7 +239,7 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
         <div class="flex flex-col gap-6">
             <section class="flex flex-col gap-4 rounded-2xl border border-empower-border bg-white p-5" aria-label="Text">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-semibold text-navy" x-text="item ? 'Text ' + (chosen + 1) : 'Texts'">Texts</h2>
+                    <h2 class="text-base font-semibold text-navy" x-text="item ? 'Text ' + (chosen + 1) : 'Texts'">Texts</h2>
                     <x-ui.button variant="secondary" x-on:click="add('New text')" x-bind:disabled="elements.length >= {{ CertificateLayout::MAX_ELEMENTS }}">Add text</x-ui.button>
                 </div>
                 <p x-show="! item" class="text-sm text-empower-subtle">Select a text on the certificate.</p>
@@ -284,14 +284,14 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
             </section>
 
             <section class="flex flex-col gap-4 rounded-2xl border border-empower-border bg-white p-5" aria-label="Page">
-                <h2 class="text-lg font-semibold text-navy">Page</h2>
+                <h2 class="text-base font-semibold text-navy">Page</h2>
                 <div class="grid grid-cols-2 gap-4">
                     <label class="flex flex-col gap-1.5 text-sm font-medium">Paper<select x-model="paper" class="{{ $control }} font-normal"><option value="letter">Letter</option><option value="a4">A4</option></select></label>
                     <label class="flex flex-col gap-1.5 text-sm font-medium">Direction<select x-model="orientation" class="{{ $control }} font-normal"><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label>
                 </div>
                 <label class="flex flex-col gap-1.5 text-sm font-medium">Background picture
                     <input type="file" x-ref="file" wire:model="background" x-on:change="choosePicture($event)" accept="image/jpeg,image/png" class="{{ $control }} font-normal">
-                    <span class="text-xs font-normal text-empower-muted">JPG or PNG, up to {{ BackgroundInspector::MAX_MEGABYTES }} MB. It is stretched over the whole page: logos, borders and signatures belong in it.</span>
+                    <span class="text-xs font-normal text-empower-subtle">JPG or PNG, up to {{ BackgroundInspector::MAX_MEGABYTES }} MB. It is stretched over the whole page: logos, borders and signatures belong in it.</span>
                 </label>
                 <div x-show="picture"><x-ui.button variant="ghost" x-on:click="clearPicture()">Remove picture</x-ui.button></div>
             </section>

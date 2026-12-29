@@ -47,34 +47,37 @@ new #[Layout('layouts::portal'), Title('Practice overview')] class extends Compo
         <x-slot:actions><x-ui.button variant="secondary" :href="route('company.reports')" wire:navigate>Reports</x-ui.button></x-slot:actions>
     </x-ui.page-header>
 
-    <dl data-tour="numbers" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <x-ui.figures data-tour="numbers">
         @foreach ($numbers as $label => $value)<x-ui.stat :$label :$value wire:key="number-{{ $loop->index }}" />@endforeach
-    </dl>
+    </x-ui.figures>
 
     <div class="grid items-start gap-6 lg:grid-cols-3">
-        <x-ui.card data-tour="courses" title="Courses" class="lg:col-span-2">
+        <section data-tour="courses" class="flex min-w-0 flex-col gap-3 lg:col-span-2">
+            <h2 class="text-base font-semibold text-navy">Courses with the most unfinished training</h2>
             @if ($courses->isEmpty())
-                <p class="text-sm text-empower-muted">Nobody is enrolled in a course yet.</p>
+                <x-ui.empty-state title="Nobody is enrolled yet">Enroll people, or add a course rule that does it for you.</x-ui.empty-state>
             @else
-                <p class="text-sm text-empower-muted">How many of the enrollments are finished. Those with the most unfinished ones come first.</p>
-                <ul class="flex flex-col gap-4">
+                <x-ui.table caption="Finished training by course">
+                    <x-slot:head><x-ui.th>Course</x-ui.th><x-ui.th class="num">Unfinished</x-ui.th><x-ui.th class="num">Enrolled</x-ui.th><x-ui.th class="w-2/5">Finished</x-ui.th></x-slot:head>
                     @foreach ($courses as $course)
-                        <li class="flex flex-col gap-1.5" wire:key="course-{{ $loop->index }}">
-                            <div class="flex flex-wrap justify-between gap-x-4 text-sm"><span class="min-w-0 font-medium break-words">{{ $course['title'] }}</span><span class="text-empower-subtle">{{ $course['progress']->done }} of {{ $course['progress']->total }} finished</span></div>
-                            <x-ui.progress :progress="$course['progress']" :label="'Finished enrollments in '.$course['title']" />
-                        </li>
+                        <tr wire:key="course-{{ $loop->index }}">
+                            <td class="font-medium break-words">{{ $course['title'] }}</td>
+                            <td class="num">{{ number_format($course['open']) }}</td>
+                            <td class="num">{{ number_format($course['progress']->total) }}</td>
+                            <td><x-ui.progress :progress="$course['progress']" :label="'Finished enrollments in '.$course['title']" class="min-w-32" /></td>
+                        </tr>
                     @endforeach
-                </ul>
+                </x-ui.table>
             @endif
-        </x-ui.card>
+        </section>
 
         <x-ui.card data-tour="practice" title="Practice">
             <dl class="flex flex-col gap-3 text-sm">
                 @foreach (['Name' => $company->name, 'Partner' => $company->partner->label(), 'Practice ID' => $company->external_practice_id, 'State' => config("states.{$company->state_code}") ?? 'Not known', 'LMS admins' => $admins->join(', ') ?: 'None yet'] as $name => $value)
-                    <div wire:key="profile-{{ $loop->index }}"><dt class="text-empower-muted">{{ $name }}</dt><dd class="font-medium break-words">{{ $value }}</dd></div>
+                    <div wire:key="profile-{{ $loop->index }}"><dt class="text-empower-subtle">{{ $name }}</dt><dd class="font-medium break-words">{{ $value }}</dd></div>
                 @endforeach
                 <div>
-                    <dt class="text-empower-muted">Training package</dt>
+                    <dt class="text-empower-subtle">Training package</dt>
                     @forelse ($packages as $package)
                         <dd class="font-medium">{{ str($package->product ?? 'Training')->headline() }}<span class="font-normal text-empower-subtle">, {{ $package->ends_at === null ? 'no end date' : 'until '.$package->ends_at->format('M j, Y') }}</span></dd>
                     @empty
@@ -82,7 +85,7 @@ new #[Layout('layouts::portal'), Title('Practice overview')] class extends Compo
                     @endforelse
                 </div>
             </dl>
-            <p class="text-xs text-empower-muted">Name, state and package come from Empower Marketplace.</p>
+            <p class="text-xs text-empower-subtle">Name, state and package come from Empower Marketplace.</p>
         </x-ui.card>
     </div>
 </div>

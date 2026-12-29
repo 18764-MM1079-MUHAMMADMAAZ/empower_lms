@@ -108,16 +108,16 @@ new #[Layout('layouts::portal'), Title('Marketplace comparison')] class extends 
         <x-ui.card :title="'Comparison of '.$run->started_at->format('M j, Y H:i')">
             <div class="flex flex-col gap-4">
                 @if ($run->problem !== null)<x-ui.alert tone="danger">{{ str($run->problem)->replace('_', ' ')->ucfirst() }}. {{ $run->status === ReconciliationStatus::Stopped ? 'Those listed below were left as they are.' : '' }}</x-ui.alert>@endif
-                @if ($run->is_dry_run)<p class="text-sm text-empower-muted">This was only a check. Nothing was changed.</p>@endif
+                @if ($run->is_dry_run)<p class="text-sm text-empower-subtle">This was only a check. Nothing was changed.</p>@endif
                 @if ($canApprove)
                     <div class="flex flex-wrap items-center gap-3">
                         <x-ui.button variant="danger" wire:click="approve({{ $run->id }})" wire:confirm="These practices or people lose their access to the training. Go on?">Apply anyway</x-ui.button>
-                        <p class="text-sm text-empower-muted">It compares again and stops if even more would lose access.</p>
+                        <p class="text-sm text-empower-subtle">It compares again and stops if even more would lose access.</p>
                     </div>
                 @endif
                 <dl class="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($run->counts as $name => $number)
-                        <div class="flex justify-between gap-3" wire:key="count-{{ $name }}"><dt class="text-empower-muted">{{ str($name)->replace(['_', 'lms'], [' ', 'LMS'])->ucfirst() }}</dt><dd class="font-medium">{{ $number }}</dd></div>
+                        <div class="flex justify-between gap-3" wire:key="count-{{ $name }}"><dt class="text-empower-subtle">{{ str($name)->replace(['_', 'lms'], [' ', 'LMS'])->ucfirst() }}</dt><dd class="font-medium">{{ $number }}</dd></div>
                     @endforeach
                 </dl>
                 @if ($items->isEmpty())

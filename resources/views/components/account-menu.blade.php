@@ -10,8 +10,8 @@
 <div class="relative" x-data="{ open: false }" data-tour="account" x-on:click.outside="open = false"
     x-on:keydown.escape.window="if (open) { open = false; $refs.button.focus() }" x-on:focusout="if ($event.relatedTarget && ! $el.contains($event.relatedTarget)) open = false">
     <button type="button" x-ref="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-expanded="false" aria-controls="account-menu" aria-label="Account of {{ $user->name }}"
-        class="flex h-11 items-center gap-2 rounded-lg border border-empower-border bg-white px-2 text-sm font-semibold text-navy transition-colors hover:bg-page sm:px-3">
-        <span aria-hidden="true" class="flex size-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white">{{ $initials ?: '?' }}</span>
+        class="flex h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-navy transition-colors hover:bg-page sm:px-3">
+        <span aria-hidden="true" class="flex size-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-semibold text-white">{{ $initials ?: '?' }}</span>
         <span class="hidden max-w-48 min-w-0 flex-col text-left leading-tight md:flex">
             <span class="truncate">{{ $user->name }}</span>
             @if ($company !== null)<span class="truncate text-xs font-normal text-empower-subtle">{{ $company->name }}</span>@endif

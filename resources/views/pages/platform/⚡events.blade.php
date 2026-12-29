@@ -44,25 +44,27 @@ new #[Layout('layouts::portal'), Title('Marketplace events')] class extends Comp
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="Marketplace events" description="Changes that Empower Marketplace reported. Finished ones are kept for 90 days." />
 
-    <x-ui.field name="status" label="Status" class="w-56">
-        <x-ui.select name="status" wire:model.live="status">
-            <option value="">All</option>
-            @foreach (WebhookStatus::cases() as $option)<option value="{{ $option->value }}">{{ $option->label() }} ({{ $counts[$option->value] ?? 0 }})</option>@endforeach
-        </x-ui.select>
-    </x-ui.field>
+    <x-ui.toolbar>
+        <x-ui.field name="status" label="Status">
+            <x-ui.select name="status" wire:model.live="status">
+                <option value="">All</option>
+                @foreach (WebhookStatus::cases() as $option)<option value="{{ $option->value }}">{{ $option->label() }} ({{ $counts[$option->value] ?? 0 }})</option>@endforeach
+            </x-ui.select>
+        </x-ui.field>
+    </x-ui.toolbar>
 
     @if ($events->isEmpty())
         <x-ui.empty-state title="No events">Nothing was received, or nothing with this status.</x-ui.empty-state>
     @else
         <x-ui.table caption="Marketplace events">
-            <x-slot:head><th scope="col">Event</th><th scope="col">Received</th><th scope="col">Status</th><th scope="col">Last problem</th><th scope="col">Tries</th><th scope="col"><span class="sr-only">Action</span></th></x-slot:head>
+            <x-slot:head><th scope="col">Event</th><th scope="col">Received</th><th scope="col">Status</th><th scope="col">Last problem</th><th scope="col" class="num">Tries</th><th scope="col"><span class="sr-only">Action</span></th></x-slot:head>
             @foreach ($events as $event)
                 <tr wire:key="event-{{ $event->id }}">
-                    <td class="font-medium">{{ $event->type }}<span class="block text-xs font-normal break-all text-empower-muted">{{ $event->reason === null ? '' : str($event->reason)->replace('_', ' ').', ' }}{{ $event->external_event_id }}</span></td>
+                    <td class="font-medium">{{ $event->type }}<span class="block text-xs font-normal break-all text-empower-subtle">{{ $event->reason === null ? '' : str($event->reason)->replace('_', ' ').', ' }}{{ $event->external_event_id }}</span></td>
                     <td class="whitespace-nowrap">{{ $event->received_at->format('M j, Y H:i') }}</td>
                     <td><x-ui.badge :tone="$event->status->tone()">{{ $event->status->label() }}</x-ui.badge></td>
                     <td>{{ $event->last_error === null ? '–' : str($event->last_error)->replace('_', ' ') }}</td>
-                    <td>{{ $event->attempts }}</td>
+                    <td class="num">{{ $event->attempts }}</td>
                     <td>@if ($event->canRetry())<x-ui.button variant="secondary" wire:click="retry({{ $event->id }})">Try again<span class="sr-only">: {{ $event->external_event_id }}</span></x-ui.button>@endif</td>
                 </tr>
             @endforeach

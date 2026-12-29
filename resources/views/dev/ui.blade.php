@@ -1,56 +1,183 @@
-{{-- Every shared component on one page, for developers. Local only: see routes/web.php. --}}
+{{-- The design standards with every shared component, for developers. Local only: see routes/web.php. --}}
+@php
+    $colors = [
+        'Ink and brand' => ['bg-navy' => ['navy', 'Headings, primary button, open menu entry'], 'bg-accent-dark' => ['accent-dark', 'Links, focus, progress'], 'bg-accent' => ['accent', 'Decoration only, too light for text']],
+        'Text and lines' => ['bg-empower-text' => ['empower-text', 'Text'], 'bg-empower-subtle' => ['empower-subtle', 'Secondary text, hints'], 'bg-empower-field' => ['empower-field', 'Outline of fields'], 'bg-empower-border' => ['empower-border', 'Lines'], 'bg-page' => ['page', 'Menu, filter bar, dialog footer']],
+        'Status, always with a word' => ['bg-success' => ['success', 'Done, active'], 'bg-warning-mark' => ['warning-mark', 'Waiting, needs a look'], 'bg-danger' => ['danger', 'Failed, suspended, required']],
+    ];
+    $pages = new \Illuminate\Pagination\LengthAwarePaginator(range(1, 25), 1384, 25, 2);
+@endphp
+
 <x-layouts::app title="Interface components">
     <x-slot:navigation>
-        <x-ui.nav-link :href="route('dev.ui')" active>Components</x-ui.nav-link>
-        <x-ui.nav-link :href="route('home')">Start page</x-ui.nav-link>
+        <x-nav-group heading="Components" :links="['dev.ui' => 'Design standards', 'home' => 'Start page']" current="dev.ui" />
     </x-slot:navigation>
 
-    <x-ui.page-header title="Interface components" description="Sample content. Use these instead of writing new markup.">
+    <x-ui.page-header title="Interface components" description="Title, one sentence, and at most one primary button. Use these components instead of writing new markup. All content is made up.">
         <x-slot:actions>
             <x-ui.button variant="secondary">Secondary</x-ui.button>
-            <x-ui.button>Primary</x-ui.button>
+            <x-ui.button x-data x-on:click="$dispatch('open-modal', { name: 'sample-form' })">New person</x-ui.button>
         </x-slot:actions>
     </x-ui.page-header>
 
-    <x-ui.card title="Buttons, badges and alerts">
+    <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Principles</h2>
+        <ul class="flex max-w-prose list-disc flex-col gap-1.5 pl-5 text-sm">
+            <li><strong class="font-semibold">Records first.</strong> A list page opens with its list. Creating is a button at the top right that opens a dialog.</li>
+            <li><strong class="font-semibold">Work before numbers.</strong> Overviews begin with what needs a decision.</li>
+            <li><strong class="font-semibold">Lines, not cards.</strong> A panel means one form or one set of facts. Never a panel in a panel.</li>
+            <li><strong class="font-semibold">The register line.</strong> A strong navy line begins every list, and nothing else.</li>
+        </ul>
+    </section>
+
+    <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Colours</h2>
+        <div class="grid gap-6 lg:grid-cols-3">
+            @foreach ($colors as $group => $tokens)
+                <div class="flex flex-col gap-3">
+                    <h3 class="text-xs font-semibold text-empower-subtle">{{ $group }}</h3>
+                    @foreach ($tokens as $class => [$name, $use])
+                        <div class="flex items-center gap-3 text-sm"><span aria-hidden="true" class="{{ $class }} size-9 shrink-0 rounded-lg border border-empower-border"></span><span><code class="font-medium">{{ $name }}</code><span class="block text-xs text-empower-subtle">{{ $use }}</span></span></div>
+                    @endforeach
+                </div>
+            @endforeach
+        </div>
+    </section>
+
+    <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Text</h2>
+        <dl class="grid items-baseline gap-x-8 gap-y-3 text-sm sm:grid-cols-[14rem_1fr]">
+            <dt class="text-empower-subtle">Page title, 22px semibold</dt><dd class="text-[1.375rem] leading-tight font-semibold tracking-tight text-navy">Practice overview</dd>
+            <dt class="text-empower-subtle">Section and panel, 16px semibold</dt><dd class="text-base font-semibold text-navy">Waiting for an answer</dd>
+            <dt class="text-empower-subtle">Text and tables, 14px</dt><dd>Everyone in this practice who has to finish the course.</dd>
+            <dt class="text-empower-subtle">Name of a record, 14px medium</dt><dd class="font-medium">HIPAA Privacy Training</dd>
+            <dt class="text-empower-subtle">Hints and table heads, 12px</dt><dd class="text-xs text-empower-subtle">It starts as a draft that only admins see.</dd>
+        </dl>
+    </section>
+
+    <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Buttons</h2>
         <div class="flex flex-wrap items-center gap-2">
             <x-ui.button>Primary</x-ui.button>
             <x-ui.button variant="secondary">Secondary</x-ui.button>
-            <x-ui.button variant="ghost">Ghost</x-ui.button>
-            <x-ui.button variant="danger" x-data x-on:click="$dispatch('open-modal', { name: 'sample' })">Open dialog</x-ui.button>
+            <x-ui.button variant="ghost">In a table row</x-ui.button>
+            <x-ui.button variant="danger" x-data x-on:click="$dispatch('open-modal', { name: 'sample' })">Suspend</x-ui.button>
             <x-ui.button data-loading>Saving</x-ui.button>
             <x-ui.button disabled>Disabled</x-ui.button>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <p class="text-sm text-empower-subtle">One primary per view. The label says what happens: "Create course", not "Submit".</p>
+    </section>
+
+    <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Status</h2>
+        <div class="flex flex-wrap gap-x-6 gap-y-2">
             <x-ui.badge tone="success">Active</x-ui.badge>
             <x-ui.badge tone="warning">Pending</x-ui.badge>
             <x-ui.badge tone="danger">Suspended</x-ui.badge>
-            <x-ui.badge tone="info">Global</x-ui.badge>
+            <x-ui.badge tone="info">In progress</x-ui.badge>
             <x-ui.badge>Draft</x-ui.badge>
         </div>
-        <x-ui.alert title="Information">Neutral information for the user.</x-ui.alert>
-        <x-ui.alert tone="danger" title="Something went wrong">What happened and what to do next.</x-ui.alert>
-    </x-ui.card>
+        <x-ui.progress :progress="new \App\Modules\Learning\Data\Progress(7, 12)" label="Sample progress" class="max-w-xs" />
+        <x-ui.progress :progress="new \App\Modules\Learning\Data\Progress(12, 12)" label="Finished sample" class="max-w-xs" />
+    </section>
 
-    <x-ui.card title="Form">
-        <div class="grid gap-4 sm:grid-cols-2">
-            <x-ui.field name="full_name" label="Full name" required><x-ui.input name="full_name" placeholder="Jane Doe" /></x-ui.field>
-            <x-ui.field name="email" label="Email" hint="We send the invitation here."><x-ui.input name="email" type="email" /></x-ui.field>
-            <x-ui.field name="role" label="Role"><x-ui.select name="role"><option>Provider</option><option>Office Manager</option></x-ui.select></x-ui.field>
-            <x-ui.field name="reason" label="Reason"><x-ui.textarea name="reason" rows="2" /></x-ui.field>
+    <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Messages</h2>
+        <div class="grid gap-3 lg:grid-cols-2">
+            <x-ui.alert title="Information">Something to know before going on.</x-ui.alert>
+            <x-ui.alert tone="success">The invitation to jane@example.test is on its way.</x-ui.alert>
+            <x-ui.alert tone="warning" title="Training is not available right now">What it means and who can help.</x-ui.alert>
+            <x-ui.alert tone="danger" title="The file could not be read">What happened and what to do next.</x-ui.alert>
         </div>
-    </x-ui.card>
+    </section>
 
-    <x-ui.table caption="Sample people">
-        <x-slot:head><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th></x-slot:head>
-        <tr><td>Jane Doe</td><td>Provider</td><td><x-ui.badge tone="success">Active</x-ui.badge></td></tr>
-        <tr><td>John Roe</td><td>Office Manager</td><td><x-ui.badge tone="warning">Pending</x-ui.badge></td></tr>
-    </x-ui.table>
+    <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Numbers in one line</h2>
+        <x-ui.figures>
+            <x-ui.stat label="Active people" :value="1384" />
+            <x-ui.stat label="Unfinished courses" :value="96" />
+            <x-ui.stat label="Finished in the last 30 days" :value="212" />
+            <x-ui.stat label="Finished of all courses" value="82%" />
+        </x-ui.figures>
+    </section>
 
-    <x-ui.empty-state title="No courses yet">Courses appear here once they are assigned.</x-ui.empty-state>
+    <section class="flex flex-col gap-6">
+        <h2 class="text-base font-semibold text-navy">List with filters, sorting and paging</h2>
+        <x-ui.toolbar>
+            <x-ui.field name="find" label="Search by name or email"><x-ui.input name="find" type="search" /></x-ui.field>
+            <x-ui.field name="show" label="Status"><x-ui.select name="show"><option>All</option><option>Active</option><option>Suspended</option></x-ui.select></x-ui.field>
+        </x-ui.toolbar>
+        <x-ui.table caption="Sample people">
+            <x-slot:head><x-ui.th sort="name" :sorting="['name', 'asc']">Name</x-ui.th><x-ui.th sort="role" :sorting="['name', 'asc']">Training role</x-ui.th><x-ui.th>Joined</x-ui.th><x-ui.th class="num">Open courses</x-ui.th><x-ui.th>Status</x-ui.th><x-ui.th><span class="sr-only">Action</span></x-ui.th></x-slot:head>
+            @foreach ([['Jane Doe', 'Provider', 'Dec 3, 2026', 2, 'success', 'Active'], ['John Roe', 'Office Manager', 'Nov 18, 2026', 0, 'success', 'Active'], ['Maximiliana Featherstonehaugh-Montgomery', 'NP', 'Oct 7, 2026', 12, 'danger', 'Suspended']] as [$name, $role, $joined, $open, $tone, $status])
+                <tr>
+                    <td><a href="#content" class="font-medium text-accent-dark hover:underline">{{ $name }}</a><span class="block text-xs text-empower-subtle">{{ Str::slug($name, '.') }}@example.test</span></td>
+                    <td>{{ $role }}</td>
+                    <td class="whitespace-nowrap">{{ $joined }}</td>
+                    <td class="num">{{ $open }}</td>
+                    <td><x-ui.badge :$tone>{{ $status }}</x-ui.badge></td>
+                    <td class="text-right"><x-ui.button variant="ghost">Edit<span class="sr-only"> {{ $name }}</span></x-ui.button></td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+        {{ $pages->links('livewire::tailwind') }}
+    </section>
+
+    <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Empty list</h2>
+        <x-ui.empty-state title="No courses yet">
+            A new course starts as a draft. Practices see it once it is published.
+            <x-slot:actions><x-ui.button variant="secondary">New course</x-ui.button></x-slot:actions>
+        </x-ui.empty-state>
+    </section>
+
+    <div class="grid items-start gap-6 lg:grid-cols-2">
+        <x-ui.card title="Panel with a form">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <x-ui.field name="full_name" label="Full name" required><x-ui.input name="full_name" placeholder="Jane Doe" /></x-ui.field>
+                <x-ui.field name="email" label="Email" hint="We send the invitation here."><x-ui.input name="email" type="email" /></x-ui.field>
+                <x-ui.field name="role" label="Role"><x-ui.select name="role"><option>Provider</option><option>Office Manager</option></x-ui.select></x-ui.field>
+                <x-ui.field name="locked" label="Practice"><x-ui.input name="locked" value="Riverside Clinic" disabled /></x-ui.field>
+                <x-ui.field name="reason" label="Reason" class="sm:col-span-2"><x-ui.textarea name="reason" rows="2" /></x-ui.field>
+            </div>
+            <div><x-ui.button>Save changes</x-ui.button></div>
+        </x-ui.card>
+
+        <x-ui.card title="Panel with facts">
+            <x-slot:actions><x-ui.badge tone="success">Active</x-ui.badge></x-slot:actions>
+            <dl class="grid gap-4 text-sm sm:grid-cols-2">
+                <div><dt class="text-empower-subtle">Practice ID</dt><dd class="font-medium">1000001</dd></div>
+                <div><dt class="text-empower-subtle">State</dt><dd class="font-medium">Texas</dd></div>
+            </dl>
+            <div class="divide-y divide-empower-border border-t border-empower-border">
+                <x-ui.disclosure title="Where does this come from?"><p>Longer help stays closed until somebody asks for it.</p></x-ui.disclosure>
+                <x-ui.disclosure title="Who can change it?"><p>Whoever manages the practice in Empower Marketplace.</p></x-ui.disclosure>
+            </div>
+        </x-ui.card>
+    </div>
+
+    <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Dialogs</h2>
+        <div class="flex flex-wrap gap-2">
+            <x-ui.button variant="secondary" x-data x-on:click="$dispatch('open-modal', { name: 'sample-form' })">Creating something</x-ui.button>
+            <x-ui.button variant="secondary" x-data x-on:click="$dispatch('open-modal', { name: 'sample' })">Asking before an action</x-ui.button>
+        </div>
+    </section>
+
+    <x-ui.modal name="sample-form" title="New person">
+        <x-ui.field name="new_name" label="Name" required><x-ui.input name="new_name" /></x-ui.field>
+        <x-ui.field name="new_email" label="Email" hint="They get a personal link." required><x-ui.input name="new_email" type="email" /></x-ui.field>
+        <x-slot:actions>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'sample-form' })">Cancel</x-ui.button>
+            <x-ui.button x-on:click="$dispatch('close-modal', { name: 'sample-form' })">Send invitation</x-ui.button>
+        </x-slot:actions>
+    </x-ui.modal>
 
     <x-ui.modal name="sample" title="Suspend this member?">
         They lose access to training. Their records are kept.
-        <x-slot:actions><x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'sample' })">Cancel</x-ui.button></x-slot:actions>
+        <x-slot:actions>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'sample' })">Cancel</x-ui.button>
+            <x-ui.button variant="danger" x-on:click="$dispatch('close-modal', { name: 'sample' })">Suspend</x-ui.button>
+        </x-slot:actions>
     </x-ui.modal>
 </x-layouts::app>

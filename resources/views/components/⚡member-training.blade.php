@@ -95,7 +95,7 @@ new class extends Component
 
 <section data-tour="training" class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="text-lg font-semibold text-navy">Training</h2>
+        <h2 class="text-base font-semibold text-navy">Training</h2>
         @if ($canManage && $member->isActive())
             <x-ui.button variant="secondary" :href="route('company.enrollments', ['person' => $member->id])" wire:navigate>Enroll in courses</x-ui.button>
         @endif
@@ -112,16 +112,16 @@ new class extends Component
             <x-slot:head><th scope="col">Course</th><th scope="col">Enrolled</th><th scope="col">Progress</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
             @foreach ($enrollments as $enrollment)
                 <tr wire:key="enrollment-{{ $enrollment->id }}">
-                    <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-muted">Time {{ $enrollment->cycle }}</span>@endif
+                    <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-subtle">Time {{ $enrollment->cycle }}</span>@endif
                         @foreach ($quizzes[$enrollment->id] ?? [] as $result)
-                            <span class="block text-xs text-empower-muted">{{ $result['quiz']->lesson->title }}: {{ $result['isPassed'] ? 'passed' : 'not passed' }}, best {{ $result['best'] }}%, {{ trans_choice('{1} 1 attempt|[2,*] :count attempts', $result['attempts']) }}</span>
+                            <span class="block text-xs text-empower-subtle">{{ $result['quiz']->lesson->title }}: {{ $result['isPassed'] ? 'passed' : 'not passed' }}, best {{ $result['best'] }}%, {{ trans_choice('{1} 1 attempt|[2,*] :count attempts', $result['attempts']) }}</span>
                             @if ($canManage && $result['isStuck'] && $enrollment->status->isOpen() && $member->user_id !== auth()->id())
                                 <x-ui.button variant="ghost" wire:click="allowAttempt({{ $enrollment->id }}, {{ $result['quiz']->id }})">Allow another attempt<span class="sr-only"> at {{ $result['quiz']->lesson->title }}</span></x-ui.button>
                             @endif
                         @endforeach
                     </td>
-                    <td>{{ $enrollment->enrolled_at->format('M j, Y') }}@if ($enrollment->assignment_source === AssignmentSource::Rule)<span class="block text-xs text-empower-muted">By a rule</span>@endif</td>
-                    <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" />@if ($enrollment->completed_at !== null)<span class="block text-xs text-empower-muted">Finished {{ $enrollment->completed_at->format('M j, Y') }}</span>@endif
+                    <td class="whitespace-nowrap">{{ $enrollment->enrolled_at->format('M j, Y') }}@if ($enrollment->assignment_source === AssignmentSource::Rule)<span class="block text-xs text-empower-subtle">By a rule</span>@endif</td>
+                    <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" />@if ($enrollment->completed_at !== null)<span class="block text-xs text-empower-subtle">Finished {{ $enrollment->completed_at->format('M j, Y') }}</span>@endif
                         @if ($enrollment->certificate !== null)<a href="{{ route('certificate.download', $enrollment->certificate) }}" class="text-xs text-accent-dark underline">Certificate<span class="sr-only"> for {{ $enrollment->course->title }}</span></a>@endif</td>
                     <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
                     <td>

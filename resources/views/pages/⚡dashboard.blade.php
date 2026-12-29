@@ -48,22 +48,17 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
 
     @forelse ($groups as $title => $enrollments)
         <section data-tour="courses" class="flex flex-col gap-3">
-            <h2 class="text-lg font-semibold text-navy">{{ $title }} <span class="text-sm font-normal text-empower-subtle">({{ $enrollments->count() }})</span></h2>
-            <ul class="grid gap-4 md:grid-cols-2">
+            <h2 class="text-base font-semibold text-navy">{{ $title }} <span class="text-sm font-normal text-empower-subtle">({{ $enrollments->count() }})</span></h2>
+            <ul class="divide-y divide-empower-border border-t-2 border-b border-t-navy border-b-empower-border">
                 @foreach ($enrollments as $enrollment)
-                    <li wire:key="enrollment-{{ $enrollment->id }}">
-                        <x-ui.card :title="$enrollment->course->title" class="h-full">
-                            <x-slot:actions><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></x-slot:actions>
-                            <p class="text-sm text-empower-muted">{{ $enrollment->completed_at === null ? 'Since '.$enrollment->enrolled_at->format('M j, Y') : 'Finished on '.$enrollment->completed_at->format('M j, Y') }}</p>
-                            @if ($enrollment->status->isOpen())
-                                <x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress of '.$enrollment->course->title" />
-                            @endif
-                            @if (! isset($closed[$enrollment->id]))
-                                <div class="mt-auto"><x-ui.button :variant="$enrollment->status->isOpen() ? 'primary' : 'secondary'" :href="route('training', $enrollment)" wire:navigate>Open<span class="sr-only"> {{ $enrollment->course->title }}</span></x-ui.button></div>
-                            @elseif ($access->isAllowed())
-                                <p class="text-sm">{{ $closed[$enrollment->id] }}</p>
-                            @endif
-                        </x-ui.card>
+                    <li wire:key="enrollment-{{ $enrollment->id }}" class="grid items-center gap-x-6 gap-y-3 px-3 py-4 sm:grid-cols-[minmax(0,1fr)_11rem_7rem]">
+                        <div class="flex min-w-0 flex-col gap-1">
+                            <h3 class="font-medium break-words text-navy">{{ $enrollment->course->title }}</h3>
+                            <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-empower-subtle"><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge>{{ $enrollment->completed_at === null ? 'Since '.$enrollment->enrolled_at->format('M j, Y') : 'Finished on '.$enrollment->completed_at->format('M j, Y') }}</p>
+                            @if (isset($closed[$enrollment->id]) && $access->isAllowed())<p class="text-sm">{{ $closed[$enrollment->id] }}</p>@endif
+                        </div>
+                        <div>@if ($enrollment->status->isOpen())<x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress of '.$enrollment->course->title" />@endif</div>
+                        <div class="sm:text-right">@if (! isset($closed[$enrollment->id]))<x-ui.button :variant="$enrollment->status->isOpen() ? 'primary' : 'secondary'" :href="route('training', $enrollment)" wire:navigate>Open<span class="sr-only"> {{ $enrollment->course->title }}</span></x-ui.button>@endif</div>
                     </li>
                 @endforeach
             </ul>

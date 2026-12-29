@@ -175,12 +175,12 @@ new class extends Component
     <x-slot:actions><x-ui.button variant="secondary" wire:click="add">Add a {{ $word }}</x-ui.button></x-slot:actions>
 
     @if ($list->isEmpty())
-        <p class="text-sm text-empower-muted">{{ $department ? 'No departments yet. A department can have a manager, who then sees the people in it and their training.' : 'No training groups yet. Use them for people who are trained together, such as new hires.' }}</p>
+        <p class="text-sm text-empower-subtle">{{ $department ? 'No departments yet. A department can have a manager, who then sees the people in it and their training.' : 'No training groups yet. Use them for people who are trained together, such as new hires.' }}</p>
     @else
         <ul class="flex flex-col divide-y divide-empower-border text-sm">
             @foreach ($list as $entry)
                 <li class="flex items-center justify-between gap-4 py-2" wire:key="{{ $kind }}-{{ $entry['group']->id }}" style="padding-left: {{ min($entry['depth'], 6) * 1.25 }}rem">
-                    <span class="min-w-0 break-words">{{ $entry['group']->name }}<span class="block text-xs text-empower-muted">{{ trans_choice('{1} 1 person|[0,*] :count people', $entry['group']->members_count) }}</span></span>
+                    <span class="min-w-0 break-words">{{ $entry['group']->name }}<span class="block text-xs text-empower-subtle">{{ trans_choice('{1} 1 person|[0,*] :count people', $entry['group']->members_count) }}</span></span>
                     <x-ui.button variant="ghost" wire:click="open({{ $entry['group']->id }})">Open<span class="sr-only"> {{ $entry['group']->name }}</span></x-ui.button>
                 </li>
             @endforeach
@@ -212,7 +212,7 @@ new class extends Component
             @if ($group !== null && $department)
                 <section class="flex flex-col gap-3 text-sm">
                     <h3 class="font-semibold text-navy">Managers</h3>
-                    <p class="text-empower-muted">They see the people of this department, and of the departments below it, with their training.</p>
+                    <p class="text-empower-subtle">They see the people of this department, and of the departments below it, with their training.</p>
                     @foreach ($managers as $held)
                         <div class="flex items-center justify-between gap-4" wire:key="manager-{{ $held->id }}">{{ $held->user->name }}
                             @if ($canAppoint && $held->user_id !== auth()->id())<x-ui.button variant="ghost" wire:click="dismiss({{ $held->id }})">Remove<span class="sr-only"> {{ $held->user->name }} as manager</span></x-ui.button>@endif
@@ -235,7 +235,7 @@ new class extends Component
                 <section class="flex flex-col gap-3 text-sm">
                     <h3 class="font-semibold text-navy">People</h3>
                     @if ($members->isEmpty())
-                        <p class="text-empower-muted">Nobody yet.</p>
+                        <p class="text-empower-subtle">Nobody yet.</p>
                     @else
                         <ul class="flex max-h-72 flex-col divide-y divide-empower-border overflow-y-auto">
                             @foreach ($members as $member)
@@ -253,10 +253,10 @@ new class extends Component
                             @forelse ($candidates as $member)
                                 <label class="flex items-center gap-3 py-1.5" wire:key="out-{{ $member->id }}">
                                     <input type="checkbox" value="{{ $member->id }}" wire:model="people" class="size-4 shrink-0 accent-navy">
-                                    <span class="min-w-0 break-words">{{ $member->user->name }}<span class="block text-xs text-empower-muted">{{ $member->user->email }}</span></span>
+                                    <span class="min-w-0 break-words">{{ $member->user->name }}<span class="block text-xs text-empower-subtle">{{ $member->user->email }}</span></span>
                                 </label>
                             @empty
-                                <p class="py-1.5 text-empower-muted">Nobody else found.</p>
+                                <p class="py-1.5 text-empower-subtle">Nobody else found.</p>
                             @endforelse
                         </div>
                         @error('people')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror

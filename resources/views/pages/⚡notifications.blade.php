@@ -55,18 +55,20 @@ new #[Layout('layouts::portal'), Title('Notifications')] class extends Component
     </x-ui.page-header>
 
     @if (count($portals) > 1)
-        <x-ui.field name="portal" label="Show" class="max-w-xs">
-            <x-ui.select name="portal" wire:model.live="portal">
-                <option value="">Everything</option>
-                @foreach ($portals as $option)<option value="{{ $option->value }}">{{ $option->label() }}</option>@endforeach
-            </x-ui.select>
-        </x-ui.field>
+        <x-ui.toolbar>
+            <x-ui.field name="portal" label="Show">
+                <x-ui.select name="portal" wire:model.live="portal">
+                    <option value="">Everything</option>
+                    @foreach ($portals as $option)<option value="{{ $option->value }}">{{ $option->label() }}</option>@endforeach
+                </x-ui.select>
+            </x-ui.field>
+        </x-ui.toolbar>
     @endif
 
     @if ($notifications->isEmpty())
         <x-ui.empty-state title="No notifications">You will see new courses, certificates and requests here.</x-ui.empty-state>
     @else
-        <ul class="divide-y divide-empower-border overflow-hidden rounded-2xl border border-empower-border bg-white" data-tour="notifications">
+        <ul class="divide-y divide-empower-border border-t-2 border-b border-t-navy border-b-empower-border" data-tour="notifications">
             @foreach ($notifications as $notification)<li wire:key="notification-{{ $notification->id }}"><x-notification-item :$notification /></li>@endforeach
         </ul>
         {{ $notifications->links() }}

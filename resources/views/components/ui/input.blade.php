@@ -8,4 +8,4 @@
 @endphp
 
 <input id="{{ $id }}" name="{{ $name }}" @required($required) @if ($invalid) aria-invalid="true" @endif @if ($describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
-    {{ $attributes->merge(['type' => 'text'])->class(['w-full rounded-lg border bg-white px-3 py-2 text-sm text-empower-text placeholder:text-empower-muted disabled:bg-neutral-soft', 'border-danger' => $invalid, 'border-empower-field' => ! $invalid]) }}>
+    {{ $attributes->merge(['type' => 'text'])->class(['h-10 w-full rounded-lg border bg-white px-3 py-2 text-sm text-empower-text placeholder:text-empower-subtle disabled:bg-neutral-soft', 'border-danger' => $invalid, 'border-empower-field' => ! $invalid]) }}>

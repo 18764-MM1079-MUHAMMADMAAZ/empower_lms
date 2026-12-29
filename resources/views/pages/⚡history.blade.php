@@ -33,12 +33,12 @@ new #[Layout('layouts::portal'), Title('Training history')] class extends Compon
             <x-slot:head><th scope="col">Course</th><th scope="col">Enrolled</th><th scope="col">Finished</th><th scope="col">Progress</th><th scope="col">Status</th><th scope="col">Certificate</th></x-slot:head>
             @foreach ($enrollments as $enrollment)
                 <tr wire:key="enrollment-{{ $enrollment->id }}">
-                    <td class="font-medium">{{ $enrollment->course->title }}<span class="block text-xs font-normal text-empower-muted">{{ $enrollment->company->name }}{{ $enrollment->cycle > 1 ? ', time '.$enrollment->cycle : '' }}</span></td>
+                    <td class="font-medium">{{ $enrollment->course->title }}<span class="block text-xs font-normal text-empower-subtle">{{ $enrollment->company->name }}{{ $enrollment->cycle > 1 ? ', time '.$enrollment->cycle : '' }}</span></td>
                     <td class="whitespace-nowrap">{{ $enrollment->enrolled_at->format('M j, Y') }}</td>
                     <td class="whitespace-nowrap">{{ $enrollment->completed_at?->format('M j, Y') ?? '–' }}</td>
                     <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" /></td>
                     <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
-                    <td>@if ($enrollment->certificate !== null)<a href="{{ route('certificate.download', $enrollment->certificate) }}" class="text-accent-dark underline">Download<span class="sr-only"> the certificate for {{ $enrollment->course->title }}</span></a>@else–@endif</td>
+                    <td>@if ($enrollment->certificate !== null)<a href="{{ route('certificate.download', $enrollment->certificate) }}" class="font-medium text-accent-dark hover:underline">Download<span class="sr-only"> the certificate for {{ $enrollment->course->title }}</span></a>@else–@endif</td>
                 </tr>
             @endforeach
         </x-ui.table>

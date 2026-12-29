@@ -42,7 +42,7 @@ async function start(button) {
             overlayOpacity: 0.6,
             overlayClickBehavior: 'none',
             stagePadding: 6,
-            stageRadius: 12,
+            stageRadius: 8,
             popoverClass: 'empower-tour',
             nextBtnText: 'Next',
             prevBtnText: 'Back',

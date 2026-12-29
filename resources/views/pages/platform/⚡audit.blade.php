@@ -66,7 +66,7 @@ new #[Layout('layouts::portal'), Title('Audit log')] class extends Component
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="Audit log" description="Who changed what. Nothing in it can be changed or removed." />
 
-    <div data-tour="filters" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <x-ui.toolbar data-tour="filters">
         <x-ui.field name="kind" label="What">
             <x-ui.select name="kind" wire:model.live="kind">
                 <option value="">Everything</option>
@@ -77,7 +77,7 @@ new #[Layout('layouts::portal'), Title('Audit log')] class extends Component
         <x-ui.field name="person" label="Done by"><x-ui.input name="person" type="search" wire:model.live.debounce.300ms="person" /></x-ui.field>
         <x-ui.field name="from" label="From"><x-ui.input name="from" type="date" wire:model.live="from" /></x-ui.field>
         <x-ui.field name="until" label="Until"><x-ui.input name="until" type="date" wire:model.live="until" /></x-ui.field>
-    </div>
+    </x-ui.toolbar>
 
     @if ($entries->isEmpty())
         <x-ui.empty-state title="Nothing found">Try other filters.</x-ui.empty-state>
@@ -87,11 +87,11 @@ new #[Layout('layouts::portal'), Title('Audit log')] class extends Component
             @foreach ($entries as $entry)
                 <tr wire:key="entry-{{ $entry->id }}">
                     <td class="whitespace-nowrap">{{ $entry->created_at->format('M j, Y H:i') }}</td>
-                    <td>{{ $entry->action->label() }}<span class="block text-xs text-empower-muted">{{ $entry->subject_type }} {{ $entry->subject_id }}</span></td>
+                    <td>{{ $entry->action->label() }}<span class="block text-xs text-empower-subtle">{{ $entry->subject_type }} {{ $entry->subject_id }}</span></td>
                     <td>{{ $entry->company->name ?? '–' }}</td>
-                    <td>{{ $entry->actor->name ?? 'System' }}@if ($entry->ip !== null)<span class="block text-xs text-empower-muted">{{ $entry->ip }}</span>@endif</td>
+                    <td>{{ $entry->actor->name ?? 'System' }}@if ($entry->ip !== null)<span class="block text-xs text-empower-subtle">{{ $entry->ip }}</span>@endif</td>
                     @foreach ([$entry->before, $entry->after] as $values)
-                        <td class="max-w-xs text-xs break-words">@forelse ($values ?? [] as $name => $value)<span class="block"><span class="text-empower-muted">{{ str($name)->replace('_', ' ') }}:</span> {{ is_string($value) || is_int($value) ? $value : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</span>@empty –@endforelse</td>
+                        <td class="max-w-xs text-xs break-words">@forelse ($values ?? [] as $name => $value)<span class="block"><span class="text-empower-subtle">{{ str($name)->replace('_', ' ') }}:</span> {{ is_string($value) || is_int($value) ? $value : json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</span>@empty –@endforelse</td>
                     @endforeach
                 </tr>
             @endforeach

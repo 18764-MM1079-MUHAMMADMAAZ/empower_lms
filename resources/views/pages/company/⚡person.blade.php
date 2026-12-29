@@ -142,22 +142,22 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
 
     <x-ui.card data-tour="membership" title="Membership">
         <dl class="grid gap-4 text-sm sm:grid-cols-2">
-            <div><dt class="text-empower-muted">Status</dt><dd class="pt-1"><x-ui.badge :tone="$member->isActive() ? 'success' : 'danger'">{{ $member->isActive() ? 'Active' : 'Suspended' }}</x-ui.badge></dd></div>
-            <div><dt class="text-empower-muted">Joined</dt><dd class="pt-1">{{ $member->joined_at->format('M j, Y') }}</dd></div>
-            <div><dt class="text-empower-muted">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
+            <div><dt class="text-empower-subtle">Status</dt><dd class="pt-1"><x-ui.badge :tone="$member->isActive() ? 'success' : 'danger'">{{ $member->isActive() ? 'Active' : 'Suspended' }}</x-ui.badge></dd></div>
+            <div><dt class="text-empower-subtle">Joined</dt><dd class="pt-1">{{ $member->joined_at->format('M j, Y') }}</dd></div>
+            <div><dt class="text-empower-subtle">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
             @if ($member->partner_role_raw !== null)
                 <div>
-                    <dt class="text-empower-muted">Job at {{ $member->company->partner->label() }}</dt>
+                    <dt class="text-empower-subtle">Job at {{ $member->company->partner->label() }}</dt>
                     <dd class="pt-1">
                         {{ $member->partner_role_raw }}
                         @if ($member->hasUnknownPartnerJob())
-                            <span class="block text-xs text-empower-muted">Empower LMS does not know this job. Please check that the training role fits.</span>
+                            <span class="block text-xs text-empower-subtle">Empower LMS does not know this job. Please check that the training role fits.</span>
                         @endif
                     </dd>
                 </div>
             @endif
-            <div><dt class="text-empower-muted">Access</dt><dd class="pt-1">{{ $roles === [] ? 'Learner' : collect($roles)->map->label()->join(', ') }}</dd></div>
-            @if ($groups->isNotEmpty())<div><dt class="text-empower-muted">Groups</dt><dd class="pt-1">{{ $groups->join(', ') }}</dd></div>@endif
+            <div><dt class="text-empower-subtle">Access</dt><dd class="pt-1">{{ $roles === [] ? 'Learner' : collect($roles)->map->label()->join(', ') }}</dd></div>
+            @if ($groups->isNotEmpty())<div><dt class="text-empower-subtle">Groups</dt><dd class="pt-1">{{ $groups->join(', ') }}</dd></div>@endif
         </dl>
 
         @if ($canManageMembers)
@@ -219,18 +219,18 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
 
     @if ($suspensions->isNotEmpty())
         <section class="flex flex-col gap-3">
-            <h2 class="text-lg font-semibold text-navy">Suspensions</h2>
+            <h2 class="text-base font-semibold text-navy">Suspensions</h2>
             <x-ui.table caption="Suspensions">
                 <x-slot:head><th scope="col">Reason</th><th scope="col">From</th><th scope="col">Until</th></x-slot:head>
                 @foreach ($suspensions as $suspension)
                     <tr wire:key="suspension-{{ $suspension->id }}">
                         <td>{{ $suspension->reason->label() }}</td>
-                        <td>{{ $suspension->started_at->format('M j, Y') }}<span class="block text-xs text-empower-muted">{{ $suspension->starter?->name ?? 'Automatic' }}</span></td>
+                        <td class="whitespace-nowrap">{{ $suspension->started_at->format('M j, Y') }}<span class="block text-xs text-empower-subtle">{{ $suspension->starter?->name ?? 'Automatic' }}</span></td>
                         <td>
                             @if ($suspension->ended_at === null)
                                 <x-ui.badge tone="danger">Still open</x-ui.badge>
                             @else
-                                {{ $suspension->ended_at->format('M j, Y') }}<span class="block text-xs text-empower-muted">{{ $suspension->ender?->name ?? 'Automatic' }}</span>
+                                {{ $suspension->ended_at->format('M j, Y') }}<span class="block text-xs text-empower-subtle">{{ $suspension->ender?->name ?? 'Automatic' }}</span>
                             @endif
                         </td>
                     </tr>

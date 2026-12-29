@@ -156,15 +156,15 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
 <div>
     @if ($identity !== null)
         <x-ui.card>
-            <h1 class="text-center text-2xl font-bold text-navy">Welcome, {{ $identity->name }}</h1>
+            <h1 class="text-[1.375rem] leading-tight font-semibold tracking-tight text-navy">Welcome, {{ $identity->name }}</h1>
 
             @if ($identity->practice === null)
-                <p class="text-center text-sm text-empower-muted">You are Empower staff, but you do not have access to Empower LMS yet. Ask a platform admin for it, and give them your Marketplace user ID: <strong class="text-empower-text">{{ $identity->subject }}</strong>.</p>
+                <p class="text-sm text-empower-subtle">You are Empower staff, but you do not have access to Empower LMS yet. Ask a platform admin for it, and give them your Marketplace user ID: <strong class="text-empower-text">{{ $identity->subject }}</strong>.</p>
             @elseif ($request?->status === ProvisioningStatus::Pending)
                 <div class="flex flex-col items-center gap-3 text-center" wire:poll.5s="enterWhenReady" role="status">
                     <x-ui.spinner class="size-6 text-navy" />
                     <p class="font-semibold text-navy">We are finishing your setup</p>
-                    <p class="text-sm text-empower-muted">This can take a while when Empower Marketplace is busy. You can close this page and sign in again later.</p>
+                    <p class="text-sm text-empower-subtle">This can take a while when Empower Marketplace is busy. You can close this page and sign in again later.</p>
                 </div>
             @else
                 @if ($request?->status === ProvisioningStatus::Failed)
@@ -184,9 +184,9 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
                 @endif
 
                 <dl class="grid gap-4 text-sm sm:grid-cols-2">
-                    <div><dt class="text-empower-muted">Practice</dt><dd class="pt-1 font-medium">{{ $identity->practice->name }}</dd></div>
+                    <div><dt class="text-empower-subtle">Practice</dt><dd class="pt-1 font-medium">{{ $identity->practice->name }}</dd></div>
                     @if ($fixedRole !== null)
-                        <div><dt class="text-empower-muted">Role</dt><dd class="pt-1 font-medium">{{ $fixedRole->label() }}</dd></div>
+                        <div><dt class="text-empower-subtle">Role</dt><dd class="pt-1 font-medium">{{ $fixedRole->label() }}</dd></div>
                     @endif
                 </dl>
 
@@ -212,7 +212,7 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
                 @endif
             @endif
 
-            <div class="flex flex-wrap justify-center gap-2">
+            <div class="flex flex-wrap gap-2">
                 @auth
                     <x-ui.button variant="ghost" :href="route('dashboard')">Go to my other practices</x-ui.button>
                 @endauth

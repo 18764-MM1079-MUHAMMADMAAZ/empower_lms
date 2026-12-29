@@ -166,7 +166,7 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
     @error('email')<x-ui.alert tone="danger">{{ $message }}</x-ui.alert>@enderror
 
     <x-ui.card data-tour="upload-courses" title="1. Courses">
-        <p class="text-sm text-empower-muted">Everyone in the file gets these. Leave them empty to only invite people: your course rules then decide.</p>
+        <p class="text-sm text-empower-subtle">Everyone in the file gets these. Leave them empty to only invite people: your course rules then decide.</p>
         <fieldset class="flex flex-col gap-3">
             <legend class="sr-only">Courses</legend>
             <div class="flex max-h-64 flex-col overflow-y-auto rounded-lg border border-empower-field px-3 py-1 text-sm">
@@ -176,7 +176,7 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
                         <span class="min-w-0 break-words">{{ $course->title }}</span>
                     </label>
                 @empty
-                    <p class="py-1.5 text-empower-muted">Your practice has no published courses yet.</p>
+                    <p class="py-1.5 text-empower-subtle">Your practice has no published courses yet.</p>
                 @endforelse
             </div>
             @error('courses')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
@@ -189,7 +189,7 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
 
     <x-ui.card data-tour="upload-file" title="2. File">
         <form wire:submit="check" class="flex flex-col gap-4">
-            <p class="text-sm text-empower-muted">The first row needs the headings <strong>Name</strong>, <strong>Email</strong> and <strong>Training role</strong>. The role is {{ $roles }}.</p>
+            <p class="text-sm text-empower-subtle">The first row needs the headings <strong>Name</strong>, <strong>Email</strong> and <strong>Training role</strong>. The role is {{ $roles }}.</p>
             <x-ui.field name="file" label="Excel (.xlsx) or CSV file" :hint="'Up to '.StaffFileReader::MAX_PEOPLE.' people. Nothing is saved yet.'"><x-ui.input name="file" type="file" wire:model="file" accept=".xlsx,.csv" /></x-ui.field>
             <div><x-ui.button type="submit" :variant="$plan->isEmpty() ? 'primary' : 'secondary'" wire:loading.attr="disabled" wire:target="file, check">Check the file</x-ui.button></div>
         </form>
@@ -197,7 +197,7 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
 
     @if ($plan->isNotEmpty())
         <section class="flex flex-col gap-4">
-            <h2 class="text-lg font-semibold text-navy">3. What will happen</h2>
+            <h2 class="text-base font-semibold text-navy">3. What will happen</h2>
 
             @if ($errors_found > 0)
                 <x-ui.alert tone="danger" :title="trans_choice('{1} 1 row needs fixing|[2,*] :count rows need fixing', $errors_found)">Nothing is saved. Correct the file and check it again.</x-ui.alert>
@@ -210,8 +210,8 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
                 @foreach ($plan as $row)
                     <tr wire:key="row-{{ $row->line }}">
                         <td>{{ $row->line }}</td>
-                        <td class="break-words">{{ $row->name }}<span class="block text-xs text-empower-muted">{{ $row->email }}</span></td>
-                        <td><x-ui.badge :tone="$row->outcome->tone()">{{ $row->outcome->label() }}</x-ui.badge>@if ($row->note !== '')<span class="mt-1 block text-xs text-empower-muted">{{ $row->note }}</span>@endif</td>
+                        <td class="break-words">{{ $row->name }}<span class="block text-xs text-empower-subtle">{{ $row->email }}</span></td>
+                        <td><x-ui.badge :tone="$row->outcome->tone()">{{ $row->outcome->label() }}</x-ui.badge>@if ($row->note !== '')<span class="mt-1 block text-xs text-empower-subtle">{{ $row->note }}</span>@endif</td>
                         <td>{{ $row->role?->label() }}</td>
                     </tr>
                 @endforeach
@@ -220,7 +220,7 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
             <div class="flex flex-wrap items-center gap-3">
                 @if ($errors_found === 0 && $invited + $enrolled > 0)
                     <x-ui.button wire:click="save" wire:loading.attr="disabled" wire:target="save, courses">Send and enroll</x-ui.button>
-                    <span class="text-xs text-empower-muted">Each person gets one email with all of these courses.</span>
+                    <span class="text-xs text-empower-subtle">Each person gets one email with all of these courses.</span>
                 @endif
                 <x-ui.button variant="ghost" wire:click="startOver">Start over</x-ui.button>
             </div>

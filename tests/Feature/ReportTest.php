@@ -282,7 +282,7 @@ class ReportTest extends TestCase
     public function test_the_platform_overview_and_reports_are_for_platform_admins(): void
     {
         $this->actingAs($this->platformAdmin())->get(route('platform.reports'))->assertOk()->assertSee('Zoe Stranger');
-        $page = Livewire::test('pages::platform.overview')->assertOk()->assertSee('Nothing at the moment');
+        $page = Livewire::test('pages::platform.overview')->assertOk()->assertSee(['Nothing is waiting for you', 'Practices with the most unfinished training']);
         $this->assertSame(['Active practices' => 2, 'With a training package' => 2, 'Active people' => 4, 'Unfinished courses' => 1, 'Finished courses' => 2, 'Certificates' => 2], $page->viewData('numbers'));
 
         $this->actingAs($this->admin)->get(route('platform.reports'))->assertNotFound();

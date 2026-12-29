@@ -33,6 +33,7 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
         });
 
         $this->reset('name', 'editing');
+        $this->dispatch('close-modal', name: 'category');
     }
 
     public function edit(int $categoryId): void
@@ -41,12 +42,15 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
         $category = CourseCategory::query()->findOrFail($categoryId);
         [$this->editing, $this->name] = [$category->id, $category->name];
         $this->resetErrorBag();
+        $this->dispatch('open-modal', name: 'category');
     }
 
-    public function cancel(): void
+    public function add(): void
     {
+        $this->authorizeAdmin();
         $this->reset('name', 'editing');
         $this->resetErrorBag();
+        $this->dispatch('open-modal', name: 'category');
     }
 
     public function delete(int $categoryId, AuditLogger $audit): void
@@ -59,7 +63,7 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
 
             // The page offers this for unused ones only; a course may have been added since.
             if ($category->courses()->exists()) {
-                $this->addError('name', "“{$category->name}” is used by a course and stays.");
+                $this->addError('category', "“{$category->name}” is used by a course and stays.");
 
                 return;
             }
@@ -88,29 +92,23 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header title="Course categories" description="One list for all courses, including those of practices." />
+    <x-ui.page-header title="Course categories" description="One list for all courses, including those of practices.">
+        <x-slot:actions><x-ui.button wire:click="add">New category</x-ui.button></x-slot:actions>
+    </x-ui.page-header>
 
-    <x-ui.card data-tour="new" :title="$editing === null ? 'New category' : 'Rename category'">
-        <form wire:submit="save" class="flex max-w-lg flex-col gap-4">
-            <x-ui.field name="name" label="Name" required><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
-            <div class="flex flex-wrap gap-2">
-                <x-ui.button type="submit">{{ $editing === null ? 'Add category' : 'Save name' }}</x-ui.button>
-                @if ($editing !== null)
-                    <x-ui.button variant="ghost" wire:click="cancel">Cancel</x-ui.button>
-                @endif
-            </div>
-        </form>
-    </x-ui.card>
+    @error('category')
+        <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
+    @enderror
 
     @if ($categories->isEmpty())
-        <x-ui.empty-state title="No categories yet">Add the first one above.</x-ui.empty-state>
+        <x-ui.empty-state title="No categories yet">Categories group the courses in lists and reports.</x-ui.empty-state>
     @else
         <x-ui.table caption="Course categories">
-            <x-slot:head><th scope="col">Name</th><th scope="col">Courses</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
+            <x-slot:head><th scope="col">Name</th><th scope="col" class="num">Courses</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
             @foreach ($categories as $category)
                 <tr wire:key="{{ $category->id }}">
                     <td>{{ $category->name }}</td>
-                    <td>{{ $category->courses_count }}</td>
+                    <td class="num">{{ $category->courses_count }}</td>
                     <td>
                         <div class="flex justify-end gap-2">
                             <x-ui.button variant="ghost" wire:click="edit({{ $category->id }})">Rename<span class="sr-only"> {{ $category->name }}</span></x-ui.button>
@@ -123,4 +121,12 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
             @endforeach
         </x-ui.table>
     @endif
+
+    <x-ui.modal name="category" :title="$editing === null ? 'New category' : 'Rename category'" submit="save">
+        <x-ui.field name="name" label="Name" required><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
+        <x-slot:actions>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'category' })">Cancel</x-ui.button>
+            <x-ui.button type="submit">{{ $editing === null ? 'Add category' : 'Save name' }}</x-ui.button>
+        </x-slot:actions>
+    </x-ui.modal>
 </div>

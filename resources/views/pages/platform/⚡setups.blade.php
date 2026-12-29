@@ -56,7 +56,7 @@ new #[Layout('layouts::portal'), Title('Account setups')] class extends Componen
 
     @if ($joinRequests->isNotEmpty())
         <section class="flex flex-col gap-3">
-            <h2 class="text-lg font-semibold text-navy">Asking to join a practice</h2>
+            <h2 class="text-base font-semibold text-navy">Asking to join a practice</h2>
             <p class="text-sm text-empower-subtle">Practices normally decide this themselves. Practices without a manager need you.</p>
             <x-join-requests :requests="$joinRequests" show-company />
         </section>
@@ -66,14 +66,14 @@ new #[Layout('layouts::portal'), Title('Account setups')] class extends Componen
         <x-ui.empty-state title="Nothing to do">Every account setup has been finished.</x-ui.empty-state>
     @else
         <x-ui.table caption="Account setups">
-            <x-slot:head><th scope="col">Person</th><th scope="col">Practice</th><th scope="col">Status</th><th scope="col">Last problem</th><th scope="col">Tries</th><th scope="col"><span class="sr-only">Action</span></th></x-slot:head>
+            <x-slot:head><th scope="col">Person</th><th scope="col">Practice</th><th scope="col">Status</th><th scope="col">Last problem</th><th scope="col" class="num">Tries</th><th scope="col"><span class="sr-only">Action</span></th></x-slot:head>
             @foreach ($requests as $request)
                 <tr wire:key="{{ $request->id }}">
-                    <td>{{ $request->claims['name'] }}<span class="block text-xs text-empower-muted">{{ $request->claims['email'] }}</span></td>
-                    <td>{{ $request->claims['practice']['name'] }}<span class="block text-xs text-empower-muted">{{ $request->partner->label() }} {{ $request->external_practice_id }}</span></td>
+                    <td>{{ $request->claims['name'] }}<span class="block text-xs text-empower-subtle">{{ $request->claims['email'] }}</span></td>
+                    <td>{{ $request->claims['practice']['name'] }}<span class="block text-xs text-empower-subtle">{{ $request->partner->label() }} {{ $request->external_practice_id }}</span></td>
                     <td><x-ui.badge :tone="$request->status === ProvisioningStatus::Failed ? 'danger' : 'warning'">{{ $request->status === ProvisioningStatus::Failed ? 'Failed' : 'Waiting' }}</x-ui.badge></td>
-                    <td>{{ str($request->last_error ?? '—')->replace('_', ' ') }}</td>
-                    <td>{{ $request->attempts }}</td>
+                    <td>{{ str($request->last_error ?? '–')->replace('_', ' ') }}</td>
+                    <td class="num">{{ $request->attempts }}</td>
                     <td>
                         @if ($request->status === ProvisioningStatus::Failed)
                             <x-ui.button variant="secondary" wire:click="retry({{ $request->id }})">Try again</x-ui.button>

@@ -272,7 +272,7 @@ class MoodleImportTest extends TestCase
         $query = app(ReportBuilder::class)->query(ReportKind::Finished, $admin = $this->platformAdmin(), null, ReportFilters::of([]));
 
         $this->assertEqualsCanonicalizing([['Jane Moodle', 93], ['Ann Moodle', 66], ['Bob Moodle', null], ['Ann Moodle', null]], $query->get()->map(fn (object $row): array => [$row->person, $row->score])->all());
-        $this->actingAs($admin)->get(route('platform.companies'))->assertSeeInOrder(['Example &amp; Clinic', '1011163', 'Lakeside', 'not linked'], false);
+        $this->actingAs($admin)->get(route('platform.companies'))->assertSeeInOrder(['Example &amp; Clinic', '1011163', 'Lakeside', 'Not linked'], false);
     }
 
     public function test_a_second_run_only_adds_what_is_new(): void

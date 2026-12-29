@@ -248,7 +248,7 @@ class CourseTest extends TestCase
         $this->assertSame('Workplace safety', $category->fresh()->name);
 
         $course = Course::factory()->for($category, 'category')->create();
-        $page->call('delete', $category->id)->assertHasErrors('name');
+        $page->call('delete', $category->id)->assertHasErrors('category');
         $course->forceFill(['category_id' => null])->save();
         $page->call('delete', $category->id);
         $this->assertDatabaseEmpty('course_categories');

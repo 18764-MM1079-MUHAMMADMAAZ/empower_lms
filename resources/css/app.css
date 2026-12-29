@@ -7,31 +7,35 @@
     --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
-    /* Same brand colours as Empower Marketplace (its resources/css/app.css). */
+    /* Design standards: docs/design/design-system.md. Brand colours as in Empower Marketplace. */
     --color-navy: #0e3a61;
     --color-navy-dark: #0b2e4b;
     --color-accent: #0b9ed0;
-    --color-accent-dark: #087fa9;
-    --color-page: #f2f8fd;
-    --color-empower-text: #173a59;
-    --color-empower-muted: #5c778d;
-    --color-empower-border: #d4e5f1;
-
-    /* Muted text on the page background, where empower-muted is too light to read (4.4:1). */
-    --color-empower-subtle: #4d667a;
+    --color-accent-dark: #087299;
+    --color-page: #f4f7fa;
+    --color-empower-text: #1b3650;
+    --color-empower-subtle: #4d6478;
+    --color-empower-border: #d8e1e9;
     /* Outline of form fields: 3:1 against white, so the field itself can be seen. */
-    --color-empower-field: #7b93a6;
+    --color-empower-field: #7b8fa1;
+
+    /* Controls 6px, panels and dialogs 8px. */
+    --radius-lg: 0.375rem;
+    --radius-xl: 0.5rem;
+    --radius-2xl: 0.5rem;
 
     /* Status colours of the Marketplace admin screens. */
     --color-success: #0f7a4f;
     --color-success-soft: #dff7f0;
     --color-warning: #8a5a00;
     --color-warning-soft: #fff3d6;
+    /* For the mark of a badge: amber that can be told from red. Not for text. */
+    --color-warning-mark: #d08700;
     --color-danger: #b42318;
     --color-danger-soft: #fee4e2;
     --color-info: #0e3a61;
-    --color-info-soft: #eaf4ff;
-    --color-neutral-soft: #edf3f8;
+    --color-info-soft: #eaf2f9;
+    --color-neutral-soft: #e9eff4;
 }
 
 @layer base {
@@ -44,6 +48,11 @@
     select:not(:disabled),
     label:has(input) {
         cursor: pointer;
+    }
+
+    table,
+    dl {
+        font-variant-numeric: tabular-nums;
     }
 
     :focus-visible {
@@ -63,6 +72,12 @@
 
 /* Formatted lesson text. Its elements carry no classes of their own. */
 @layer components {
+    /* Columns of numbers: the figures stand below each other, below the end of their heading. */
+    .num {
+        text-align: right;
+        white-space: nowrap;
+    }
+
     .lesson-text {
         @apply text-sm leading-relaxed text-empower-text;
 
@@ -99,7 +114,7 @@
 /* The tour (driver.js) and its button, as in the Marketplace. driver.js loads its own styles later. */
 .driver-popover.empower-tour {
     max-width: min(22rem, calc(100vw - 2rem));
-    border-radius: 1rem;
+    border-radius: 0.5rem;
     padding: 1.1rem 1.25rem;
     color: var(--color-empower-text);
     font-family: inherit;
@@ -108,7 +123,7 @@
     & .driver-popover-title {
         padding-right: 1.5rem;
         color: var(--color-navy);
-        font: 700 1rem/1.4 var(--font-sans);
+        font: 600 1rem/1.4 var(--font-sans);
     }
 
     & .driver-popover-description {
@@ -126,10 +141,10 @@
         min-height: 2.25rem;
         padding: 0.4rem 0.9rem;
         border: 1px solid var(--color-empower-field);
-        border-radius: 0.5rem;
+        border-radius: 0.375rem;
         background: #fff;
         color: var(--color-navy);
-        font: 700 0.8125rem/1.2 var(--font-sans);
+        font: 600 0.8125rem/1.2 var(--font-sans);
         text-shadow: none;
     }
 
@@ -142,12 +157,12 @@
 
 @keyframes tour-ring {
     0% {
-        box-shadow: 0 0 0 0 rgb(11 158 208 / 0.5);
+        box-shadow: 0 0 0 0 rgb(8 114 153 / 0.45);
     }
 
     70%,
     100% {
-        box-shadow: 0 0 0 9px rgb(11 158 208 / 0);
+        box-shadow: 0 0 0 9px rgb(8 114 153 / 0);
     }
 }
 

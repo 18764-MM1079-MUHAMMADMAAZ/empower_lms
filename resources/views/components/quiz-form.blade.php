@@ -29,7 +29,7 @@
             </x-ui.field>
 
             <div class="flex flex-col gap-2" role="group" aria-label="Answers of question {{ $index + 1 }}">
-                <p class="text-xs text-empower-muted">Mark what is right.</p>
+                <p class="text-xs text-empower-subtle">Mark what is right.</p>
                 @foreach ($type === QuestionType::TrueFalse ? ['True', 'False'] : $question['options'] as $number => $text)
                     <div class="flex items-center gap-3" wire:key="option-{{ $index }}-{{ $number }}">
                         @if ($type === QuestionType::Multiple)

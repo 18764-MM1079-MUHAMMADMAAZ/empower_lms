@@ -14,7 +14,7 @@
     {{ $slot }}
 
     @if ($hint !== null)
-        <p id="{{ $id }}-hint" class="text-xs text-empower-muted">{{ $hint }}</p>
+        <p id="{{ $id }}-hint" class="text-xs text-empower-subtle">{{ $hint }}</p>
     @endif
 
     @error($name)

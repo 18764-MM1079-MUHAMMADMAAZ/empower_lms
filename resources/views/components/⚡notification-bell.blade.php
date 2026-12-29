@@ -33,10 +33,10 @@ new class extends Component
 <div class="relative" x-data="{ open: false }" data-tour="bell" x-on:click.outside="open = false" x-on:focus.window.throttle.30000ms="$wire.$refresh()"
     x-on:keydown.escape.window="if (open) { open = false; $refs.button.focus() }" x-on:focusout="if ($event.relatedTarget && ! $el.contains($event.relatedTarget)) open = false">
     <button type="button" x-ref="button" x-on:click="open = ! open; if (open) $wire.$refresh()" x-bind:aria-expanded="open" aria-expanded="false" aria-controls="notifications" aria-label="Notifications{{ $unread > 0 ? ", {$unread} not read" : '' }}"
-        class="relative flex size-11 items-center justify-center rounded-lg border border-empower-border bg-white text-navy transition-colors hover:bg-page">
+        class="relative flex size-11 items-center justify-center rounded-lg text-navy transition-colors hover:bg-page">
         <svg class="size-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 003.4 0" /></svg>
         @if ($unread > 0)
-            <span aria-hidden="true" class="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-danger px-1 text-[0.625rem] font-bold text-white">{{ $unread > 9 ? '9+' : $unread }}</span>
+            <span aria-hidden="true" class="absolute top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-white bg-danger px-1 text-[0.625rem] font-semibold text-white">{{ $unread > 9 ? '9+' : $unread }}</span>
         @endif
     </button>
 

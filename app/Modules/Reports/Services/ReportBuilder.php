@@ -104,6 +104,25 @@ class ReportBuilder
         return $page->setCollection($query->clone()->whereIn($this->idColumn($query), $page->pluck('row_id'))->get());
     }
 
+    /**
+     * The columns a report can be sorted by. Counts and results are left out: they would have to be
+     * worked out for every row first.
+     *
+     * @return array<string, string> database column by its name in columns()
+     */
+    public function sortable(Builder $query): array
+    {
+        return collect($query->columns)->filter(fn (mixed $column): bool => is_string($column))
+            ->mapWithKeys(fn (string $column): array => [str_contains($column, ' as ') ? Str::after($column, ' as ') : Str::afterLast($column, '.') => Str::before($column, ' as ')])
+            ->except('row_id')->all();
+    }
+
+    /** @param  string  $column  one of the values of sortable() */
+    public function sort(Builder $query, string $column, bool $isDescending): Builder
+    {
+        return $query->reorder($column, $isDescending ? 'desc' : 'asc')->orderBy($this->idColumn($query));
+    }
+
     /** The column behind "row_id". */
     public function idColumn(Builder $query): string
     {

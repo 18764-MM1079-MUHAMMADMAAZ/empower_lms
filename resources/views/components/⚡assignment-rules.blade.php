@@ -76,6 +76,7 @@ new class extends Component
         $manage->create($this->companyId, $this->conditions(), array_map(intval(...), $this->courses), auth()->user());
         $this->reset([...self::FORM, 'preview']);
         $this->resetPage();
+        $this->dispatch('close-modal', name: 'rule');
         $this->notice = 'Saved. People are enrolled within a few minutes, or from the first day you chose.';
     }
 
@@ -145,89 +146,18 @@ new class extends Component
         <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
     @endif
 
-    <x-ui.card data-tour="new" title="New rule">
-        <form wire:submit="save" class="flex flex-col gap-4">
-            <div class="grid items-start gap-4 md:grid-cols-3">
-                @if ($companyId !== null)
-                    <x-ui.field name="ruleEffect" label="What it does">
-                        <x-ui.select name="ruleEffect" wire:model.live="ruleEffect">
-                            @foreach (RuleEffect::cases() as $option)<option value="{{ $option->value }}">{{ $option->label() }}</option>@endforeach
-                        </x-ui.select>
-                    </x-ui.field>
-                @endif
-                <x-ui.field name="role" label="Training role">
-                    <x-ui.select name="role" wire:model.live="role">
-                        <option value="">Everyone</option>
-                        @foreach ($roles as $option)<option value="{{ $option->id }}">{{ $option->name }}</option>@endforeach
-                    </x-ui.select>
-                </x-ui.field>
-                @if ($companyId === null)
-                    <x-ui.field name="state" label="State of the practice">
-                        <x-ui.select name="state" wire:model.live="state">
-                            <option value="">Every state</option>
-                            @foreach (config('states') as $code => $name)<option value="{{ $code }}">{{ $name }}</option>@endforeach
-                        </x-ui.select>
-                    </x-ui.field>
-                    <x-ui.field name="partner" label="Partner">
-                        <x-ui.select name="partner" wire:model.live="partner">
-                            <option value="">Every partner</option>
-                            @foreach (MarketplacePartner::cases() as $option)<option value="{{ $option->value }}">{{ $option->label() }}</option>@endforeach
-                        </x-ui.select>
-                    </x-ui.field>
-                @endif
-            </div>
-
-            <fieldset class="flex min-w-0 flex-col gap-2">
-                <legend class="mb-2 text-sm font-medium">Courses</legend>
-                <div class="flex max-h-64 max-w-2xl flex-col overflow-y-auto rounded-lg border border-empower-field px-3 py-1 text-sm">
-                    @forelse ($choices as $course)
-                        <label class="flex items-center gap-3 py-1.5" wire:key="choice-{{ $course->id }}">
-                            <input type="checkbox" value="{{ $course->id }}" wire:model.live="courses" class="size-4 shrink-0 accent-navy">
-                            <span class="min-w-0 break-words">{{ $course->title }}@if ($course->status->value === 'draft') <span class="text-xs text-empower-muted">(draft: counts once it is published)</span>@endif</span>
-                        </label>
-                    @empty
-                        <p class="py-1.5 text-empower-muted">There are no courses yet.</p>
-                    @endforelse
-                </div>
-                @error('courses')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
-            </fieldset>
-
-            <div class="grid items-start gap-4 md:grid-cols-3">
-                <x-ui.field name="from" label="First day" hint="Empty: at once"><x-ui.input name="from" type="date" wire:model.live="from" /></x-ui.field>
-                <x-ui.field name="until" label="Last day" hint="Empty: no end"><x-ui.input name="until" type="date" wire:model.live="until" /></x-ui.field>
-            </div>
-
-            @if ($preview !== null)
-                <x-ui.alert title="What this rule does">
-                    @if ($ruleEffect === 'exclude')
-                        These courses are no longer given automatically to the people you chose. Nobody loses a course they already have.
-                    @elseif ($preview['people'] === 0)
-                        Nobody is enrolled right now. It counts for people who join or change role later.
-                    @else
-                        {{ $preview['isPartial'] ? 'At least ' : '' }}{{ trans_choice('{1} 1 person gets|[2,*] :count people get', $preview['people']) }} {{ trans_choice('{1} 1 new enrollment|[2,*] :count new enrollments', $preview['enrollments']) }}{{ $companyId === null ? ' '.trans_choice('{1} in 1 practice|[2,*] in :count practices', $preview['practices']) : '' }}{{ $from === '' ? '' : ' from '.\Illuminate\Support\Carbon::parse($from)->format('M j, Y') }}:
-                        {{ implode(', ', $preview['names']) }}{{ $preview['people'] > count($preview['names']) ? ' and others' : '' }}. Each person gets one email.
-                    @endif
-                </x-ui.alert>
-            @endif
-
-            <div>
-                <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="save">{{ $preview === null ? 'Preview' : 'Save rule' }}</x-ui.button>
-            </div>
-        </form>
-    </x-ui.card>
-
     <section data-tour="rules" class="flex flex-col gap-3">
-        <h2 class="text-lg font-semibold text-navy">{{ $companyId === null ? 'Rules' : 'Rules of your practice' }}</h2>
+        <h2 class="text-base font-semibold text-navy">{{ $companyId === null ? 'Rules' : 'Rules of your practice' }}</h2>
         @if ($rules->isEmpty())
-            <x-ui.empty-state title="No rules yet">Add one above.</x-ui.empty-state>
+            <x-ui.empty-state title="No rules yet">Without rules, people are enrolled by hand.</x-ui.empty-state>
         @else
             <x-ui.table caption="Rules">
                 <x-slot:head><th scope="col">Who</th><th scope="col">Course</th><th scope="col">Dates</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Action</span></th></x-slot:head>
                 @foreach ($rules as $rule)
                     <tr wire:key="rule-{{ $rule->id }}">
-                        <td>{{ $rule->trainingRole?->name ?? 'Everyone' }}@if ($rule->state_code !== null || $rule->partner !== null)<span class="block text-xs text-empower-muted">{{ collect([$rule->state_code === null ? null : config("states.{$rule->state_code}"), $rule->partner?->label()])->filter()->join(', ') }}</span>@endif</td>
-                        <td>{{ $rule->course->title }}@if ($rule->effect === RuleEffect::Exclude)<span class="block text-xs text-empower-muted">Not enrolled automatically</span>@endif</td>
-                        <td>{{ $rule->effective_from?->format('M j, Y') ?? 'At once' }} to {{ $rule->effective_until?->format('M j, Y') ?? 'no end' }}</td>
+                        <td>{{ $rule->trainingRole?->name ?? 'Everyone' }}@if ($rule->state_code !== null || $rule->partner !== null)<span class="block text-xs text-empower-subtle">{{ collect([$rule->state_code === null ? null : config("states.{$rule->state_code}"), $rule->partner?->label()])->filter()->join(', ') }}</span>@endif</td>
+                        <td>{{ $rule->course->title }}@if ($rule->effect === RuleEffect::Exclude)<span class="block text-xs text-empower-subtle">Not enrolled automatically</span>@endif</td>
+                        <td class="whitespace-nowrap">{{ $rule->effective_from?->format('M j, Y') ?? 'At once' }} to {{ $rule->effective_until?->format('M j, Y') ?? 'no end' }}</td>
                         <td><x-ui.badge :tone="$rule->is_active ? 'success' : 'neutral'">{{ $rule->is_active ? 'On' : 'Off' }}</x-ui.badge></td>
                         <td class="text-right"><x-ui.button variant="ghost" wire:click="turn({{ $rule->id }}, {{ $rule->is_active ? 'false' : 'true' }})" wire:confirm="{{ $rule->is_active ? 'Turn this rule off? Nobody loses a course.' : 'Turn this rule on? People it reaches are enrolled within a few minutes and get an email.' }}">{{ $rule->is_active ? 'Turn off' : 'Turn on' }}<span class="sr-only"> the rule for {{ $rule->course->title }}</span></x-ui.button></td>
                     </tr>
@@ -236,4 +166,73 @@ new class extends Component
             {{ $rules->links() }}
         @endif
     </section>
+
+    <x-ui.modal name="rule" title="New rule" submit="save" isWide>
+        <div class="grid items-start gap-4 md:grid-cols-3">
+            @if ($companyId !== null)
+                <x-ui.field name="ruleEffect" label="What it does">
+                    <x-ui.select name="ruleEffect" wire:model.live="ruleEffect">
+                        @foreach (RuleEffect::cases() as $option)<option value="{{ $option->value }}">{{ $option->label() }}</option>@endforeach
+                    </x-ui.select>
+                </x-ui.field>
+            @endif
+            <x-ui.field name="role" label="Training role">
+                <x-ui.select name="role" wire:model.live="role">
+                    <option value="">Everyone</option>
+                    @foreach ($roles as $option)<option value="{{ $option->id }}">{{ $option->name }}</option>@endforeach
+                </x-ui.select>
+            </x-ui.field>
+            @if ($companyId === null)
+                <x-ui.field name="state" label="State of the practice">
+                    <x-ui.select name="state" wire:model.live="state">
+                        <option value="">Every state</option>
+                        @foreach (config('states') as $code => $name)<option value="{{ $code }}">{{ $name }}</option>@endforeach
+                    </x-ui.select>
+                </x-ui.field>
+                <x-ui.field name="partner" label="Partner">
+                    <x-ui.select name="partner" wire:model.live="partner">
+                        <option value="">Every partner</option>
+                        @foreach (MarketplacePartner::cases() as $option)<option value="{{ $option->value }}">{{ $option->label() }}</option>@endforeach
+                    </x-ui.select>
+                </x-ui.field>
+            @endif
+        </div>
+
+        <fieldset class="flex min-w-0 flex-col gap-2">
+            <legend class="mb-2 text-sm font-medium">Courses</legend>
+            <div class="flex max-h-64 max-w-2xl flex-col overflow-y-auto rounded-lg border border-empower-field px-3 py-1 text-sm">
+                @forelse ($choices as $course)
+                    <label class="flex items-center gap-3 py-1.5" wire:key="choice-{{ $course->id }}">
+                        <input type="checkbox" value="{{ $course->id }}" wire:model.live="courses" class="size-4 shrink-0 accent-navy">
+                        <span class="min-w-0 break-words">{{ $course->title }}@if ($course->status->value === 'draft') <span class="text-xs text-empower-subtle">(draft: counts once it is published)</span>@endif</span>
+                    </label>
+                @empty
+                    <p class="py-1.5 text-empower-subtle">There are no courses yet.</p>
+                @endforelse
+            </div>
+            @error('courses')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
+        </fieldset>
+
+        <div class="grid items-start gap-4 md:grid-cols-3">
+            <x-ui.field name="from" label="First day" hint="Empty: at once"><x-ui.input name="from" type="date" wire:model.live="from" /></x-ui.field>
+            <x-ui.field name="until" label="Last day" hint="Empty: no end"><x-ui.input name="until" type="date" wire:model.live="until" /></x-ui.field>
+        </div>
+
+        @if ($preview !== null)
+            <x-ui.alert title="What this rule does">
+                @if ($ruleEffect === 'exclude')
+                    These courses are no longer given automatically to the people you chose. Nobody loses a course they already have.
+                @elseif ($preview['people'] === 0)
+                    Nobody is enrolled right now. It counts for people who join or change role later.
+                @else
+                    {{ $preview['isPartial'] ? 'At least ' : '' }}{{ trans_choice('{1} 1 person gets|[2,*] :count people get', $preview['people']) }} {{ trans_choice('{1} 1 new enrollment|[2,*] :count new enrollments', $preview['enrollments']) }}{{ $companyId === null ? ' '.trans_choice('{1} in 1 practice|[2,*] in :count practices', $preview['practices']) : '' }}{{ $from === '' ? '' : ' from '.\Illuminate\Support\Carbon::parse($from)->format('M j, Y') }}:
+                    {{ implode(', ', $preview['names']) }}{{ $preview['people'] > count($preview['names']) ? ' and others' : '' }}. Each person gets one email.
+                @endif
+            </x-ui.alert>
+        @endif
+        <x-slot:actions>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'rule' })">Cancel</x-ui.button>
+            <x-ui.button type="submit">{{ $preview === null ? 'Preview' : 'Save rule' }}</x-ui.button>
+        </x-slot:actions>
+    </x-ui.modal>
 </div>

@@ -1,12 +1,12 @@
 <x-layouts::guest title="Check a certificate">
     <x-ui.card>
-        <h1 class="text-2xl font-bold text-navy">Check a certificate</h1>
+        <h1 class="text-[1.375rem] leading-tight font-semibold tracking-tight text-navy">Check a certificate</h1>
 
         @if ($certificate !== null)
             <x-ui.alert tone="success" title="This certificate is valid">Empower LMS issued it on {{ $certificate->issued_at->format('F j, Y') }}.</x-ui.alert>
             <dl class="grid gap-4 text-sm sm:grid-cols-2">
                 @foreach (['Name' => $certificate->learner_name, 'Course' => $certificate->course_title, 'Practice' => $certificate->company_name, 'Finished on' => $certificate->completed_at->format('F j, Y'), 'Number' => $certificate->number] as $label => $value)
-                    <div class="min-w-0"><dt class="text-empower-muted">{{ $label }}</dt><dd class="font-medium break-words">{{ $value }}</dd></div>
+                    <div class="min-w-0"><dt class="text-empower-subtle">{{ $label }}</dt><dd class="font-medium break-words">{{ $value }}</dd></div>
                 @endforeach
             </dl>
         @elseif ($typed !== '')

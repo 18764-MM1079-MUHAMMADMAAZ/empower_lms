@@ -24,14 +24,14 @@ new #[Layout('layouts::portal'), Title('Profile')] class extends Component
 
     <x-ui.card data-tour="about" title="About you">
         <dl class="grid gap-4 text-sm sm:grid-cols-2">
-            <div class="min-w-0"><dt class="text-empower-muted">Name</dt><dd class="pt-1 font-medium break-words">{{ $user->name }}</dd></div>
-            <div class="min-w-0"><dt class="text-empower-muted">Email</dt><dd class="pt-1 font-medium break-words">{{ $user->email }}</dd></div>
+            <div class="min-w-0"><dt class="text-empower-subtle">Name</dt><dd class="pt-1 font-medium break-words">{{ $user->name }}</dd></div>
+            <div class="min-w-0"><dt class="text-empower-subtle">Email</dt><dd class="pt-1 font-medium break-words">{{ $user->email }}</dd></div>
         </dl>
         <p class="text-sm text-empower-subtle">Your name and email come from your Empower Marketplace account. After you change them there, the LMS takes them over the next time you sign in. Certificates keep the name they were issued with.</p>
     </x-ui.card>
 
     <section class="flex flex-col gap-3">
-        <h2 class="text-lg font-semibold text-navy">Your practices</h2>
+        <h2 class="text-base font-semibold text-navy">Your practices</h2>
         @if ($memberships->isEmpty())
             <x-ui.empty-state title="No practice yet">You are not a member of a practice.</x-ui.empty-state>
         @else

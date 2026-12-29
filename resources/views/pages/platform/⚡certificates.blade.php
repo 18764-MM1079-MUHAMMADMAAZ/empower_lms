@@ -66,49 +66,24 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header title="Certificate designs" description="What certificates look like, and who can check them." />
+    <x-ui.page-header title="Certificate designs" description="What certificates look like, and who can check them.">
+        <x-slot:actions><x-ui.button x-data x-on:click="$dispatch('open-modal', { name: 'design' })">New design</x-ui.button></x-slot:actions>
+    </x-ui.page-header>
 
     @if ($notice !== '')
         <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
     @endif
 
-    <x-ui.card data-tour="settings" title="Settings">
-        <form wire:submit="saveSettings" class="flex flex-col gap-4">
-            <x-ui.field name="standard" label="Standard design" hint="For every course that has not chosen its own. Certificates already issued keep their look." class="max-w-md">
-                <x-ui.select name="standard" wire:model="standard">
-                    <option value="">Built-in Empower design</option>
-                    @foreach ($designs as $design)
-                        @if ($design->archived_at === null || $design->id === $standardId)
-                            <option value="{{ $design->id }}">{{ $design->name }}{{ $design->archived_at === null ? '' : ' (archived)' }}</option>
-                        @endif
-                    @endforeach
-                </x-ui.select>
-            </x-ui.field>
-            <div class="flex flex-col gap-1 text-sm">
-                <label class="flex items-center gap-2"><input type="checkbox" wire:model="public" aria-describedby="public-hint" class="size-4 accent-navy"> Anyone who has the number can check a certificate without signing in</label>
-                <p id="public-hint" class="pl-6 text-xs text-empower-muted">The check shows the name, course, practice and date that are on the certificate. When this is off, people sign in first.</p>
-            </div>
-            <div><x-ui.button type="submit">Save settings</x-ui.button></div>
-        </form>
-    </x-ui.card>
-
-    <x-ui.card data-tour="new" title="New design">
-        <form wire:submit="create" class="flex max-w-md flex-col gap-4">
-            <x-ui.field name="name" label="Name" hint="Only platform and practice admins see it." required><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
-            <div><x-ui.button type="submit">Create design</x-ui.button></div>
-        </form>
-    </x-ui.card>
-
     @if ($designs->isEmpty())
         <x-ui.empty-state title="No designs yet">Certificates use the built-in Empower design until you create one.</x-ui.empty-state>
     @else
         <x-ui.table caption="Certificate designs">
-            <x-slot:head><th scope="col">Name</th><th scope="col">Courses that chose it</th><th scope="col">Last changed</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
+            <x-slot:head><th scope="col">Name</th><th scope="col" class="num">Courses that chose it</th><th scope="col">Last changed</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
             @foreach ($designs as $design)
                 <tr wire:key="{{ $design->id }}">
                     <td>{{ $design->name }}</td>
-                    <td>{{ $design->courses_count }}</td>
-                    <td>{{ $design->currentVersion->created_at->format('M j, Y') }}<span class="block text-xs text-empower-muted">Version {{ $design->currentVersion->version }}</span></td>
+                    <td class="num">{{ $design->courses_count }}</td>
+                    <td class="whitespace-nowrap">{{ $design->currentVersion->created_at->format('M j, Y') }}<span class="block text-xs text-empower-subtle">Version {{ $design->currentVersion->version }}</span></td>
                     <td>
                         @if ($design->archived_at !== null)
                             <x-ui.badge tone="neutral">Archived</x-ui.badge>
@@ -132,4 +107,32 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
             @endforeach
         </x-ui.table>
     @endif
+
+    <x-ui.card data-tour="settings" title="Settings">
+        <form wire:submit="saveSettings" class="flex flex-col gap-4">
+            <x-ui.field name="standard" label="Standard design" hint="For every course that has not chosen its own. Certificates already issued keep their look." class="max-w-md">
+                <x-ui.select name="standard" wire:model="standard">
+                    <option value="">Built-in Empower design</option>
+                    @foreach ($designs as $design)
+                        @if ($design->archived_at === null || $design->id === $standardId)
+                            <option value="{{ $design->id }}">{{ $design->name }}{{ $design->archived_at === null ? '' : ' (archived)' }}</option>
+                        @endif
+                    @endforeach
+                </x-ui.select>
+            </x-ui.field>
+            <div class="flex flex-col gap-1 text-sm">
+                <label class="flex items-center gap-2"><input type="checkbox" wire:model="public" aria-describedby="public-hint" class="size-4 accent-navy"> Anyone who has the number can check a certificate without signing in</label>
+                <p id="public-hint" class="pl-6 text-xs text-empower-subtle">The check shows the name, course, practice and date that are on the certificate. When this is off, people sign in first.</p>
+            </div>
+            <div><x-ui.button type="submit">Save settings</x-ui.button></div>
+        </form>
+    </x-ui.card>
+
+    <x-ui.modal name="design" title="New design" submit="create">
+        <x-ui.field name="name" label="Name" hint="Only platform and practice admins see it." required><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
+        <x-slot:actions>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'design' })">Cancel</x-ui.button>
+            <x-ui.button type="submit">Create design</x-ui.button>
+        </x-slot:actions>
+    </x-ui.modal>
 </div>

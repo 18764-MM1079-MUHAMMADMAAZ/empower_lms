@@ -1,12 +1,12 @@
 <x-layouts::guest>
-    <x-ui.card class="text-center">
-        <h1 class="text-2xl font-bold text-navy">Empower LMS</h1>
+    <x-ui.card>
+        <h1 class="text-[1.375rem] leading-tight font-semibold tracking-tight text-navy">Compliance training for your practice</h1>
 
         @if (\App\Modules\Identity\Services\MarketplaceSignIn::isConfigured())
-            <p class="text-sm text-empower-muted">Compliance training for your practice. Use your Empower Marketplace account to sign in.</p>
+            <p class="text-sm text-empower-subtle">Take your courses, and see who in your practice is trained. You sign in with your Empower Marketplace account.</p>
             <x-ui.button :href="route('login')">Sign in with Empower Marketplace</x-ui.button>
         @else
-            <p class="text-sm text-empower-muted">Compliance training for your practice. To start, sign in to Empower Marketplace and choose <strong class="text-empower-text">Go to LMS</strong>.</p>
+            <p class="text-sm text-empower-subtle">To start, sign in to Empower Marketplace and choose <strong class="text-empower-text">Go to LMS</strong>.</p>
         @endif
 
         @if (app()->isLocal())

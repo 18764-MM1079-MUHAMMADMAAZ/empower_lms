@@ -85,14 +85,14 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
 
     <x-ui.card data-tour="current" title="What you have now">
         <dl class="grid gap-4 text-sm sm:grid-cols-2">
-            <div><dt class="text-empower-muted">Access</dt><dd class="pt-1 font-medium">{{ $held === [] ? 'Learner' : collect($held)->map->label()->join(', ') }}</dd></div>
-            <div><dt class="text-empower-muted">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
+            <div><dt class="text-empower-subtle">Access</dt><dd class="pt-1 font-medium">{{ $held === [] ? 'Learner' : collect($held)->map->label()->join(', ') }}</dd></div>
+            <div><dt class="text-empower-subtle">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
         </dl>
     </x-ui.card>
 
     @if ($requests->isNotEmpty())
         <section class="flex flex-col gap-3">
-            <h2 class="text-lg font-semibold text-navy">Your requests</h2>
+            <h2 class="text-base font-semibold text-navy">Your requests</h2>
             @error('request')
                 <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
             @enderror
@@ -101,8 +101,8 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
                 @foreach ($requests as $request)
                     <tr wire:key="request-{{ $request->id }}">
                         <td>{{ $request->role->label() }}</td>
-                        <td>{{ $request->requested_at->format('M j, Y') }}</td>
-                        <td><x-ui.badge :tone="$request->status->tone()">{{ $request->status->label() }}</x-ui.badge>@if ($request->decision?->comments)<span class="block pt-1 text-xs text-empower-muted">{{ $request->decision->comments }}</span>@endif</td>
+                        <td class="whitespace-nowrap">{{ $request->requested_at->format('M j, Y') }}</td>
+                        <td><x-ui.badge :tone="$request->status->tone()">{{ $request->status->label() }}</x-ui.badge>@if ($request->decision?->comments)<span class="block pt-1 text-xs text-empower-subtle">{{ $request->decision->comments }}</span>@endif</td>
                         <td class="text-right">
                             @if ($request->status === RoleRequestStatus::Pending)
                                 <x-ui.button variant="ghost" wire:click="withdraw({{ $request->id }})" wire:confirm="Withdraw this request?">Withdraw</x-ui.button>

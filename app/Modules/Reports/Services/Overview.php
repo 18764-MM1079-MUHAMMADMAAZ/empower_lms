@@ -64,6 +64,16 @@ class Overview
         ];
     }
 
+    /** @return Collection<int, array{name: string, progress: Progress, open: int}> the active practices that are furthest behind, for platform admins */
+    public function practicesBehind(): Collection
+    {
+        return Enrollment::query()->join('companies', 'companies.id', '=', 'enrollments.company_id')->where('companies.status', CompanyStatus::Active)
+            ->where('enrollments.status', '!=', EnrollmentStatus::Withdrawn)->groupBy('companies.id', 'companies.name')
+            ->selectRaw('companies.name, count(*) as total, sum(enrollments.status = ?) as finished', [EnrollmentStatus::Completed->value])
+            ->havingRaw('total > finished')->orderByRaw('total - finished desc')->orderBy('companies.name')->limit(self::COURSES)->toBase()->get()
+            ->map(fn (object $row): array => ['name' => $row->name, 'progress' => new Progress((int) $row->finished, (int) $row->total), 'open' => (int) $row->total - (int) $row->finished]);
+    }
+
     /**
      * @param  Builder<Enrollment>  $enrollments
      * @return array{open: int, finished: int}

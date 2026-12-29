@@ -107,11 +107,11 @@ new class extends Component
             @enderror
 
             <dl class="grid gap-4 text-sm sm:grid-cols-2">
-                <div><dt class="text-empower-muted">Asks for</dt><dd class="pt-1 font-medium">{{ $current->role->label() }}</dd></div>
-                <div><dt class="text-empower-muted">Has now</dt><dd class="pt-1">{{ $currentRoles === [] ? 'Learner' : collect($currentRoles)->map->label()->join(', ') }}</dd></div>
-                <div><dt class="text-empower-muted">Practice</dt><dd class="pt-1">{{ $current->company->name }}</dd></div>
-                <div><dt class="text-empower-muted">Email</dt><dd class="pt-1">{{ $current->member->user->email }}</dd></div>
-                <div class="sm:col-span-2"><dt class="text-empower-muted">Reason</dt><dd class="pt-1 break-words">{{ $current->reason }}</dd></div>
+                <div><dt class="text-empower-subtle">Asks for</dt><dd class="pt-1 font-medium">{{ $current->role->label() }}</dd></div>
+                <div><dt class="text-empower-subtle">Has now</dt><dd class="pt-1">{{ $currentRoles === [] ? 'Learner' : collect($currentRoles)->map->label()->join(', ') }}</dd></div>
+                <div><dt class="text-empower-subtle">Practice</dt><dd class="pt-1">{{ $current->company->name }}</dd></div>
+                <div><dt class="text-empower-subtle">Email</dt><dd class="pt-1">{{ $current->member->user->email }}</dd></div>
+                <div class="sm:col-span-2"><dt class="text-empower-subtle">Reason</dt><dd class="pt-1 break-words">{{ $current->reason }}</dd></div>
             </dl>
 
             @if ($current->member->user_id === auth()->id())
@@ -129,7 +129,7 @@ new class extends Component
     @endif
 
     <section data-tour="requests" class="flex flex-col gap-3">
-        <h2 class="text-lg font-semibold text-navy">Waiting for a decision</h2>
+        <h2 class="text-base font-semibold text-navy">Waiting for a decision</h2>
         @if ($pending->isEmpty())
             <x-ui.empty-state title="Nothing to decide">New requests appear here.</x-ui.empty-state>
         @else
@@ -137,10 +137,10 @@ new class extends Component
                 <x-slot:head><th scope="col">Person</th>@if ($companyId === null)<th scope="col">Practice</th>@endif<th scope="col">Asks for</th><th scope="col">Asked on</th><th scope="col"><span class="sr-only">Action</span></th></x-slot:head>
                 @foreach ($pending as $request)
                     <tr wire:key="pending-{{ $request->id }}">
-                        <td>{{ $request->member->user->name }}<span class="block text-xs text-empower-muted">{{ $request->member->user->email }}</span></td>
+                        <td>{{ $request->member->user->name }}<span class="block text-xs text-empower-subtle">{{ $request->member->user->email }}</span></td>
                         @if ($companyId === null)<td>{{ $request->company->name }}</td>@endif
                         <td>{{ $request->role->label() }}</td>
-                        <td>{{ $request->requested_at->format('M j, Y') }}</td>
+                        <td class="whitespace-nowrap">{{ $request->requested_at->format('M j, Y') }}</td>
                         <td class="text-right"><x-ui.button variant="secondary" wire:click="review({{ $request->id }})">Review</x-ui.button></td>
                     </tr>
                 @endforeach
@@ -151,7 +151,7 @@ new class extends Component
 
     @if ($history->isNotEmpty())
         <section class="flex flex-col gap-3">
-            <h2 class="text-lg font-semibold text-navy">Decided</h2>
+            <h2 class="text-base font-semibold text-navy">Decided</h2>
             <x-ui.table caption="Decided role requests">
                 <x-slot:head><th scope="col">Person</th>@if ($companyId === null)<th scope="col">Practice</th>@endif<th scope="col">Asked for</th><th scope="col">Decision</th><th scope="col">Decided by</th></x-slot:head>
                 @foreach ($history as $request)
@@ -159,8 +159,8 @@ new class extends Component
                         <td>{{ $request->member->user->name }}</td>
                         @if ($companyId === null)<td>{{ $request->company->name }}</td>@endif
                         <td>{{ $request->role->label() }}</td>
-                        <td><x-ui.badge :tone="$request->status->tone()">{{ $request->status->label() }}</x-ui.badge>@if ($request->decision?->comments)<span class="block pt-1 text-xs text-empower-muted">{{ $request->decision->comments }}</span>@endif</td>
-                        <td>{{ $request->decision?->approver->name }}<span class="block text-xs text-empower-muted">{{ $request->decided_at->format('M j, Y') }}</span></td>
+                        <td><x-ui.badge :tone="$request->status->tone()">{{ $request->status->label() }}</x-ui.badge>@if ($request->decision?->comments)<span class="block pt-1 text-xs text-empower-subtle">{{ $request->decision->comments }}</span>@endif</td>
+                        <td>{{ $request->decision?->approver->name }}<span class="block text-xs text-empower-subtle">{{ $request->decided_at->format('M j, Y') }}</span></td>
                     </tr>
                 @endforeach
             </x-ui.table>

@@ -55,6 +55,7 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
 
         $invitation = $invite->handle($company, $this->name, $this->email, TrainingRoleKey::from($this->role), auth()->user());
         $this->reset('name', 'email', 'role');
+        $this->dispatch('close-modal', name: 'invite');
         $this->notice = "The invitation to {$invitation->email} is on its way.";
     }
 
@@ -120,7 +121,7 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
 
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="Invitations" description="Decide who joins this practice.">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('company.bulk-upload')" wire:navigate>Upload a list</x-ui.button></x-slot:actions>
+        <x-slot:actions><x-ui.button variant="secondary" :href="route('company.bulk-upload')" wire:navigate>Upload a list</x-ui.button><x-ui.button x-data x-on:click="$dispatch('open-modal', { name: 'invite' })">Invite a person</x-ui.button></x-slot:actions>
     </x-ui.page-header>
 
     @if ($notice !== '')
@@ -135,31 +136,13 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
 
     @if ($requests->isNotEmpty())
         <section class="flex flex-col gap-3">
-            <h2 class="text-lg font-semibold text-navy">Asking to join</h2>
+            <h2 class="text-base font-semibold text-navy">Asking to join</h2>
             <x-join-requests :$requests />
         </section>
     @endif
 
-    <x-ui.card data-tour="new" title="Invite a person">
-        <form wire:submit="invite" class="flex flex-col gap-4">
-            <div class="grid items-start gap-4 md:grid-cols-3">
-                <x-ui.field name="name" label="Name" required><x-ui.input name="name" wire:model="name" autocomplete="off" /></x-ui.field>
-                <x-ui.field name="email" label="Email" required><x-ui.input name="email" type="email" wire:model="email" autocomplete="off" /></x-ui.field>
-                <x-ui.field name="role" label="Training role" hint="It decides which courses they get." required>
-                    <x-ui.select name="role" wire:model="role">
-                        <option value="">Choose a role</option>
-                        @foreach ($choices as $choice)
-                            <option value="{{ $choice->value }}">{{ $choice->label() }}</option>
-                        @endforeach
-                    </x-ui.select>
-                </x-ui.field>
-            </div>
-            <div><x-ui.button type="submit">Send invitation</x-ui.button></div>
-        </form>
-    </x-ui.card>
-
     <section class="flex flex-col gap-3">
-        <h2 class="text-lg font-semibold text-navy">Waiting for an answer</h2>
+        <h2 class="text-base font-semibold text-navy">Waiting for an answer</h2>
         @if ($invitations->isEmpty())
             <x-ui.empty-state title="No open invitations">People who accepted are on the People page.</x-ui.empty-state>
         @else
@@ -167,7 +150,7 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
                 <x-slot:head><th scope="col">Person</th><th scope="col">Training role</th><th scope="col">Works until</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
                 @foreach ($invitations as $invitation)
                     <tr wire:key="invitation-{{ $invitation->id }}">
-                        <td>{{ $invitation->name }}<span class="block text-xs text-empower-muted">{{ $invitation->email }}</span></td>
+                        <td>{{ $invitation->name }}<span class="block text-xs text-empower-subtle">{{ $invitation->email }}</span></td>
                         <td>{{ $invitation->trainingRole->name }}</td>
                         <td>
                             @if ($invitation->isUsable())
@@ -189,4 +172,21 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
             {{ $invitations->links() }}
         @endif
     </section>
+
+    <x-ui.modal name="invite" title="Invite a person" submit="invite">
+        <x-ui.field name="name" label="Name" required><x-ui.input name="name" wire:model="name" autocomplete="off" /></x-ui.field>
+        <x-ui.field name="email" label="Email" required><x-ui.input name="email" type="email" wire:model="email" autocomplete="off" /></x-ui.field>
+        <x-ui.field name="role" label="Training role" hint="It decides which courses they get." required>
+            <x-ui.select name="role" wire:model="role">
+                <option value="">Choose a role</option>
+                @foreach ($choices as $choice)
+                    <option value="{{ $choice->value }}">{{ $choice->label() }}</option>
+                @endforeach
+            </x-ui.select>
+        </x-ui.field>
+        <x-slot:actions>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'invite' })">Cancel</x-ui.button>
+            <x-ui.button type="submit">Send invitation</x-ui.button>
+        </x-slot:actions>
+    </x-ui.modal>
 </div>

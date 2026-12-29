@@ -295,7 +295,7 @@ new class extends Component
                     <ol class="flex flex-col divide-y divide-empower-border text-sm">
                         @foreach ($item->lessons as $entry)
                             <li class="flex flex-wrap items-center justify-between gap-2 py-1" wire:key="lesson-{{ $entry->id }}">
-                                <span>{{ $entry->title }} <span class="block text-xs text-empower-muted">{{ $entry->type->label() }}{{ $entry->file === null ? '' : ', '.$entry->file->original_name }}{{ $entry->is_required ? '' : ', optional' }}</span></span>
+                                <span>{{ $entry->title }} <span class="block text-xs text-empower-subtle">{{ $entry->type->label() }}{{ $entry->file === null ? '' : ', '.$entry->file->original_name }}{{ $entry->is_required ? '' : ', optional' }}</span></span>
                                 <span class="flex flex-wrap">
                                     @unless ($loop->first)<x-ui.button variant="ghost" wire:click="moveLesson({{ $entry->id }}, -1)">Up<span class="sr-only">: {{ $entry->title }}</span></x-ui.button>@endunless
                                     @unless ($loop->last)<x-ui.button variant="ghost" wire:click="moveLesson({{ $entry->id }}, 1)">Down<span class="sr-only">: {{ $entry->title }}</span></x-ui.button>@endunless

@@ -3,6 +3,7 @@
 use App\Modules\Courses\Actions\ManageCourse;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Roles\Services\PlatformAccess;
+use App\Support\SortsTable;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -12,7 +13,7 @@ use Livewire\WithPagination;
 
 new #[Layout('layouts::portal'), Title('Global courses')] class extends Component
 {
-    use WithPagination;
+    use SortsTable, WithPagination;
 
     #[Url(except: '')]
     public string $search = '';
@@ -22,6 +23,12 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
     public function updatedSearch(): void
     {
         $this->resetPage();
+    }
+
+    /** @return array<string, string> */
+    protected function sortable(): array
+    {
+        return ['title' => 'title', 'status' => 'status', 'changed' => 'updated_at'];
     }
 
     public function create(ManageCourse $manage): void
@@ -34,41 +41,45 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
     {
         abort_unless($platform->isAdmin(auth()->user()), 404);
 
-        return $this->view(['courses' => Course::query()->with('category')->whereNull('owner_company_id')
-            ->where('title', 'like', '%'.addcslashes(trim($this->search), '%_\\').'%')
-            ->orderBy('title')->orderBy('id')->paginate(25)]);
+        $courses = Course::query()->with('category')->whereNull('owner_company_id')->where('title', 'like', '%'.addcslashes(trim($this->search), '%_\\').'%');
+
+        return $this->view(['courses' => $this->sorted($courses, 'id')->paginate(25), 'sorting' => $this->sorting()]);
     }
 };
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header title="Global courses" description="Courses that Empower offers to practices." />
+    <x-ui.page-header title="Global courses" description="Courses that Empower offers to practices.">
+        <x-slot:actions><x-ui.button x-data x-on:click="$dispatch('open-modal', { name: 'course' })">New course</x-ui.button></x-slot:actions>
+    </x-ui.page-header>
 
-    <x-ui.card data-tour="new" title="New course">
-        <form wire:submit="create" class="flex max-w-lg flex-col gap-4">
-            <x-ui.field name="title" label="Title" hint="It starts as a draft that no practice sees." required><x-ui.input name="title" wire:model="title" maxlength="255" /></x-ui.field>
-            <div><x-ui.button type="submit">Create course</x-ui.button></div>
-        </form>
-    </x-ui.card>
-
-    <x-ui.field data-tour="search" name="search" label="Search by title" class="max-w-sm">
-        <x-ui.input name="search" type="search" wire:model.live.debounce.300ms="search" />
-    </x-ui.field>
+    <x-ui.toolbar data-tour="search">
+        <x-ui.field name="search" label="Search by title"><x-ui.input name="search" type="search" wire:model.live.debounce.300ms="search" /></x-ui.field>
+    </x-ui.toolbar>
 
     @if ($courses->isEmpty())
-        <x-ui.empty-state title="No courses found">Create one above or try another title.</x-ui.empty-state>
+        <x-ui.empty-state :title="$search === '' ? 'No courses yet' : 'No course has this title'">{{ $search === '' ? 'A new course starts as a draft. Practices see it once it is published and offered to them.' : 'Try another word from the title.' }}</x-ui.empty-state>
     @else
         <x-ui.table caption="Global courses">
-            <x-slot:head><th scope="col">Title</th><th scope="col">Category</th><th scope="col">For</th><th scope="col">Status</th></x-slot:head>
+            <x-slot:head><x-ui.th sort="title" :$sorting>Title</x-ui.th><x-ui.th>Category</x-ui.th><x-ui.th>Offered to</x-ui.th><x-ui.th sort="changed" :$sorting>Last changed</x-ui.th><x-ui.th sort="status" :$sorting>Status</x-ui.th></x-slot:head>
             @foreach ($courses as $course)
                 <tr wire:key="{{ $course->id }}">
-                    <td><a href="{{ route('platform.course', $course) }}" wire:navigate class="font-medium text-accent-dark underline">{{ $course->title }}</a></td>
-                    <td>{{ $course->category?->name ?? '—' }}</td>
+                    <td><a href="{{ route('platform.course', $course) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $course->title }}</a></td>
+                    <td>{{ $course->category?->name ?? '–' }}</td>
                     <td>{{ $course->is_available_by_default ? 'Every practice' : 'Selected practices' }}</td>
+                    <td class="whitespace-nowrap">{{ $course->updated_at->format('M j, Y') }}</td>
                     <td><x-ui.badge :tone="$course->status->tone()">{{ $course->status->label() }}</x-ui.badge></td>
                 </tr>
             @endforeach
         </x-ui.table>
         {{ $courses->links() }}
     @endif
+
+    <x-ui.modal name="course" title="New course" submit="create">
+        <x-ui.field name="title" label="Title" hint="It starts as a draft that no practice sees." required><x-ui.input name="title" wire:model="title" maxlength="255" /></x-ui.field>
+        <x-slot:actions>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'course' })">Cancel</x-ui.button>
+            <x-ui.button type="submit">Create course</x-ui.button>
+        </x-slot:actions>
+    </x-ui.modal>
 </div>

@@ -104,10 +104,10 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
                 <x-slot:head><th scope="col">Practice</th><th scope="col">Available</th><th scope="col">From</th><th scope="col">Until</th><th scope="col"><span class="sr-only">Action</span></th></x-slot:head>
                 @foreach ($settings as $setting)
                     <tr wire:key="setting-{{ $setting->id }}">
-                        <td>{{ $setting->company->name }}<span class="block text-xs text-empower-muted">{{ $setting->company->partner->label() }} {{ $setting->company->external_practice_id }}</span></td>
+                        <td>{{ $setting->company->name }}<span class="block text-xs text-empower-subtle">{{ $setting->company->partner->label() }} {{ $setting->company->external_practice_id }}</span></td>
                         <td><x-ui.badge :tone="$setting->is_available ? 'success' : 'danger'">{{ $setting->is_available ? 'Yes' : 'No' }}</x-ui.badge></td>
-                        <td>{{ $setting->available_from?->format('M j, Y') ?? '—' }}</td>
-                        <td>{{ $setting->available_until?->format('M j, Y') ?? '—' }}</td>
+                        <td class="whitespace-nowrap">{{ $setting->available_from?->format('M j, Y') ?? '–' }}</td>
+                        <td class="whitespace-nowrap">{{ $setting->available_until?->format('M j, Y') ?? '–' }}</td>
                         <td class="text-right"><x-ui.button variant="ghost" wire:click="removeException({{ $setting->company_id }})">Remove<span class="sr-only"> {{ $setting->company->name }}</span></x-ui.button></td>
                     </tr>
                 @endforeach

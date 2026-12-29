@@ -10,16 +10,15 @@
             You are not an active member of any practice. Ask your practice's admin, or contact Empower support.
         </x-ui.empty-state>
     @else
-        <ul class="grid gap-4 sm:grid-cols-2">
+        <ul class="max-w-2xl divide-y divide-empower-border border-t-2 border-b border-t-navy border-b-empower-border">
             @foreach ($companies as $company)
-                <li>
-                    <x-ui.card :title="$company->name">
-                        <form method="POST" action="{{ route('companies.switch') }}">
-                            @csrf
-                            <input type="hidden" name="company" value="{{ $company->id }}">
-                            <x-ui.button type="submit">Open<span class="sr-only"> {{ $company->name }}</span></x-ui.button>
-                        </form>
-                    </x-ui.card>
+                <li class="flex items-center justify-between gap-4 px-3 py-3">
+                    <span class="min-w-0 font-medium break-words text-navy">{{ $company->name }}</span>
+                    <form method="POST" action="{{ route('companies.switch') }}">
+                        @csrf
+                        <input type="hidden" name="company" value="{{ $company->id }}">
+                        <x-ui.button type="submit" variant="secondary">Open<span class="sr-only"> {{ $company->name }}</span></x-ui.button>
+                    </form>
                 </li>
             @endforeach
         </ul>

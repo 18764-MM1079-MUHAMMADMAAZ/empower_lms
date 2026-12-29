@@ -1,12 +1,10 @@
 @props(['tone' => 'neutral'])
 
-<span {{ $attributes->class([
-    'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
-    match ($tone) {
-        'success' => 'bg-success-soft text-success',
-        'warning' => 'bg-warning-soft text-warning',
-        'danger' => 'bg-danger-soft text-danger',
-        'info' => 'bg-info-soft text-info',
-        'neutral' => 'bg-neutral-soft text-empower-subtle',
-    },
-]) }}>{{ $slot }}</span>
+{{-- A status: a mark in its colour and a word, so that it never depends on the colour. --}}
+<span {{ $attributes->merge(['class' => 'inline-flex items-center gap-2 text-sm font-medium whitespace-nowrap text-empower-text']) }}><span aria-hidden="true" @class(['size-2 shrink-0 rounded-[2px]', match ($tone) {
+    'success' => 'bg-success',
+    'warning' => 'bg-warning-mark',
+    'danger' => 'bg-danger',
+    'info' => 'bg-accent-dark',
+    'neutral' => 'border border-empower-field',
+}])></span>{{ $slot }}</span>

@@ -1,8 +1,8 @@
 {{-- Made-up people only. Local only: see DemoSignInController. --}}
 <x-layouts::guest title="Demo sign-in">
     <x-ui.card>
-        <h1 class="text-center text-2xl font-bold text-navy">Sign in as a demo person</h1>
-        <p class="text-center text-sm text-empower-muted">For development on this computer only. It does not exist on a live site.</p>
+        <h1 class="text-[1.375rem] leading-tight font-semibold tracking-tight text-navy">Sign in as a demo person</h1>
+        <p class="text-center text-sm text-empower-subtle">For development on this computer only. It does not exist on a live site.</p>
 
         @if ($people->isEmpty())
             <x-ui.alert title="No demo people yet">Run <code>php artisan db:seed</code> to add them.</x-ui.alert>
@@ -13,10 +13,10 @@
                         <div class="min-w-0 text-sm">
                             <p class="font-semibold text-empower-text">{{ $person['name'] }}</p>
                             @if ($person['isPlatformAdmin'])
-                                <p class="text-empower-muted">Super admin: manages the whole LMS</p>
+                                <p class="text-empower-subtle">Super admin: manages the whole LMS</p>
                             @endif
                             @foreach ($person['places'] as $place)
-                                <p class="text-empower-muted">{{ $place }}</p>
+                                <p class="text-empower-subtle">{{ $place }}</p>
                             @endforeach
                         </div>
                         <form method="POST" action="{{ route('dev.sign-in') }}">
