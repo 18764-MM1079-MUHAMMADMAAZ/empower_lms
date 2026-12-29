@@ -101,7 +101,7 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         @if ($previous = $outline->previous($lesson))
-                            <x-ui.button variant="secondary" :href="route('training.lesson', [$enrollment, $previous])" wire:navigate>Previous</x-ui.button>
+                            <x-ui.button variant="secondary" :href="route('training.lesson', [$enrollment, $previous])" wire:navigate>Previous lesson</x-ui.button>
                         @endif
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
@@ -111,7 +111,7 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
                             <x-ui.button wire:click="done">Mark as done</x-ui.button>
                         @endif
                         @if (($next = $outline->next($lesson)) && ! $outline->isLocked($next))
-                            <x-ui.button :variant="$outline->isDone($lesson) ? 'primary' : 'ghost'" :href="route('training.lesson', [$enrollment, $next])" wire:navigate>Next</x-ui.button>
+                            <x-ui.button :variant="$outline->isDone($lesson) ? 'primary' : 'ghost'" :href="route('training.lesson', [$enrollment, $next])" wire:navigate>Next lesson</x-ui.button>
                         @elseif ($next === null && $outline->isDone($lesson))
                             <x-ui.button :href="route('training', $enrollment)" wire:navigate>Back to the course</x-ui.button>
                         @endif

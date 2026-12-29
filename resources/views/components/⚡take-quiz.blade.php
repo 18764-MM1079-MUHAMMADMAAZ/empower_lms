@@ -24,16 +24,55 @@ new class extends Component
     /** @var array<int, string|list<string>> the chosen options by question */
     public array $answers = [];
 
+    /** The question that is shown, from 1. One more than there are questions is the overview at the end. */
+    #[Locked]
+    public int $step = 1;
+
+    /** Goes only to questions without an answer: somebody comes back to those they skipped. */
+    #[Locked]
+    public bool $isReturning = false;
+
     public function mount(): void
     {
-        $this->fill(['answers' => $this->chosen($this->open())]);
+        $this->goOn($this->open());
     }
 
     public function start(TakeQuiz $quiz): void
     {
         $this->resetErrorBag();
         $attempt = $quiz->start(auth()->user(), $this->company(), $this->enrollmentId, $this->lessonId);
-        $this->answers = $this->chosen($attempt->isOpen() ? $attempt : null);
+        $this->goOn($attempt->isOpen() ? $attempt : null);
+        $this->dispatch('question-shown');
+    }
+
+    /** To the next question. One without an answer is skipped by this, and listed at the end. */
+    public function next(): void
+    {
+        $this->show($this->isReturning ? $this->unansweredAfter($this->step) : $this->step + 1);
+    }
+
+    public function previous(): void
+    {
+        $this->isReturning = false;
+        $this->show($this->step - 1);
+    }
+
+    public function answerSkipped(): void
+    {
+        $this->isReturning = true;
+        $this->show($this->unansweredAfter(0));
+    }
+
+    /** From the overview to one question, and back to the overview after it. */
+    public function goTo(int $step): void
+    {
+        $this->isReturning = true;
+        $this->show($step);
+    }
+
+    public function overview(): void
+    {
+        $this->show(count($this->answers) + 1);
     }
 
     /** Each choice is kept at once, so nothing is lost when the page or the time ends. */
@@ -55,6 +94,33 @@ new class extends Component
             $this->answers = [];
             $this->dispatch('quiz-handed-in');
         }
+    }
+
+    private function show(int $step): void
+    {
+        $this->resetErrorBag();
+        $this->step = max(1, min($step, count($this->answers) + 1));
+        $this->dispatch('question-shown');
+    }
+
+    /** Where somebody starts, or left off. */
+    private function goOn(?QuizAttempt $attempt): void
+    {
+        $this->answers = $this->chosen($attempt);
+        $this->isReturning = array_filter($this->answers) !== [];
+        $this->step = $this->unansweredAfter(0);
+    }
+
+    /** The next question without an answer, or else the overview. The questions of an attempt are numbered from 1. */
+    private function unansweredAfter(int $step): int
+    {
+        foreach ($this->answers as $number => $chosen) {
+            if ($number > $step && in_array($chosen, ['', []], true)) {
+                return $number;
+            }
+        }
+
+        return count($this->answers) + 1;
     }
 
     private function company(): Company
@@ -100,7 +166,9 @@ new class extends Component
 
         return $this->view([
             'quiz' => $quiz,
-            'questions' => $open?->questionsShown() ?? [],
+            'questions' => $questions = $open?->questionsShown() ?? [],
+            'question' => $questions[$this->step - 1] ?? null,
+            'answered' => array_map(fn (array $question): bool => ! in_array($this->answers[$question['id']] ?? '', ['', []], true), $questions),
             // From the server's clock; the one of the computer may be wrong.
             'secondsLeft' => $open?->expires_at === null ? null : max(0, (int) now()->diffInSeconds($open->expires_at)),
             'attemptId' => $open?->id,
@@ -113,7 +181,8 @@ new class extends Component
 };
 ?>
 
-<div class="flex flex-col gap-5">
+{{-- Makes it harder to hand the questions to someone else or to an AI tool. It cannot stop a screenshot, so the score never relies on it. --}}
+<div class="flex flex-col gap-5 select-none" x-data x-on:copy.prevent x-on:cut.prevent x-on:contextmenu.prevent x-on:dragstart.prevent>
     @error('quiz')<x-ui.alert tone="danger">{{ $message }}</x-ui.alert>@enderror
     @error('lesson')<x-ui.alert tone="danger">{{ $message }}</x-ui.alert>@enderror
 
@@ -128,25 +197,67 @@ new class extends Component
             </div>
         @endif
 
-        <form wire:submit="handIn" wire:key="attempt-{{ $attemptId }}" class="flex flex-col gap-6">
-            @foreach ($questions as $question)
-                @php($isMultiple = $question['type'] === QuestionType::Multiple->value)
-                <fieldset class="flex min-w-0 flex-col gap-2" wire:key="question-{{ $attemptId }}-{{ $question['id'] }}">
-                    <legend class="mb-1 font-semibold whitespace-pre-line text-navy">{{ $loop->iteration }}. {{ $question['text'] }}</legend>
-                    @if ($isMultiple)<p class="text-xs text-empower-subtle">Choose all that are right.</p>@endif
-                    @foreach ($question['options'] as $option)
-                        <label class="flex min-h-10 items-center gap-3 rounded-lg border border-empower-border px-3 py-2 text-sm hover:bg-page has-checked:border-accent-dark has-checked:bg-page">
-                            <input type="{{ $isMultiple ? 'checkbox' : 'radio' }}" name="question-{{ $question['id'] }}" value="{{ $option['id'] }}" wire:model.live="answers.{{ $question['id'] }}" class="size-4 shrink-0 accent-navy">
-                            <span class="min-w-0 break-words">{{ $option['text'] }}</span>
-                        </label>
-                    @endforeach
-                </fieldset>
-            @endforeach
-            <div class="flex flex-wrap items-center gap-3">
-                <x-ui.button type="submit">Hand in</x-ui.button>
-                <span class="text-xs text-empower-subtle">Your answers are kept as you choose them. A question without an answer counts as wrong.</span>
+        @php([$total, $done] = [count($questions), count(array_filter($answered))])
+        <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+                <p class="font-semibold text-navy">{{ $question === null ? 'Before you hand in' : "Question {$step} of {$total}" }}</p>
+                <p class="text-empower-subtle">{{ $done }} answered</p>
             </div>
-        </form>
+            <div class="h-1.5 overflow-hidden rounded-full bg-neutral-soft" aria-hidden="true"><div class="h-full rounded-full bg-accent transition-[width]" style="width: {{ round(100 * $done / $total) }}%"></div></div>
+        </div>
+
+        {{-- The next question gets the focus, so that the keyboard and screen readers go on there. --}}
+        <div class="print:hidden" x-data x-on:question-shown.window="setTimeout(() => $el.querySelector('[data-focus]')?.focus({ preventScroll: true }), 50)">
+            @if ($question !== null)
+                @php($isMultiple = $question['type'] === QuestionType::Multiple->value)
+                <form wire:submit="next" wire:key="question-{{ $attemptId }}-{{ $question['id'] }}" class="flex flex-col gap-6">
+                    <fieldset class="flex min-w-0 flex-col gap-2">
+                        <legend data-focus tabindex="-1" class="pb-4 text-lg leading-snug font-semibold whitespace-pre-line text-navy outline-none">{{ $question['text'] }}</legend>
+                        @if ($isMultiple)<p class="text-xs text-empower-subtle">Choose all that are right.</p>@endif
+                        @foreach ($question['options'] as $option)
+                            <label wire:key="option-{{ $option['id'] }}" class="flex min-h-11 items-center gap-3 rounded-lg border border-empower-border px-4 py-2.5 text-sm hover:bg-page has-checked:border-navy has-checked:bg-info-soft">
+                                <input type="{{ $isMultiple ? 'checkbox' : 'radio' }}" name="question-{{ $question['id'] }}" value="{{ $option['id'] }}" wire:model.live="answers.{{ $question['id'] }}" class="size-4 shrink-0 accent-navy">
+                                <span class="min-w-0 break-words">{{ $option['text'] }}</span>
+                            </label>
+                        @endforeach
+                    </fieldset>
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-empower-border pt-5">
+                        <x-ui.button variant="secondary" wire:click="previous" :disabled="$step === 1">Previous question</x-ui.button>
+                        <div class="flex flex-wrap gap-2">
+                            @if ($isReturning)<x-ui.button variant="secondary" wire:click="overview">Overview</x-ui.button>@endif
+                            @if ($answered[$step - 1])
+                                <x-ui.button type="submit" wire:key="next">{{ $step === $total ? 'Continue' : 'Next question' }}</x-ui.button>
+                            @else
+                                <x-ui.button type="submit" variant="secondary" wire:key="skip">Skip for now</x-ui.button>
+                            @endif
+                        </div>
+                    </div>
+                </form>
+            @else
+                <div wire:key="overview-{{ $attemptId }}" class="flex flex-col gap-6">
+                    <div class="flex flex-col gap-1">
+                        <h2 data-focus tabindex="-1" class="text-lg leading-snug font-semibold text-navy outline-none">{{ $done === $total ? 'You have answered every question' : trans_choice('{1} 1 question has no answer yet|[2,*] :count questions have no answer yet', $total - $done) }}</h2>
+                        <p class="text-sm text-empower-subtle">{{ $done === $total ? 'Hand in to see your result, or select a question to change your answer.' : 'A question without an answer counts as wrong. You see your result after you hand in.' }}</p>
+                    </div>
+                    <ol class="flex flex-wrap gap-2">
+                        @foreach ($answered as $index => $isAnswered)
+                            <li wire:key="number-{{ $index }}"><button type="button" wire:click="goTo({{ $index + 1 }})" @class(['size-11 rounded-lg border text-sm font-semibold tabular-nums', $isAnswered ? 'border-navy bg-info-soft text-navy hover:bg-page' : 'border-dashed border-empower-field bg-white text-empower-text hover:bg-page'])><span class="sr-only">Question </span>{{ $index + 1 }}<span class="sr-only">, {{ $isAnswered ? 'answered' : 'no answer yet' }}</span></button></li>
+                        @endforeach
+                    </ol>
+                    @if ($done < $total)
+                        <p class="-mt-3 text-xs text-empower-subtle" aria-hidden="true">Filled: answered. Dashed: no answer yet.</p>
+                    @endif
+                    <div class="flex flex-wrap items-center gap-2 border-t border-empower-border pt-5">
+                        @if ($done < $total)
+                            <x-ui.button wire:click="answerSkipped">Answer skipped questions</x-ui.button>
+                            <x-ui.button variant="secondary" wire:click="handIn" wire:confirm="{{ trans_choice('{1} 1 question has no answer and counts|[2,*] :count questions have no answer and count', $total - $done) }} as wrong. Hand in now?">Hand in anyway</x-ui.button>
+                        @else
+                            <x-ui.button wire:click="handIn">Hand in</x-ui.button>
+                        @endif
+                    </div>
+                </div>
+            @endif
+        </div>
     @else
         @if ($last !== null)
             <x-ui.alert :tone="$isPassed ? 'success' : 'warning'" :title="$isPassed ? 'You passed this quiz' : 'Not passed yet'">
@@ -157,7 +268,9 @@ new class extends Component
         @unless ($isPassed)
             <ul class="flex flex-col gap-1 text-sm">
                 <li>{{ trans_choice('{1} 1 question|[2,*] :count questions', $quiz->questions_per_attempt === null ? $quiz->questions_count : min($quiz->questions_per_attempt, $quiz->questions_count)) }}</li>
-                <li>You need {{ $quiz->pass_percent }}% to pass.</li>
+                <li>They come one at a time. You can skip one and answer it at the end.</li>
+                <li>You need {{ $quiz->pass_percent }}% to pass. You see the result after you hand in.</li>
+                <li>The questions and answers cannot be copied or printed.</li>
                 @if ($quiz->time_limit_minutes !== null)<li>You have {{ trans_choice('{1} 1 minute|[2,*] :count minutes', $quiz->time_limit_minutes) }}. The time runs on when you leave the page.</li>@endif
                 <li>{{ $left === null ? 'You can try as often as you like.' : 'Attempts left: '.$left }}</li>
             </ul>
@@ -169,7 +282,7 @@ new class extends Component
         @endunless
 
         @if ($last !== null)
-            <details class="text-sm">
+            <details class="text-sm print:hidden">
                 <summary class="cursor-pointer font-medium text-accent-dark">Your last answers</summary>
                 <ol class="mt-3 flex flex-col gap-3">
                     @foreach ($last->questionsShown() as $question)

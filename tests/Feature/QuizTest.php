@@ -92,6 +92,40 @@ class QuizTest extends TestCase
         $this->page()->assertDontSee('Try again')->call('start')->assertHasErrors('quiz');
     }
 
+    public function test_questions_come_one_at_a_time_and_skipped_ones_at_the_end(): void
+    {
+        $this->quiz();
+        $page = $this->page()->call('start')->assertSee(['Question 1 of 3', 'Colour of the sky?', 'Skip for now'])->assertDontSee(['Which are even?', 'Hand in'])
+            ->set('answers.1', '1')->assertSee('Next question')->assertDontSee(['Skip for now', 'Right', 'Wrong'])
+            ->call('next')->assertSee('Which are even?')->assertDontSee('Colour of the sky?')
+            ->call('next')->assertSee('Water is wet.')->set('answers.3', '1')->assertSee('Continue')
+            ->call('next')->assertSee(['1 question has no answer yet', 'Answer skipped questions', 'Hand in anyway'])->assertDontSee(['Right', 'Wrong', '%)']);
+
+        // Only the skipped one comes again, and then the overview.
+        $page->call('answerSkipped')->assertSee('Which are even?')->set('answers.2', ['2', '3'])->call('next')->assertSee('You have answered every question');
+
+        // An answer can be changed until the end.
+        $page->call('goTo', 1)->assertSee('Colour of the sky?')->set('answers.1', '2')->call('next')->assertSee('You have answered every question');
+        $this->assertTrue(QuizAttempt::query()->sole()->isOpen());
+        $page->call('handIn')->assertSee(['You passed this quiz', '100%']);
+    }
+
+    public function test_questions_cannot_be_selected_copied_or_printed(): void
+    {
+        $this->quiz();
+
+        $this->page()->assertSee('cannot be copied or printed')->call('start')->assertSeeHtml(['select-none', 'x-on:copy.prevent', 'x-on:contextmenu.prevent', 'print:hidden']);
+    }
+
+    public function test_someone_who_comes_back_goes_on_where_an_answer_is_missing(): void
+    {
+        $this->quiz();
+        $this->page()->call('start')->call('next')->set('answers.2', ['2']);
+
+        $this->page()->assertSee('Colour of the sky?')->call('next')->assertSee('Water is wet.')->call('previous')->assertSee('Which are even?')
+            ->call('goTo', 99)->assertSee('2 questions have no answer yet')->call('goTo', -5)->assertSee('Question 1 of 3');
+    }
+
     public function test_the_right_answers_never_reach_the_browser(): void
     {
         $this->quiz();
@@ -211,7 +245,7 @@ class QuizTest extends TestCase
 
         // A change to the quiz does not reach an attempt that has begun.
         app(QuizWriter::class)->save($this->lesson, app(QuizWriter::class)->check(['questions' => [['type' => 'true_false', 'text' => 'New?', 'one' => '0']]] + app(QuizWriter::class)->form($quiz)));
-        $this->page()->assertSet('answers', [1 => '2', 2 => ['3'], 3 => ''])->assertSee('Which are even?')->assertDontSee('New?')->assertSee('* 1000, left: 360', false)
+        $this->page()->assertSet('answers', [1 => '2', 2 => ['3'], 3 => ''])->assertSee('Water is wet.')->assertDontSee('New?')->assertSee('* 1000, left: 360', false)
             ->call('start')->assertSet('answers.1', '2');
         $this->assertDatabaseCount('quiz_attempts', 1);
         $this->page()->call('handIn')->assertSee('33%')->call('start')->assertSee('New?');
