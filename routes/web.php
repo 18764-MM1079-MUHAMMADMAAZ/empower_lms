@@ -68,6 +68,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/policies/{policy}', 'pages::policy')->name('policy')->whereNumber('policy');
         Route::livewire('/company/policies', 'pages::company.policies')->name('company.policies');
         Route::livewire('/company/policies/{policy}', 'pages::company.policy')->name('company.policy')->whereNumber('policy');
+        Route::livewire('/company/sessions', 'pages::company.sessions')->name('company.sessions');
+        Route::livewire('/company/sessions/{session}', 'pages::company.session')->name('company.session')->whereNumber('session');
         Route::livewire('/company/learning-paths', 'pages::company.paths')->name('company.paths');
         Route::livewire('/company/learning-paths/{path}', 'pages::company.path')->name('company.path')->whereNumber('path');
         Route::livewire('/company/courses', 'pages::company.courses')->name('company.courses');
@@ -86,6 +88,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/courses/{course}/preview', 'pages::platform.course-preview')->name('course.preview')->whereNumber('course');
         Route::livewire('/policies', 'pages::platform.policies')->name('policies');
         Route::livewire('/policies/{policy}', 'pages::platform.policy')->name('policy')->whereNumber('policy');
+        Route::livewire('/sessions', 'pages::platform.sessions')->name('sessions');
+        Route::livewire('/sessions/{session}', 'pages::platform.session')->name('session')->whereNumber('session');
         Route::livewire('/learning-paths', 'pages::platform.paths')->name('paths');
         Route::livewire('/learning-paths/{path}', 'pages::platform.path')->name('path')->whereNumber('path');
         Route::livewire('/course-rules', 'pages::platform.rules')->name('rules');

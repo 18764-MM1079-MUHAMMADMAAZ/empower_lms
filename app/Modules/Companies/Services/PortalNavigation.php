@@ -17,7 +17,7 @@ class PortalNavigation
 {
     private const array PLATFORM = [
         'Platform' => ['platform.overview' => 'Platform overview', 'platform.reports' => 'All reports', 'platform.companies' => 'All companies'],
-        'Global training' => ['platform.courses' => 'Global courses', 'platform.paths' => 'Global learning paths', 'platform.rules' => 'Global course rules', 'platform.policies' => 'Global policies', 'platform.categories' => 'Course categories', 'platform.certificates' => 'Certificate designs', 'platform.banners' => 'Banners'],
+        'Global training' => ['platform.courses' => 'Global courses', 'platform.paths' => 'Global learning paths', 'platform.sessions' => 'Global sessions', 'platform.rules' => 'Global course rules', 'platform.policies' => 'Global policies', 'platform.categories' => 'Course categories', 'platform.certificates' => 'Certificate designs', 'platform.banners' => 'Banners'],
         'Access' => ['platform.roles' => 'Roles', 'platform.permissions' => 'Permissions'],
         'Requests' => ['platform.setups' => 'Account setups', 'platform.approvals' => 'All role requests'],
         'Marketplace' => ['platform.events' => 'Marketplace events', 'platform.reconciliation' => 'Marketplace comparison'],
@@ -35,6 +35,8 @@ class PortalNavigation
         'policy' => 'policies',
         'company.policy' => 'company.policies',
         'platform.policy' => 'platform.policies',
+        'company.session' => 'company.sessions',
+        'platform.session' => 'platform.sessions',
         'company.path' => 'company.paths',
         'platform.path' => 'platform.paths',
         'platform.company' => 'platform.companies',
@@ -103,6 +105,7 @@ class PortalNavigation
                 'company.enrollments' => $may(CompanyPermission::ManageEnrollments) ? 'Enrollments' : null,
                 'company.courses' => $courses ? 'Courses' : null,
                 'company.paths' => $courses ? 'Learning paths' : null,
+                'company.sessions' => $courses ? 'Sessions' : null,
                 'company.rules' => $courses ? 'Course rules' : null,
                 'company.policies' => $courses ? 'Practice policies' : null,
             ],

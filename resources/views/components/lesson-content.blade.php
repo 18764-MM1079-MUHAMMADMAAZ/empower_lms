@@ -6,6 +6,10 @@
         {{-- Cleaned by LessonText when it was saved. --}}
         <div class="lesson-text">{!! $lesson->body !!}</div>
         @break
+    @case (\App\Modules\Courses\Enums\LessonType::Session)
+        {{-- Learners also get the choose-session component. --}}
+        @if ($lesson->body !== null)<div class="lesson-text">{!! $lesson->body !!}</div>@elseif ($showAnswers)<p class="text-sm">Learners choose one of the dates here.</p>@endif
+        @break
     @case (\App\Modules\Courses\Enums\LessonType::VideoLink)
         <iframe src="{{ $lesson->videoLink()->playerUrl() }}" title="{{ $lesson->title }}" loading="lazy" allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" class="aspect-video w-full rounded-xl border-0 bg-navy-dark"></iframe>
         @break

@@ -27,6 +27,9 @@ use App\Modules\Reports\Data\ReportFilters;
 use App\Modules\Reports\Enums\ReportKind;
 use App\Modules\Reports\Services\ReportBuilder;
 use App\Modules\Roles\Enums\AccessRole;
+use App\Modules\TrainingSessions\Enums\BookingState;
+use App\Modules\TrainingSessions\Models\SessionBooking;
+use App\Modules\TrainingSessions\Models\TrainingSession;
 use Database\Seeders\ReferenceDataSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -91,6 +94,15 @@ class ReportTest extends TestCase
         $policy = $manage->create(null, 'Privacy policy', $platformAdmin = $this->platformAdmin());
         $manage->save($policy, 'Privacy policy', 'Keep it safe.', null, $platformAdmin);
         $manage->publish($policy, true, $platformAdmin);
+
+        $talk = Lesson::factory()->for(CourseSection::factory()->for(Course::factory()->create(['title' => 'Fire drill'])), 'section')->create(['title' => 'Talk', 'type' => LessonType::Session, 'body' => null, 'is_required' => false]);
+        $session = (new TrainingSession)->forceFill(['lesson_id' => $talk->id, 'course_id' => $talk->course_id, 'starts_at' => '2026-05-10 14:00:00', 'ends_at' => '2026-05-10 15:00:00', 'place' => 'Room 2', 'created_by' => $platformAdmin->id]);
+        $session->save();
+
+        foreach ([$this->ann, $this->stranger] as $member) {
+            $attended = Enrollment::query()->where('company_member_id', $member->id)->sole();
+            (new SessionBooking)->forceFill(['training_session_id' => $session->id, 'enrollment_id' => $attended->id, 'state' => BookingState::Attended, 'booked_by' => $platformAdmin->id, 'booked_at' => '2026-05-02'])->save();
+        }
 
         $open = Enrollment::factory()->for($this->bob, 'member')->for($this->course)->create(['enrolled_at' => '2026-06-05 12:00:00', 'due_on' => '2026-06-08']);
         DB::table('lesson_progress')->insert(['enrollment_id' => $open->id, 'lesson_id' => $lessons[0]->id, 'course_id' => $this->course->id, 'opened_at' => now(), 'completed_at' => now()]);

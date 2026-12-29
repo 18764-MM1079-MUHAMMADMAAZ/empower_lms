@@ -32,8 +32,8 @@ class RecordLesson
         return $this->course->change($user, $company, $enrollmentId, function (Enrollment $enrollment) use ($user, $lessonId): bool {
             $lesson = $this->course->lesson($enrollment, $lessonId);
 
-            if ($lesson->type === LessonType::Quiz) {
-                throw ValidationException::withMessages(['lesson' => 'Pass the quiz to finish this lesson.']);
+            if (! $lesson->type->isFinishedByLearner()) {
+                throw ValidationException::withMessages(['lesson' => $lesson->type === LessonType::Quiz ? 'Pass the quiz to finish this lesson.' : 'This lesson is finished once your trainer has noted that you came.']);
             }
 
             $this->save($enrollment, $lesson, true);

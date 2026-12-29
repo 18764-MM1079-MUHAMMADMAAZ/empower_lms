@@ -18,6 +18,7 @@ use App\Modules\Courses\Services\LessonFileInspector;
 use App\Modules\Courses\Services\LessonText;
 use App\Modules\Learning\Jobs\FinishDoneCourses;
 use App\Modules\Quizzes\Services\QuizWriter;
+use App\Modules\TrainingSessions\Models\TrainingSession;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -174,6 +175,10 @@ class ManageContent
                 throw ValidationException::withMessages(['content' => 'A published course needs at least one lesson. Archive the course instead.']);
             }
 
+            if (TrainingSession::query()->upcoming()->where('lesson_id', $lesson->id)->exists()) {
+                throw ValidationException::withMessages(['content' => 'Sessions are planned for this lesson. Cancel them first.']);
+            }
+
             $lesson->delete();
             $this->audit->record(AuditAction::CourseContentChanged, $lesson, $course->owner_company_id, $by, ['title' => $lesson->title], ['change' => 'lesson removed']);
             // It may have been the last one that someone was missing.
@@ -227,7 +232,7 @@ class ManageContent
             return ['embed_host' => $link->host, 'embed_id' => $link->id, 'embed_key' => $link->key];
         }
 
-        if ($type !== LessonType::Text) {
+        if (! in_array($type, [LessonType::Text, LessonType::Session], true)) {
             return [];
         }
 
@@ -236,6 +241,10 @@ class ManageContent
         }
 
         $body = $this->text->clean((string) $draft->body);
+
+        if ($type === LessonType::Session) {
+            return ['body' => $this->text->isEmpty($body) ? null : $body];
+        }
 
         return $this->text->isEmpty($body) ? throw ValidationException::withMessages(['body' => 'Write the text of this lesson.']) : ['body' => $body];
     }

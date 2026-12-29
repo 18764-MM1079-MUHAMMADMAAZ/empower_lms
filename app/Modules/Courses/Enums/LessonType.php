@@ -10,6 +10,7 @@ enum LessonType: string
     case Pdf = 'pdf';
     case Document = 'document';
     case Quiz = 'quiz';
+    case Session = 'session';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum LessonType: string
             self::Pdf => 'PDF',
             self::Document => 'Word, Excel or PowerPoint file',
             self::Quiz => 'Quiz',
+            self::Session => 'Classroom or webinar',
         };
     }
 
@@ -32,7 +34,14 @@ enum LessonType: string
             self::Pdf => 'PDF',
             self::Document => 'File to download',
             self::Quiz => 'Quiz',
+            self::Session => 'Classroom or webinar',
         };
+    }
+
+    /** Whether learners finish it by saying so. A quiz is passed, and a trainer notes who came to a session. */
+    public function isFinishedByLearner(): bool
+    {
+        return ! in_array($this, [self::Quiz, self::Session], true);
     }
 
     public function hasFile(): bool

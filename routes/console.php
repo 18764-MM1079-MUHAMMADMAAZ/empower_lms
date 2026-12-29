@@ -13,6 +13,7 @@ use App\Modules\Learning\Jobs\FinishDoneCourses;
 use App\Modules\Notifications\Models\StoredNotification;
 use App\Modules\Quizzes\Jobs\CloseOverdueAttempts;
 use App\Modules\Reports\Models\ReportExport;
+use App\Modules\TrainingSessions\Jobs\RemindOfSessions;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -31,6 +32,7 @@ Schedule::call(fn () => RunPracticeTask::everywhere(PracticeTask::Renew))->name(
 Schedule::call(fn () => RunPracticeTask::everywhere(PracticeTask::Remind))->name('remind-learners')->dailyAt('07:00')->timezone(config('app.local_timezone'))->onOneServer();
 Schedule::call(fn () => RunPracticeTask::everywhere(PracticeTask::TellAdmins))->name('tell-admins-who-is-late')->weeklyOn(1, '07:15')->timezone(config('app.local_timezone'))->onOneServer();
 Schedule::call(fn () => RunPracticeTask::everywhere(PracticeTask::RemindOfPolicies))->name('remind-of-policies')->weeklyOn(1, '07:30')->timezone(config('app.local_timezone'))->onOneServer();
+Schedule::job(new RemindOfSessions)->name('remind-of-sessions')->dailyAt('07:00')->timezone(config('app.local_timezone'))->onOneServer();
 Schedule::job(new FinishDoneCourses)->name('finish-done-courses')->dailyAt('01:00')->timezone(config('app.local_timezone'))->onOneServer();
 Schedule::job(new CloseOverdueAttempts)->name('close-overdue-attempts')->everyTenMinutes()->onOneServer();
 // The second time only when the first was broken off by a fault that may have passed.

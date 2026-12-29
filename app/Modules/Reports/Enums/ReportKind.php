@@ -14,6 +14,7 @@ enum ReportKind: string
     case Overdue = 'overdue';
     case QuizResults = 'quiz_results';
     case Certificates = 'certificates';
+    case Attendance = 'attendance';
     case Policies = 'policies';
     case Roles = 'roles';
     case Suspensions = 'suspensions';
@@ -35,6 +36,7 @@ enum ReportKind: string
             self::Overdue => 'Late training',
             self::QuizResults => 'Quiz results',
             self::Certificates => 'Certificates',
+            self::Attendance => 'Session attendance',
             self::Policies => 'Policies',
             self::Roles => 'Roles',
             self::Suspensions => 'Suspensions',
@@ -52,6 +54,7 @@ enum ReportKind: string
             self::Overview => 'Every active person and every course at one glance.',
             self::Courses => 'How far the active people are with each course.',
             self::Overdue => 'Active people who did not finish by the due date. Those who wait longest come first.',
+            self::Attendance => 'Who had a place in a classroom session or webinar, and who came.',
             self::Policies => 'Which policies the active people have confirmed. Those who still have to come first.',
             default => null,
         };
@@ -75,6 +78,7 @@ enum ReportKind: string
             self::Enrollments, self::Unfinished, self::Courses => 'Enrolled',
             self::Finished, self::Certificates => 'Finished',
             self::QuizResults => 'Handed in',
+            self::Attendance => 'Held',
             self::Suspensions => 'Suspended',
             self::Packages => 'Starts',
             self::FailedSetups => 'Asked',
@@ -85,12 +89,12 @@ enum ReportKind: string
 
     public function isAboutPeople(): bool
     {
-        return in_array($this, [self::People, self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::Overdue, self::QuizResults, self::Certificates, self::Policies, self::Roles, self::Suspensions], true);
+        return in_array($this, [self::People, self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::Overdue, self::QuizResults, self::Certificates, self::Attendance, self::Policies, self::Roles, self::Suspensions], true);
     }
 
     public function isAboutCourses(): bool
     {
-        return in_array($this, [self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::Overdue, self::QuizResults, self::Certificates], true);
+        return in_array($this, [self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::Overdue, self::QuizResults, self::Certificates, self::Attendance], true);
     }
 
     /** Only for the people who run the whole LMS. */

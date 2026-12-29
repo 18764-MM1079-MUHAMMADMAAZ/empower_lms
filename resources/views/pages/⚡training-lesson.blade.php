@@ -95,6 +95,7 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
                         <livewire:take-quiz :enrollment-id="$enrollment->id" :lesson-id="$lesson->id" wire:key="quiz-{{ $lesson->id }}" />
                     @else
                         <x-lesson-content :$lesson />
+                        @if ($lesson->type === LessonType::Session)<livewire:choose-session :enrollment-id="$enrollment->id" :lesson-id="$lesson->id" wire:key="session-{{ $lesson->id }}" />@endif
                     @endif
                 </x-ui.card>
 
@@ -107,7 +108,7 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
                     <div class="flex flex-wrap items-center gap-3">
                         @if ($outline->isDone($lesson))
                             <x-ui.badge tone="success">Done</x-ui.badge>
-                        @elseif ($lesson->type !== LessonType::Quiz && ! $isLocked)
+                        @elseif ($lesson->type->isFinishedByLearner() && ! $isLocked)
                             <x-ui.button wire:click="done">Mark as done</x-ui.button>
                         @endif
                         @if (($next = $outline->next($lesson)) && ! $outline->isLocked($next))

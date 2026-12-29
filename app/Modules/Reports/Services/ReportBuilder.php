@@ -26,6 +26,7 @@ use App\Modules\Reports\Enums\TrainingState;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
 use App\Modules\Roles\Services\CompanyAccess;
+use App\Modules\TrainingSessions\Enums\BookingState;
 use App\Support\LocalTime;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -82,6 +83,7 @@ class ReportBuilder
             ReportKind::Overdue => $this->overdue(),
             ReportKind::QuizResults => $this->quizResults(),
             ReportKind::Certificates => $this->certificates(),
+            ReportKind::Attendance => $this->attendance(),
             ReportKind::Policies => $this->policies(),
             ReportKind::Roles => $this->roles(),
             ReportKind::Suspensions => $this->suspensions(),
@@ -169,6 +171,7 @@ class ReportBuilder
             ReportKind::Overdue => [...$person, ...$company, 'department' => ['Department', 'text'], ...$course, 'enrolled' => ['Enrolled', 'date'], 'due' => ['Due', 'day'], 'days' => ['Days late', 'number']],
             ReportKind::QuizResults => [...$person, ...$company, ...$course, 'quiz' => ['Quiz', 'text'], 'attempt' => ['Attempt', 'number'], 'handed_in' => ['Handed in', 'time'], 'score' => ['Score', 'percent'], 'needed' => ['Needed', 'percent'], 'result' => ['Result', 'text'], 'leaves' => ['Times left', 'number'], 'away' => ['Time away', 'text']],
             ReportKind::Certificates => ['number' => ['Number', 'text'], 'person' => ['Name on it', 'text'], 'email' => ['Email', 'text'], ...$company, 'department' => ['Department', 'text'], ...$course, 'status' => ['Course status', EnrollmentStatus::class], 'finished' => ['Finished', 'date'], 'issued' => ['Issued', 'date'], 'expires' => ['Valid until', 'day'], 'score' => ['Quiz score', 'percent']],
+            ReportKind::Attendance => [...$person, ...$company, ...$course, 'lesson' => ['Lesson', 'text'], 'held' => ['Held', 'time'], 'place' => ['Place', 'text'], 'trainer' => ['Trainer', 'text'], 'result' => ['Attendance', BookingState::class]],
             ReportKind::Policies => [...$person, ...$company, 'department' => ['Department', 'text'], 'policy' => ['Policy', 'text'], 'result' => ['Status', 'text'], 'version' => ['Version', 'number'], 'confirmed' => ['Confirmed', 'time']],
             ReportKind::Roles => [...$person, ...$company, 'training_role' => ['Training role', 'text'], 'roles' => ['Roles', 'text'], 'manages' => ['Manages departments', 'text'], 'status' => ['Status', MembershipStatus::class]],
             ReportKind::Suspensions => [...$person, ...$company, 'reason' => ['Reason', SuspensionReason::class], 'started' => ['Since', 'time'], 'started_by' => ['By', 'text'], 'ended' => ['Ended', 'time'], 'ended_by' => ['Ended by', 'text']],
@@ -332,6 +335,16 @@ class ReportBuilder
     {
         return DB::table('department_members as x')->join('departments as d', 'd.id', '=', 'x.department_id')->whereColumn('x.company_member_id', 'm.id')
             ->where('d.status', DepartmentStatus::Active)->selectRaw("group_concat(d.name order by d.name separator ', ')");
+    }
+
+    /** @return array{Builder, string} */
+    private function attendance(): array
+    {
+        return [DB::table('training_session_bookings as b')->join('training_sessions as s', 's.id', '=', 'b.training_session_id')->join('lessons as l', 'l.id', '=', 's.lesson_id')
+            ->join('enrollments as e', 'e.id', '=', 'b.enrollment_id')->join('company_members as m', 'm.id', '=', 'e.company_member_id')->join('users as u', 'u.id', '=', 'm.user_id')
+            ->join('companies as c', 'c.id', '=', 'e.company_id')->join('courses as k', 'k.id', '=', 'e.course_id')->whereNull('s.cancelled_at')
+            ->select(['b.id as row_id', 'u.name as person', 'u.email', 'c.name as company', 'k.title as course', 'l.title as lesson', 's.starts_at as held', 's.trainer', 'b.state as result'])
+            ->selectRaw("coalesce(s.place, 'Online') as place")->orderByDesc('s.starts_at')->orderBy('u.name')->orderBy('b.id'), 's.starts_at'];
     }
 
     /** @return array{Builder, null} every active person with every policy that is for them */

@@ -11,7 +11,10 @@ use App\Modules\Learning\Services\CourseProgress;
 use App\Modules\Paths\Models\LearningPath;
 use App\Modules\Paths\Services\PathOrder;
 use App\Modules\Policies\Services\PolicyRecords;
+use App\Modules\TrainingSessions\Enums\BookingState;
+use App\Modules\TrainingSessions\Models\SessionBooking;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -38,6 +41,8 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
             'company' => $company,
             'banners' => Banner::query()->shown()->inOrder()->get(),
             'policies' => $policies->waiting($company->members()->where('user_id', $user->id)->firstOrFail(), $company)->count(),
+            'bookings' => SessionBooking::query()->with('session.lesson')->where('state', BookingState::Booked)->whereIn('enrollment_id', $enrollments->modelKeys())
+                ->whereHas('session', fn (Builder $session) => $session->whereNull('cancelled_at')->where('ends_at', '>', now()))->get()->sortBy('session.starts_at')->values(),
             'access' => $decision->for($user, $company),
             // What can be opened now comes first, and of that what is due first.
             'groups' => array_filter([
@@ -60,6 +65,16 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
     @if ($policies > 0)
         <x-ui.alert tone="info" :title="trans_choice('{1} Please read a policy|[2,*] Please read :count policies', $policies)">
             <div class="flex flex-wrap items-center justify-between gap-3"><span>{{ $company->name }} asks you to read and confirm {{ $policies === 1 ? 'it' : 'them' }}.</span><x-ui.button is-small variant="secondary" :href="route('policies')" wire:navigate>Open the policies</x-ui.button></div>
+        </x-ui.alert>
+    @endif
+
+    @if ($bookings->isNotEmpty() && $access->isAllowed())
+        <x-ui.alert tone="info" :title="$bookings->count() === 1 ? 'Your next session' : 'Your next sessions'">
+            <ul class="flex flex-col gap-1">
+                @foreach ($bookings as $booking)
+                    <li wire:key="booking-{{ $booking->id }}"><a href="{{ route('training.lesson', [$booking->enrollment_id, $booking->session->lesson_id]) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $booking->session->lesson->title }}</a>: {{ $booking->session->when() }}, {{ $booking->session->location() }}</li>
+                @endforeach
+            </ul>
         </x-ui.alert>
     @endif
 

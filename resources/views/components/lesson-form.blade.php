@@ -36,6 +36,13 @@
             <x-rich-text model="body" label="Text of the lesson" />
             <x-ui.error name="body" />
         </div>
+    @elseif ($chosenType === LessonType::Session)
+        <div class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">What people should know</span>
+            <x-rich-text model="body" label="What people should know" />
+            <x-ui.error name="body" />
+            <p class="text-xs text-empower-subtle">For example what it is about and what to bring. You set the dates under “Sessions”, after this course is saved. The lesson is finished once a trainer has noted that the person came.</p>
+        </div>
     @elseif ($chosenType === LessonType::VideoLink)
         <x-ui.field name="videoUrl" label="Address of the video" hint="From YouTube or Vimeo. Anyone with the address can also watch it there." required><x-ui.input name="videoUrl" type="url" wire:model="videoUrl" /></x-ui.field>
     @elseif ($chosenType === LessonType::Quiz)
