@@ -1,7 +1,9 @@
 <?php
 
+use App\Modules\Courses\Actions\DeleteCourse;
 use App\Modules\Courses\Actions\ManageCourse;
 use App\Modules\Courses\Models\Course;
+use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\SortsTable;
 use Illuminate\Contracts\View\View;
@@ -20,6 +22,8 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
 
     public string $title = '';
 
+    public string $notice = '';
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -37,11 +41,21 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
         $this->redirectRoute('platform.course', $manage->create(null, $this->title, auth()->user()), navigate: true);
     }
 
+    public function delete(int $courseId, DeleteCourse $delete): void
+    {
+        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        $this->resetErrorBag();
+        $this->notice = '';
+        $course = Course::query()->whereNull('owner_company_id')->findOrFail($courseId);
+        $delete->handle($course, auth()->user());
+        $this->notice = "“{$course->title}” is deleted.";
+    }
+
     public function render(PlatformAccess $platform): View
     {
         abort_unless($platform->isAdmin(auth()->user()), 404);
 
-        $courses = Course::query()->with('category')->whereNull('owner_company_id')->where('title', 'like', '%'.addcslashes(trim($this->search), '%_\\').'%');
+        $courses = Course::query()->with('category')->addSelect(['courses.*', 'is_used' => Enrollment::query()->selectRaw('1')->whereColumn('course_id', 'courses.id')->limit(1)])->whereNull('owner_company_id')->where('title', 'like', '%'.addcslashes(trim($this->search), '%_\\').'%');
 
         return $this->view(['courses' => $this->sorted($courses, 'id')->paginate(25), 'sorting' => $this->sorting()]);
     }
@@ -57,11 +71,18 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
         <x-ui.field name="search" label="Search by title"><x-ui.input name="search" type="search" wire:model.live.debounce.300ms="search" /></x-ui.field>
     </x-ui.toolbar>
 
+    @error('delete')
+        <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
+    @enderror
+    @if ($notice !== '')
+        <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
+    @endif
+
     @if ($courses->isEmpty())
         <x-ui.empty-state :title="$search === '' ? 'No courses yet' : 'No course has this title'">{{ $search === '' ? 'A new course starts as a draft. Practices see it once it is published and offered to them.' : 'Try another word from the title.' }}</x-ui.empty-state>
     @else
         <x-ui.table caption="Global courses">
-            <x-slot:head><x-ui.th sort="title" :$sorting>Title</x-ui.th><x-ui.th>Category</x-ui.th><x-ui.th>Offered to</x-ui.th><x-ui.th sort="changed" :$sorting>Last changed</x-ui.th><x-ui.th sort="status" :$sorting>Status</x-ui.th></x-slot:head>
+            <x-slot:head><x-ui.th sort="title" :$sorting>Title</x-ui.th><x-ui.th>Category</x-ui.th><x-ui.th>Offered to</x-ui.th><x-ui.th sort="changed" :$sorting>Last changed</x-ui.th><x-ui.th sort="status" :$sorting>Status</x-ui.th><x-ui.th><span class="sr-only">Action</span></x-ui.th></x-slot:head>
             @foreach ($courses as $course)
                 <tr wire:key="{{ $course->id }}">
                     <td><a href="{{ route('platform.course', $course) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $course->title }}</a></td>
@@ -69,6 +90,7 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
                     <td>{{ $course->is_available_by_default ? 'Every practice' : 'Selected practices' }}</td>
                     <td class="whitespace-nowrap">{{ $course->updated_at->format('M j, Y') }}</td>
                     <td><x-ui.badge :tone="$course->status->tone()">{{ $course->status->label() }}</x-ui.badge></td>
+                    <td class="text-right">@if (! $course->is_used)<x-ui.button variant="ghost" wire:click="delete({{ $course->id }})" wire:confirm="Delete “{{ $course->title }}” for good, with its lessons, files and course rules? This cannot be undone.">Delete<span class="sr-only"> {{ $course->title }}</span></x-ui.button>@endif</td>
                 </tr>
             @endforeach
         </x-ui.table>

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Global when it has no owner. It is archived, never deleted: training records point to it. */
+/** Global when it has no owner. With training records it is archived, never deleted; see DeleteCourse. */
 #[UseFactory(CourseFactory::class)]
 class Course extends Model
 {

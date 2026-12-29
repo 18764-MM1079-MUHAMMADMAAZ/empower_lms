@@ -17,6 +17,12 @@ class CompanyCourse extends Model
         return ['is_available' => 'boolean', 'available_from' => 'date', 'available_until' => 'date'];
     }
 
+    /** Both days count. */
+    public function coversToday(): bool
+    {
+        return ($this->available_from === null || $this->available_from->lte(today())) && ($this->available_until === null || $this->available_until->gte(today()));
+    }
+
     /** @return BelongsTo<Company, $this> */
     public function company(): BelongsTo
     {

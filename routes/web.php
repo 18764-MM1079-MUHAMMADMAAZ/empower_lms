@@ -68,6 +68,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/overview', 'pages::platform.overview')->name('overview');
         Route::livewire('/reports', 'pages::platform.reports')->name('reports');
         Route::livewire('/companies', 'pages::platform.companies')->name('companies');
+        Route::livewire('/companies/{company}', 'pages::platform.company')->name('company')->whereNumber('company');
         Route::livewire('/courses', 'pages::platform.courses')->name('courses');
         Route::livewire('/courses/{course}', 'pages::platform.course')->name('course')->whereNumber('course');
         Route::livewire('/courses/{course}/preview', 'pages::platform.course-preview')->name('course.preview')->whereNumber('course');

@@ -48,6 +48,13 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
         $this->notice = $archived ? 'The design is archived.' : 'The design can be used again.';
     }
 
+    public function delete(int $designId, ManageCertificateDesign $manage): void
+    {
+        $this->authorizeAdmin();
+        $manage->delete(CertificateDesign::query()->findOrFail($designId), auth()->user());
+        $this->notice = 'The design is deleted.';
+    }
+
     private function authorizeAdmin(): void
     {
         $this->notice = '';
@@ -73,6 +80,10 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
     @if ($notice !== '')
         <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
     @endif
+
+    @error('delete')
+        <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
+    @enderror
 
     @if ($designs->isEmpty())
         <x-ui.empty-state title="No designs yet">Certificates use the built-in Empower design until you create one.</x-ui.empty-state>
@@ -100,6 +111,9 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
                                 <x-ui.button variant="ghost" wire:click="archive({{ $design->id }}, true)" wire:confirm="Archive this design? Courses that use it give the standard design from now on. Certificates already issued keep their look.">Archive<span class="sr-only"> {{ $design->name }}</span></x-ui.button>
                             @else
                                 <x-ui.button variant="ghost" wire:click="archive({{ $design->id }}, false)">Restore<span class="sr-only"> {{ $design->name }}</span></x-ui.button>
+                            @endif
+                            @if ($design->courses_count === 0 && $design->id !== $standardId)
+                                <x-ui.button variant="ghost" wire:click="delete({{ $design->id }})" wire:confirm="Delete the design {{ $design->name }} for good? This works only if no certificate was issued with it.">Delete<span class="sr-only"> {{ $design->name }}</span></x-ui.button>
                             @endif
                         </div>
                     </td>

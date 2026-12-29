@@ -2,6 +2,7 @@
 
 use App\Modules\Companies\Models\Company;
 use App\Modules\Courses\Actions\ChangeAvailability;
+use App\Modules\Courses\Actions\DeleteCourse;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
@@ -73,6 +74,13 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
         $this->dispatch('course-changed');
     }
 
+    public function delete(DeleteCourse $delete): void
+    {
+        $this->resetErrorBag();
+        $delete->handle($this->course(), auth()->user());
+        $this->redirectRoute('platform.courses', navigate: true);
+    }
+
     private function course(): Course
     {
         abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
@@ -80,13 +88,14 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
         return Course::query()->whereNull('owner_company_id')->findOrFail($this->courseId);
     }
 
-    public function render(): View
+    public function render(DeleteCourse $delete): View
     {
         $course = $this->course();
         $term = '%'.addcslashes(trim($this->practice), '%_\\').'%';
 
         return $this->view([
             'course' => $course,
+            'obstacle' => $delete->obstacle($course),
             'settings' => $course->companySettings()->with('company')->latest('id')->paginate(25),
             'companies' => trim($this->practice) === '' ? collect() : Company::query()
                 ->where(fn (Builder $match) => $match->where('name', 'like', $term)->orWhere('external_practice_id', 'like', $term))
@@ -131,7 +140,7 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
                     <x-slot:head><x-ui.th>Practice</x-ui.th><x-ui.th>Available</x-ui.th><x-ui.th>From</x-ui.th><x-ui.th>Until</x-ui.th><x-ui.th><span class="sr-only">Action</span></x-ui.th></x-slot:head>
                     @foreach ($settings as $setting)
                         <tr wire:key="setting-{{ $setting->id }}">
-                            <td>{{ $setting->company->name }}<span class="block text-xs text-empower-subtle">{{ $setting->company->partner->label() }} {{ $setting->company->external_practice_id }}</span></td>
+                            <td><a href="{{ route('platform.company', $setting->company_id) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $setting->company->name }}</a><span class="block text-xs text-empower-subtle">{{ $setting->company->partner->label() }} {{ $setting->company->external_practice_id }}</span></td>
                             <td><x-ui.badge :tone="$setting->is_available ? 'success' : 'neutral'">{{ $setting->is_available ? 'Yes' : 'No' }}</x-ui.badge></td>
                             <td class="whitespace-nowrap">{{ $setting->available_from?->format('M j, Y') ?? '–' }}</td>
                             <td class="whitespace-nowrap">{{ $setting->available_until?->format('M j, Y') ?? '–' }}</td>
@@ -143,9 +152,20 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
             @elseif (! $course->is_available_by_default)
                 <x-ui.alert tone="warning">No practice can use this course yet. Add the first one.</x-ui.alert>
             @endif
+        </x-ui.card>
 
+        <x-ui.card title="Delete this course">
+            @error('delete')<x-ui.alert tone="danger">{{ $message }}</x-ui.alert>@enderror
+            <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                <p class="max-w-prose min-w-0 text-sm">{{ $obstacle ?? 'Nobody was ever enrolled in it, so it can be deleted.' }}</p>
+                @if ($obstacle === null)<x-ui.button variant="secondary" x-on:click="$dispatch('open-modal', { name: 'delete' })">Delete course</x-ui.button>@endif
+            </div>
         </x-ui.card>
     </div>
+
+    <x-ui.confirm name="delete" title="Delete this course?" action="delete" confirm-label="Delete course">
+        <p>“{{ $course->title }}” is deleted for good, with its lessons, quizzes, files and course rules. This cannot be undone.</p>
+    </x-ui.confirm>
 
     <x-ui.modal name="exception" :title="$course->is_available_by_default ? 'Exception for a practice' : 'Add a practice'" submit="saveException">
         <x-ui.field name="practice" label="Find a practice" hint="Type a part of its name or its practice ID."><x-ui.input name="practice" type="search" wire:model.live.debounce.300ms="practice" autocomplete="off" /></x-ui.field>

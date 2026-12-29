@@ -30,6 +30,7 @@ class PortalNavigation
         'company.bulk-upload' => 'company.enrollments',
         'company.course' => 'company.courses',
         'company.course.preview' => 'company.courses',
+        'platform.company' => 'platform.companies',
         'platform.course' => 'platform.courses',
         'platform.course.preview' => 'platform.courses',
         'platform.certificate' => 'platform.certificates',

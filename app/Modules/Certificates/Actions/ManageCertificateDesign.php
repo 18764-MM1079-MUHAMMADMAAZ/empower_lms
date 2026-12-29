@@ -6,10 +6,13 @@ use App\Models\User;
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Certificates\Data\CertificateLayout;
+use App\Modules\Certificates\Models\Certificate;
 use App\Modules\Certificates\Models\CertificateDesign;
 use App\Modules\Certificates\Models\CertificateDesignVersion;
 use App\Modules\Certificates\Models\CertificateSetting;
 use App\Modules\Certificates\Services\CertificatePdf;
+use App\Modules\Integrations\Moodle\Enums\MoodleRecordKind;
+use App\Modules\Integrations\Moodle\Models\MoodleRecord;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\PictureInspector;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -108,6 +111,51 @@ class ManageCertificateDesign
             $design->forceFill(['archived_at' => $archived ? now() : null])->save();
             $this->audit->record(AuditAction::CertificateDesignChanged, $design, actor: $by, before: ['archived' => ! $archived], after: ['archived' => $archived]);
         });
+    }
+
+    /** Why it cannot be deleted, or null when it can. */
+    public function obstacle(CertificateDesign $design): ?string
+    {
+        return match (true) {
+            Certificate::query()->whereIn('certificate_design_version_id', $design->versions()->select('id'))->exists() => 'Certificates were issued with this design and keep their look, so it can only be archived.',
+            $design->courses()->exists() => 'A course uses this design. Choose another one there first.',
+            CertificateSetting::query()->where('standard_design_id', $design->id)->exists() => 'This is the standard design. Choose another one first.',
+            default => null,
+        };
+    }
+
+    /**
+     * Only a design that was never used.
+     *
+     * @throws AuthorizationException
+     * @throws ValidationException
+     */
+    public function delete(CertificateDesign $design, User $by): void
+    {
+        $this->authorize($by);
+
+        $pictures = DB::transaction(function () use ($design, $by): array {
+            $design = CertificateDesign::query()->lockForUpdate()->findOrFail($design->id);
+            $obstacle = $this->obstacle($design);
+
+            if ($obstacle !== null) {
+                throw ValidationException::withMessages(['delete' => $obstacle]);
+            }
+
+            $pictures = $design->versions()->whereNotNull('background_path')->distinct()->pluck('background_path')->all();
+            // The model refuses this for the sake of issued certificates. There are none.
+            $design->versions()->toBase()->delete();
+            // Otherwise a later import would look for a design that is gone.
+            MoodleRecord::query()->where('kind', MoodleRecordKind::CertificateDesign)->where('record_id', $design->id)->delete();
+            $design->delete();
+            $this->audit->record(AuditAction::CertificateDesignDeleted, $design, actor: $by, before: ['name' => $design->name]);
+
+            return $pictures;
+        });
+
+        foreach ($pictures as $path) {
+            rescue(fn () => Storage::disk(CertificatePdf::DISK)->delete($path));
+        }
     }
 
     /**

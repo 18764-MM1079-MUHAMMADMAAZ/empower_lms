@@ -53,6 +53,19 @@ class ChangeAvailability
     }
 
     /**
+     * Assigns the course to a practice without dates, or takes it away. A practice that then has what
+     * the course's default says needs no setting of its own.
+     *
+     * @throws AuthorizationException
+     */
+    public function assign(Course $course, Company $company, bool $isAssigned, User $by): void
+    {
+        $course->refresh()->is_available_by_default === $isAssigned
+            ? $this->clearFor($course, $company, $by)
+            : $this->setFor($course, $company, $isAssigned, null, null, $by);
+    }
+
+    /**
      * The practice follows the course's default again.
      *
      * @throws AuthorizationException
