@@ -30,6 +30,8 @@ new #[Layout('layouts::portal'), Title('Groups')] class extends Component
 
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="Groups" description="Put people together, then enroll a whole group at once on the Enrollments page." />
-    <livewire:member-groups kind="department" :company-id="$companyId" key="departments" />
-    <livewire:member-groups kind="cohort" :company-id="$companyId" key="cohorts" />
+    <div class="grid items-start gap-6 xl:grid-cols-2">
+        <livewire:member-groups kind="department" :company-id="$companyId" key="departments" />
+        <livewire:member-groups kind="cohort" :company-id="$companyId" key="cohorts" />
+    </div>
 </div>

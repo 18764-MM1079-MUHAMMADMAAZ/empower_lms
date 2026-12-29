@@ -35,53 +35,56 @@ new #[Layout('layouts::portal'), Title('System status')] class extends Component
     <x-ui.page-header title="System status" description="The connection to Empower Marketplace, the work in the background and the settings." />
 
     <div class="grid items-start gap-6 lg:grid-cols-2">
-        <x-ui.card data-tour="connection" title="Connection to Empower Marketplace">
-            <dl class="flex flex-col gap-3 text-sm">
-                @foreach ($connections as $name => $missing)
-                    <div class="flex flex-wrap justify-between gap-2" wire:key="connection-{{ $loop->index }}">
-                        <dt>{{ $name }}@if ($missing !== [])<span class="block text-xs break-words text-empower-subtle">Missing: {{ implode(', ', $missing) }}</span>@endif</dt>
-                        <dd><x-ui.badge :tone="$missing === [] ? 'success' : 'warning'">{{ $missing === [] ? 'Set up' : 'Not set up' }}</x-ui.badge></dd>
+        <div class="flex min-w-0 flex-col gap-6">
+            <x-ui.card data-tour="connection" title="Connection to Empower Marketplace">
+                <dl class="flex flex-col gap-3 text-sm">
+                    @foreach ($connections as $name => $missing)
+                        <div class="flex justify-between gap-4 [&>dd]:shrink-0" wire:key="connection-{{ $loop->index }}">
+                            <dt>{{ $name }}@if ($missing !== [])<span class="block text-xs break-words text-empower-subtle">Missing: {{ implode(', ', $missing) }}</span>@endif</dt>
+                            <dd><x-ui.badge :tone="$missing === [] ? 'success' : 'warning'">{{ $missing === [] ? 'Set up' : 'Not set up' }}</x-ui.badge></dd>
+                        </div>
+                    @endforeach
+                    <div class="flex justify-between gap-2"><dt>Failed events</dt><dd><a href="{{ route('platform.events', ['status' => 'failed']) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['events'] }}</a></dd></div>
+                    <div class="flex justify-between gap-2"><dt>Failed account setups</dt><dd><a href="{{ route('platform.setups') }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['setups'] }}</a></dd></div>
+                    <div class="flex justify-between gap-2"><dt>Last comparison</dt><dd><a href="{{ route('platform.reconciliation') }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['run'] === null ? 'None yet' : $attention['run']->started_at->format('M j, H:i').', '.$attention['run']->status->label() }}</a></dd></div>
+                </dl>
+            </x-ui.card>
+
+            <x-ui.card title="Calls">
+                <x-ui.table caption="Calls to and from Empower Marketplace">
+                    <x-slot:head><th scope="col">Period</th><th scope="col" class="num">Calls</th><th scope="col" class="num">Failed</th><th scope="col" class="num">Refused events</th><th scope="col" class="num">Average</th></x-slot:head>
+                    @foreach (['Last 24 hours' => $day, 'Last 7 days' => $week] as $name => $numbers)
+                        <tr wire:key="calls-{{ $loop->index }}"><td>{{ $name }}</td><td class="num">{{ $numbers['calls'] }}</td><td class="num">{{ $numbers['failed'] }}</td><td class="num">{{ $numbers['refused'] }}</td><td class="num">{{ $numbers['average_ms'] }} ms</td></tr>
+                    @endforeach
+                </x-ui.table>
+            </x-ui.card>
+        </div>
+        <div class="flex min-w-0 flex-col gap-6">
+            <x-ui.card data-tour="work" title="Work in the background">
+                <dl class="flex flex-col gap-3 text-sm">
+                    <div class="flex justify-between gap-4 [&>dd]:shrink-0">
+                        <dt>Scheduler<span class="block text-xs text-empower-subtle">{{ $work['scheduler'] === null ? 'Never seen' : 'Last seen '.$work['scheduler']->diffForHumans() }}</span></dt>
+                        <dd><x-ui.badge :tone="$isSchedulerAlive ? 'success' : 'danger'">{{ $isSchedulerAlive ? 'Running' : 'Not running' }}</x-ui.badge></dd>
                     </div>
-                @endforeach
-                <div class="flex justify-between gap-2"><dt>Failed events</dt><dd><a href="{{ route('platform.events', ['status' => 'failed']) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['events'] }}</a></dd></div>
-                <div class="flex justify-between gap-2"><dt>Failed account setups</dt><dd><a href="{{ route('platform.setups') }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['setups'] }}</a></dd></div>
-                <div class="flex justify-between gap-2"><dt>Last comparison</dt><dd><a href="{{ route('platform.reconciliation') }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['run'] === null ? 'None yet' : $attention['run']->started_at->format('M j, H:i').', '.$attention['run']->status->label() }}</a></dd></div>
-            </dl>
-        </x-ui.card>
+                    @if ($work['waiting'] !== null)
+                        <div class="flex justify-between gap-4 [&>dd]:shrink-0">
+                            <dt>Waiting jobs @if ($work['oldest'] !== null)<span class="block text-xs text-empower-subtle">The oldest waits since {{ $work['oldest']->diffForHumans(syntax: true) }}</span>@endif</dt>
+                            <dd class="font-medium">{{ $work['waiting'] }}</dd>
+                        </div>
+                    @endif
+                    <div class="flex justify-between gap-2"><dt>Failed jobs</dt><dd class="font-medium">{{ $work['failed'] }}</dd></div>
+                </dl>
+            </x-ui.card>
 
-        <x-ui.card data-tour="work" title="Work in the background">
-            <dl class="flex flex-col gap-3 text-sm">
-                <div class="flex flex-wrap justify-between gap-2">
-                    <dt>Scheduler<span class="block text-xs text-empower-subtle">{{ $work['scheduler'] === null ? 'Never seen' : 'Last seen '.$work['scheduler']->diffForHumans() }}</span></dt>
-                    <dd><x-ui.badge :tone="$isSchedulerAlive ? 'success' : 'danger'">{{ $isSchedulerAlive ? 'Running' : 'Not running' }}</x-ui.badge></dd>
-                </div>
-                @if ($work['waiting'] !== null)
-                    <div class="flex flex-wrap justify-between gap-2">
-                        <dt>Waiting jobs @if ($work['oldest'] !== null)<span class="block text-xs text-empower-subtle">The oldest waits since {{ $work['oldest']->diffForHumans(syntax: true) }}</span>@endif</dt>
-                        <dd class="font-medium">{{ $work['waiting'] }}</dd>
-                    </div>
-                @endif
-                <div class="flex justify-between gap-2"><dt>Failed jobs</dt><dd class="font-medium">{{ $work['failed'] }}</dd></div>
-            </dl>
-        </x-ui.card>
-
-        <x-ui.card title="Calls">
-            <x-ui.table caption="Calls to and from Empower Marketplace">
-                <x-slot:head><th scope="col">Period</th><th scope="col" class="num">Calls</th><th scope="col" class="num">Failed</th><th scope="col" class="num">Refused events</th><th scope="col" class="num">Average</th></x-slot:head>
-                @foreach (['Last 24 hours' => $day, 'Last 7 days' => $week] as $name => $numbers)
-                    <tr wire:key="calls-{{ $loop->index }}"><td>{{ $name }}</td><td class="num">{{ $numbers['calls'] }}</td><td class="num">{{ $numbers['failed'] }}</td><td class="num">{{ $numbers['refused'] }}</td><td class="num">{{ $numbers['average_ms'] }} ms</td></tr>
-                @endforeach
-            </x-ui.table>
-        </x-ui.card>
-
-        <x-ui.card title="Settings">
-            <p class="text-sm text-empower-subtle">These are changed on the server.</p>
-            <dl class="flex flex-col gap-3 text-sm">
-                @foreach ($settings as $name => $value)
-                    <div class="flex flex-wrap justify-between gap-x-4 gap-y-1" wire:key="setting-{{ $loop->index }}"><dt>{{ $name }}</dt><dd class="font-medium break-all">{{ $value }}</dd></div>
-                @endforeach
-            </dl>
-        </x-ui.card>
+            <x-ui.card title="Settings">
+                <p class="text-sm text-empower-subtle">These are changed on the server.</p>
+                <dl class="flex flex-col gap-3 text-sm">
+                    @foreach ($settings as $name => $value)
+                        <div class="flex flex-wrap justify-between gap-x-4 gap-y-1" wire:key="setting-{{ $loop->index }}"><dt>{{ $name }}</dt><dd class="font-medium break-all">{{ $value }}</dd></div>
+                    @endforeach
+                </dl>
+            </x-ui.card>
+        </div>
     </div>
 
     <section class="flex flex-col gap-3">

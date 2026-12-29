@@ -129,15 +129,17 @@ new #[Layout('layouts::portal'), Title('Banners')] class extends Component
         <p class="text-sm text-empower-subtle">Learners see one banner at a time, in this order. With more than one it becomes a slider that moves on every 7 seconds.</p>
     @endif
 
-    <x-ui.modal name="banner" :title="$bannerId === null ? 'New banner' : 'Edit banner'" submit="save">
-        <x-ui.field name="name" label="Name" hint="Only Super Admins see it." required><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
-        <x-ui.field name="picture" :label="$bannerId === null ? 'Picture' : 'New picture'" :hint="($bannerId === null ? '' : 'Leave empty to keep the picture. ').'JPG or PNG, up to '.PictureInspector::MAX_MEGABYTES.' MB. At least '.number_format(ManageBanner::MIN_WIDTH).' pixels wide and three times as wide as high; 2800 by 788 is a good size.'" :required="$bannerId === null">
-            <input type="file" id="picture" wire:model="picture" wire:key="picture-{{ $bannerId ?? 'new' }}-{{ $banners->count() }}" accept="image/jpeg,image/png" aria-describedby="picture-hint" class="w-full rounded-lg border border-empower-field bg-white px-2.5 py-2 text-sm sm:h-9 sm:py-1.5">
-            <span wire:loading wire:target="picture" class="text-xs text-empower-subtle">Uploading…</span>
-        </x-ui.field>
-        <x-ui.field name="description" label="What the picture says" hint="Read aloud to people who cannot see it. Repeat the text that is in the picture." required><x-ui.textarea name="description" rows="3" maxlength="500" wire:model="description" /></x-ui.field>
-        <x-ui.field name="link" label="Link" hint="Optional. Opens in a new tab when someone selects the banner."><x-ui.input name="link" type="url" wire:model="link" maxlength="500" placeholder="https://" /></x-ui.field>
-        <label class="flex items-center gap-2"><input type="checkbox" wire:model="isShown" class="size-4 accent-navy"> Show it to learners</label>
+    <x-ui.modal name="banner" :title="$bannerId === null ? 'New banner' : 'Edit banner'" submit="save" isWide>
+        <div class="grid items-start gap-x-6 gap-y-4 md:grid-cols-2">
+            <x-ui.field name="name" label="Name" hint="Only Super Admins see it." required><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
+            <x-ui.field name="link" label="Link" hint="Optional. Opens in a new tab when someone selects the banner."><x-ui.input name="link" type="url" wire:model="link" maxlength="500" placeholder="https://" /></x-ui.field>
+            <x-ui.field name="picture" :label="$bannerId === null ? 'Picture' : 'New picture'" :hint="($bannerId === null ? '' : 'Leave empty to keep the picture. ').'JPG or PNG, up to '.PictureInspector::MAX_MEGABYTES.' MB. At least '.number_format(ManageBanner::MIN_WIDTH).' pixels wide and three times as wide as high; 2800 by 788 is a good size.'" :required="$bannerId === null">
+                <x-ui.input name="picture" type="file" wire:model="picture" wire:key="picture-{{ $bannerId ?? 'new' }}-{{ $banners->count() }}" accept="image/jpeg,image/png" :data-max-mb="PictureInspector::MAX_MEGABYTES" />
+                <span wire:loading wire:target="picture" class="text-xs text-empower-subtle">Uploading…</span>
+            </x-ui.field>
+            <x-ui.field name="description" label="What the picture says" hint="Read aloud to people who cannot see it. Repeat the text that is in the picture." required><x-ui.textarea name="description" rows="3" maxlength="500" wire:model="description" /></x-ui.field>
+        </div>
+        <x-ui.choice wire:model="isShown" title="Show it to learners" />
         <x-slot:actions>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'banner' })">Cancel</x-ui.button>
             <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="picture, save">Save banner</x-ui.button>

@@ -8,6 +8,7 @@ use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Roles\Enums\TrainingRoleKey;
 use App\Modules\Roles\Services\PartnerTrainingRole;
+use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
@@ -19,7 +20,7 @@ use Livewire\WithPagination;
 
 new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
 {
-    use WithPagination;
+    use TrimsInput, WithPagination;
 
     #[Locked]
     public int $companyId;
@@ -40,10 +41,10 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
     public function invite(InviteMember $invite, PartnerTrainingRole $roles): void
     {
         $company = $this->company();
-        $this->email = trim($this->email);
+        $this->trimInput('name', 'email', 'role');
         $this->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => ['required', 'string', InviteMember::EMAIL_RULE, 'max:255'],
             'role' => ['required', Rule::in(array_column($roles->choices(), 'value'))],
         ], ['role.*' => 'Choose a training role.']);
 
@@ -173,17 +174,19 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
         @endif
     </section>
 
-    <x-ui.modal name="invite" title="Invite a person" submit="invite">
-        <x-ui.field name="name" label="Name" required><x-ui.input name="name" wire:model="name" autocomplete="off" /></x-ui.field>
-        <x-ui.field name="email" label="Email" required><x-ui.input name="email" type="email" wire:model="email" autocomplete="off" /></x-ui.field>
-        <x-ui.field name="role" label="Training role" hint="It decides which courses they get." required>
-            <x-ui.select name="role" wire:model="role">
-                <option value="">Choose a role</option>
-                @foreach ($choices as $choice)
-                    <option value="{{ $choice->value }}">{{ $choice->label() }}</option>
-                @endforeach
-            </x-ui.select>
-        </x-ui.field>
+    <x-ui.modal name="invite" title="Invite a person" submit="invite" isWide>
+        <div class="grid items-start gap-4 sm:grid-cols-2">
+            <x-ui.field name="name" label="Name" required><x-ui.input name="name" wire:model="name" maxlength="255" placeholder="First and last name" autocomplete="off" /></x-ui.field>
+            <x-ui.field name="email" label="Email" required><x-ui.input name="email" type="email" wire:model="email" maxlength="255" placeholder="name@example.com" autocomplete="off" /></x-ui.field>
+            <x-ui.field name="role" label="Training role" hint="It decides which courses they get." required>
+                <x-ui.select name="role" wire:model="role">
+                    <option value="">Choose a role</option>
+                    @foreach ($choices as $choice)
+                        <option value="{{ $choice->value }}">{{ $choice->label() }}</option>
+                    @endforeach
+                </x-ui.select>
+            </x-ui.field>
+        </div>
         <x-slot:actions>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'invite' })">Cancel</x-ui.button>
             <x-ui.button type="submit">Send invitation</x-ui.button>

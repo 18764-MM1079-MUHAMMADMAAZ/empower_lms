@@ -61,11 +61,25 @@ new class extends Component
     /** @var array<string, mixed> see QuizWriter::form() */
     public array $quiz = [];
 
+    public string $notice = '';
+
+    /** The form can only be drawn when the questions have their usual shape. A browser can send anything. */
+    public function updatedQuiz(): void
+    {
+        $questions = $this->quiz['questions'] ?? [];
+        abort_unless(is_array($questions) && array_all($questions, fn (mixed $question): bool => is_array($question)
+            && is_scalar($question['type'] ?? null) && is_scalar($question['one'] ?? null)
+            && is_array($question['options'] ?? null) && array_all($question['options'], fn (mixed $option): bool => is_scalar($option))
+            && is_array($question['many'] ?? null) && array_all($question['many'], fn (mixed $right): bool => is_scalar($right))), 400);
+    }
+
     public function addSection(ManageContent $content): void
     {
         $course = $this->course();
+        $this->notice = '';
         $this->validate(['newSection' => ['required', 'string', 'max:255']], attributes: ['newSection' => 'title']);
         $content->addSection($course, $this->newSection, auth()->user());
+        $this->notice = 'The section “'.trim($this->newSection).'” is added.';
         $this->reset('newSection');
     }
 
@@ -81,6 +95,7 @@ new class extends Component
         $this->validate(['sectionTitle' => ['required', 'string', 'max:255']], attributes: ['sectionTitle' => 'title']);
         $content->renameSection($section, $this->sectionTitle, auth()->user());
         $this->reset('renaming', 'sectionTitle');
+        $this->notice = 'The section title is saved.';
     }
 
     public function stopRenaming(): void
@@ -97,6 +112,7 @@ new class extends Component
     public function removeSection(int $sectionId, ManageContent $content): void
     {
         $content->removeSection($this->section($sectionId), auth()->user());
+        $this->notice = 'The section is removed.';
     }
 
     public function newLesson(int $sectionId): void
@@ -133,6 +149,7 @@ new class extends Component
     public function saveLesson(ManageContent $content): void
     {
         $this->course();
+        $this->notice = '';
         $lesson = $this->lessonId === null ? null : $this->lesson($this->lessonId);
         $this->validate([
             'lessonTitle' => ['required', 'string', 'max:255'],
@@ -151,6 +168,7 @@ new class extends Component
             quiz: $this->quiz,
         ), auth()->user());
         rescue(fn () => $upload?->delete());
+        $this->notice = 'The lesson “'.trim($this->lessonTitle).'” is saved.';
         $this->closeLesson();
         $this->dispatch('course-changed');
     }
@@ -163,6 +181,7 @@ new class extends Component
     public function removeLesson(int $lessonId, ManageContent $content): void
     {
         $content->removeLesson($this->lesson($lessonId), auth()->user());
+        $this->notice = 'The lesson is removed.';
         $this->closeLesson();
         $this->dispatch('course-changed');
     }
@@ -237,6 +256,7 @@ new class extends Component
     private function section(int $sectionId): CourseSection
     {
         $this->resetErrorBag();
+        $this->notice = '';
 
         return $this->course()->sections()->findOrFail($sectionId);
     }
@@ -244,6 +264,7 @@ new class extends Component
     private function lesson(int $lessonId): Lesson
     {
         $this->resetErrorBag();
+        $this->notice = '';
 
         return $this->course()->lessons()->findOrFail($lessonId);
     }
@@ -276,6 +297,11 @@ new class extends Component
         @php($count = $sections->sum(fn (CourseSection $item): int => $item->lessons->count()))
         @if ($count > 0)
             <x-slot:actions><span class="text-sm text-empower-subtle">{{ $count }} {{ Str::plural('lesson', $count) }} in {{ $sections->count() }} {{ Str::plural('section', $sections->count()) }}</span></x-slot:actions>
+        @endif
+
+        @if ($notice !== '')
+            {{-- Follows the page, because the place of the change can be far down. --}}
+            <x-ui.alert tone="success" class="sticky top-20 z-10 bg-success-soft" wire:key="notice">{{ $notice }}</x-ui.alert>
         @endif
 
         @error('content')

@@ -66,7 +66,7 @@ final readonly class CertificateLayout
             'elements.*.y' => 'top position of text :position',
             'elements.*.width' => 'width of text :position',
             'elements.*.size' => 'letter size of text :position',
-            'elements.*.color' => 'colour of text :position',
+            'elements.*.color' => 'color of text :position',
         ])->validate();
 
         return new self($data['paper'], $data['orientation'], array_map(fn (array $element): array => [

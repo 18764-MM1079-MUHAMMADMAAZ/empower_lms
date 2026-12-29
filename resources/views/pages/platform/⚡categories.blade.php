@@ -5,8 +5,10 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Courses\Models\CourseCategory;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -14,7 +16,11 @@ use Livewire\Component;
 
 new #[Layout('layouts::portal'), Title('Course categories')] class extends Component
 {
+    private const TAKEN = 'Another category has this name. Please choose another one.';
+
     public string $name = '';
+
+    public string $notice = '';
 
     #[Locked]
     public ?int $editing = null;
@@ -22,17 +28,26 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
     public function save(AuditLogger $audit): void
     {
         $this->authorizeAdmin();
+        $this->notice = '';
         $this->name = trim($this->name);
-        $this->validate(['name' => ['required', 'string', 'max:100', Rule::unique('course_categories', 'name')->ignore($this->editing)]]);
+        $this->validate(['name' => ['required', 'string', 'max:100', Rule::unique('course_categories', 'name')->ignore($this->editing)]], ['name.unique' => self::TAKEN]);
+        $isNew = $this->editing === null;
+        $name = $this->name;
 
-        DB::transaction(function () use ($audit): void {
-            $category = $this->editing === null ? new CourseCategory : CourseCategory::query()->findOrFail($this->editing);
-            $before = $category->exists ? ['name' => $category->name] : null;
-            $category->fill(['name' => $this->name])->save();
-            $audit->record(AuditAction::CourseCategoryChanged, $category, actor: auth()->user(), before: $before, after: ['name' => $category->name]);
-        });
+        try {
+            DB::transaction(function () use ($audit): void {
+                $category = $this->editing === null ? new CourseCategory : CourseCategory::query()->findOrFail($this->editing);
+                $before = $category->exists ? ['name' => $category->name] : null;
+                $category->fill(['name' => $this->name])->save();
+                $audit->record(AuditAction::CourseCategoryChanged, $category, actor: auth()->user(), before: $before, after: ['name' => $category->name]);
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Someone else saved the same name at the same moment.
+            throw ValidationException::withMessages(['name' => self::TAKEN]);
+        }
 
         $this->reset('name', 'editing');
+        $this->notice = $isNew ? "The category “{$name}” is added." : "The category is now called “{$name}”.";
         $this->dispatch('close-modal', name: 'category');
     }
 
@@ -56,6 +71,7 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
     public function delete(int $categoryId, AuditLogger $audit): void
     {
         $this->resetErrorBag();
+        $this->notice = '';
         $this->authorizeAdmin();
 
         DB::transaction(function () use ($categoryId, $audit): void {
@@ -69,6 +85,7 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
             }
 
             $category->delete();
+            $this->notice = "The category “{$category->name}” is deleted.";
             $audit->record(AuditAction::CourseCategoryChanged, $category, actor: auth()->user(), before: ['name' => $category->name]);
         });
 
@@ -95,6 +112,10 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
     <x-ui.page-header title="Course categories" description="One list for all courses, including those of practices.">
         <x-slot:actions><x-ui.button wire:click="add">New category</x-ui.button></x-slot:actions>
     </x-ui.page-header>
+
+    @if ($notice !== '')
+        <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
+    @endif
 
     @error('category')
         <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>

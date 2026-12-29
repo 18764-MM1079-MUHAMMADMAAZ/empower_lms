@@ -9,6 +9,7 @@ use App\Modules\Courses\Models\CompanyCourse;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Services\PracticeCourses;
 use App\Modules\Roles\Services\PlatformAccess;
+use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -18,6 +19,8 @@ use Livewire\Component;
 
 new #[Layout('layouts::portal'), Title('Practice')] class extends Component
 {
+    use TrimsInput;
+
     #[Locked]
     public int $companyId;
 
@@ -66,6 +69,7 @@ new #[Layout('layouts::portal'), Title('Practice')] class extends Component
     {
         $company = $this->company();
         $course = $this->course($this->editing ?? 0);
+        $this->trimInput('from', 'until');
         $this->validate([
             'from' => ['nullable', 'date_format:Y-m-d'],
             'until' => ['nullable', 'date_format:Y-m-d', ...($this->from === '' ? [] : ['after_or_equal:from'])],
@@ -188,7 +192,7 @@ new #[Layout('layouts::portal'), Title('Practice')] class extends Component
         <p>{{ $edited?->title }}</p>
         <div class="grid items-start gap-4 sm:grid-cols-2">
             <x-ui.field name="from" label="First day" hint="Empty: at once"><x-ui.input name="from" type="date" wire:model="from" /></x-ui.field>
-            <x-ui.field name="until" label="Last day" hint="Empty: no end"><x-ui.input name="until" type="date" wire:model="until" /></x-ui.field>
+            <x-ui.field name="until" label="Last day" hint="Empty: no end"><x-ui.input name="until" type="date" wire:model="until" data-not-before="from" /></x-ui.field>
         </div>
         <x-slot:actions>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'days' })">Cancel</x-ui.button>

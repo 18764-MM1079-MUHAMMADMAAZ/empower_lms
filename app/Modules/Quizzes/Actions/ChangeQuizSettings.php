@@ -31,7 +31,7 @@ class ChangeQuizSettings
             throw new AuthorizationException;
         }
 
-        $checked = Validator::make(['maxLeaves' => $maxLeaves], ['maxLeaves' => ['nullable', 'integer', 'between:1,100']], [], ['maxLeaves' => 'number of times'])->validate()['maxLeaves'];
+        $checked = Validator::make(['maxLeaves' => trim($maxLeaves)], ['maxLeaves' => ['nullable', 'integer', 'between:1,100']], [], ['maxLeaves' => 'number of times'])->validate()['maxLeaves'];
         $number = ($checked ?? '') === '' ? null : (int) $checked;
 
         DB::transaction(function () use ($number, $by): void {

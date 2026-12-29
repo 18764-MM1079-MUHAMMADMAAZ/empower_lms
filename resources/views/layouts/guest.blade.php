@@ -2,7 +2,7 @@
 
 {{-- Pages without an LMS session: the start page, onboarding and messages. --}}
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@if (config('app.debug')) data-debug @endif>
 <head>
     @include('layouts.head', ['title' => $title])
 </head>
@@ -15,6 +15,7 @@
         </p>
     </main>
 
+    <x-request-problem />
     @livewireScripts
 </body>
 </html>

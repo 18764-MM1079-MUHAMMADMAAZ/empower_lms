@@ -8,6 +8,7 @@ use App\Modules\Courses\Enums\CourseStatus;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Models\CourseCategory;
 use App\Modules\Courses\Services\CourseAccess;
+use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
@@ -18,6 +19,8 @@ use Livewire\Component;
 /** Edits a course of the open practice, or a global one when no company is given. */
 new class extends Component
 {
+    use TrimsInput;
+
     #[Locked]
     public ?int $companyId = null;
 
@@ -57,6 +60,7 @@ new class extends Component
     public function save(ManageCourse $manage): void
     {
         $course = $this->course();
+        $this->trimInput('title', 'description', 'category', 'design');
         $this->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
@@ -159,16 +163,18 @@ new class extends Component
 <div class="contents">
     <x-ui.card id="details" data-tour="details" title="Details" class="scroll-mt-22">
         <form wire:submit="save" class="flex flex-col gap-5">
-            <x-ui.field name="title" label="Title" required><x-ui.input name="title" wire:model="title" maxlength="255" /></x-ui.field>
-            <x-ui.field name="description" label="Description" hint="What people learn in this course. They see it before they start."><x-ui.textarea name="description" rows="4" maxlength="5000" wire:model="description" /></x-ui.field>
-            <x-ui.field name="category" label="Category" class="max-w-sm">
-                <x-ui.select name="category" wire:model="category">
-                    <option value="">No category</option>
-                    @foreach ($categories as $option)
-                        <option value="{{ $option->id }}">{{ $option->name }}</option>
-                    @endforeach
-                </x-ui.select>
-            </x-ui.field>
+            <div class="grid items-start gap-x-4 gap-y-5 md:grid-cols-[minmax(0,1fr)_16rem]">
+                <x-ui.field name="title" label="Title" required><x-ui.input name="title" wire:model="title" maxlength="255" /></x-ui.field>
+                <x-ui.field name="category" label="Category">
+                    <x-ui.select name="category" wire:model="category">
+                        <option value="">No category</option>
+                        @foreach ($categories as $option)
+                            <option value="{{ $option->id }}">{{ $option->name }}</option>
+                        @endforeach
+                    </x-ui.select>
+                </x-ui.field>
+            </div>
+            <x-ui.field name="description" label="Description" hint="What people learn in this course. They see it before they start."><x-ui.textarea name="description" rows="3" maxlength="5000" wire:model="description" /></x-ui.field>
 
             <div class="grid gap-x-8 gap-y-5 border-t border-empower-border pt-5 md:grid-cols-2">
                 <x-ui.choice wire:model="inOrder" title="Lessons must be done in their order" text="The next lesson opens when the one before is done." />

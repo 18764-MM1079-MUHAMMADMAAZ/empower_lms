@@ -202,9 +202,7 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
                             </x-ui.select>
                         </x-ui.field>
                     @else
-                        @error('role')
-                            <p class="text-sm font-medium text-danger">{{ $message }}</p>
-                        @enderror
+                        <x-ui.error name="role" />
                     @endif
 
                     <x-ui.button type="submit">{{ $canAsk ? 'Ask to join' : ($request === null || $invitation !== null ? 'Confirm and continue' : 'Try again') }}</x-ui.button>

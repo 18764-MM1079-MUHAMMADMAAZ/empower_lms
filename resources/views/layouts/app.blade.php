@@ -2,7 +2,7 @@
 
 {{-- Signed-in pages of all portals. Each portal passes its own links in the "navigation" slot. --}}
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@if (config('app.debug')) data-debug @endif>
 <head>
     @include('layouts.head', ['title' => $title])
 </head>
@@ -42,6 +42,7 @@
         </main>
     </div>
 
+    <x-request-problem />
     @livewireScripts
 </body>
 </html>

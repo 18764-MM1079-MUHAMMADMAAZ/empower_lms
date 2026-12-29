@@ -68,7 +68,10 @@ new class extends Component
         }
 
         $this->resetPage();
-        $this->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'until' => ['nullable', 'date_format:Y-m-d']]);
+        $this->validate(
+            ['from' => ['nullable', 'date_format:Y-m-d'], 'until' => ['nullable', 'date_format:Y-m-d', ...(trim($this->from) === '' ? [] : ['after_or_equal:from'])]],
+            ['until.after_or_equal' => 'The last day must not be before the first day.'],
+        );
     }
 
     public function export(string $format, RequestExport $request, CompanyContext $context): void
@@ -166,7 +169,7 @@ new class extends Component
         @endif
         @if ($kind->dateLabel() !== null)
             <x-ui.field name="from" :label="$kind->dateLabel().' from'"><x-ui.input name="from" type="date" wire:model.live="from" /></x-ui.field>
-            <x-ui.field name="until" :label="$kind->dateLabel().' until'"><x-ui.input name="until" type="date" wire:model.live="until" /></x-ui.field>
+            <x-ui.field name="until" :label="$kind->dateLabel().' until'"><x-ui.input name="until" type="date" wire:model.live="until" data-not-before="from" /></x-ui.field>
         @endif
     </x-ui.toolbar>
 

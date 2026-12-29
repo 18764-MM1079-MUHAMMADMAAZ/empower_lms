@@ -175,7 +175,7 @@ new #[Layout('layouts::portal'), Title('Data import')] class extends Component
                         @if ($active === null)
                             <div x-data="{ progress: null }" x-on:livewire-upload-start="progress = 0" x-on:livewire-upload-progress="progress = $event.detail.progress" x-on:livewire-upload-finish="progress = null" x-on:livewire-upload-error="progress = null" x-on:livewire-upload-cancel="progress = null">
                                 <x-ui.field name="exportFile" :label="$file === null ? 'Export file (.zip)' : 'Upload another file instead'" hint="Up to {{ $maxMb }} MB. For a larger one, see the help.">
-                                    <x-ui.input name="exportFile" type="file" accept=".zip" wire:model="exportFile" />
+                                    <x-ui.input name="exportFile" type="file" accept=".zip" wire:model="exportFile" :data-max-mb="$maxMb" />
                                 </x-ui.field>
                                 <div x-cloak x-show="progress !== null" class="flex items-center gap-3 pt-2 text-sm" role="status">
                                     <div class="h-2 w-full max-w-sm overflow-hidden rounded-full bg-neutral-soft" aria-hidden="true"><div class="h-full bg-navy" x-bind:style="`width: ${progress ?? 0}%`"></div></div>
@@ -235,10 +235,12 @@ new #[Layout('layouts::portal'), Title('Data import')] class extends Component
                         @if ($run->counts === [])
                             <p class="text-sm">Nothing new was found in Moodle.</p>
                         @else
-                            <x-ui.table :caption="$run->is_trial ? 'What would be imported' : 'What was imported'">
-                                <x-slot:head><th scope="col">{{ $run->is_trial ? 'Would be imported' : 'Imported' }}</th><th scope="col" class="text-right">Number</th></x-slot:head>
-                                @foreach ($run->counts as $name => $number)<tr wire:key="count-{{ $loop->index }}"><td>{{ $name }}</td><td class="text-right font-medium tabular-nums">{{ number_format($number) }}</td></tr>@endforeach
-                            </x-ui.table>
+                            <div class="flex flex-col gap-2">
+                                <h3 class="text-sm font-semibold text-navy">{{ $run->is_trial ? 'Would be imported' : 'Imported' }}</h3>
+                                <dl class="grid gap-x-8 border-t border-empower-border text-sm sm:grid-cols-2">
+                                    @foreach ($run->counts as $name => $number)<div class="flex justify-between gap-3 border-b border-empower-border py-1.5" wire:key="count-{{ $loop->index }}"><dt class="min-w-0 break-words">{{ $name }}</dt><dd class="font-medium tabular-nums">{{ number_format($number) }}</dd></div>@endforeach
+                                </dl>
+                            </div>
                         @endif
                         @if ($run->notes !== [])
                             <x-ui.alert tone="warning" title="Look at this"><ul class="flex list-disc flex-col gap-1 pl-4">@foreach ($run->notes as $note)<li wire:key="note-{{ $loop->index }}">{{ $note }}</li>@endforeach</ul></x-ui.alert>

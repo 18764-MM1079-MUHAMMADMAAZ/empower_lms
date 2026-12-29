@@ -8,6 +8,7 @@ use App\Modules\Enrollments\Models\CourseAssignmentRule;
 use App\Modules\Enrollments\Services\RulePreview;
 use App\Modules\Identity\Enums\MarketplacePartner;
 use App\Modules\Roles\Models\TrainingRole;
+use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -17,7 +18,7 @@ use Livewire\WithPagination;
 /** The rules of the open practice, or those of Empower when no company is given. */
 new class extends Component
 {
-    use WithPagination;
+    use TrimsInput, WithPagination;
 
     private const FORM = ['ruleEffect', 'role', 'partner', 'state', 'courses', 'from', 'until'];
 
@@ -92,6 +93,7 @@ new class extends Component
     /** @return array{partner: string|null, state_code: string|null, training_role_id: int|null, effect: RuleEffect, effective_from: string|null, effective_until: string|null} */
     private function conditions(): array
     {
+        $this->trimInput('role', 'partner', 'state', 'from', 'until');
         $this->validate([
             'ruleEffect' => ['required', Rule::enum(RuleEffect::class)],
             'role' => ['nullable', 'integer'],
@@ -104,6 +106,7 @@ new class extends Component
         ], [
             'courses.required' => 'Choose at least one course.',
             'courses.max' => 'Choose at most 50 courses at a time.',
+            'courses.*' => 'Choose courses from the list.',
             'until.after_or_equal' => 'The last day must not be before today or the first day.',
         ]);
 
@@ -210,12 +213,12 @@ new class extends Component
                     <p class="py-1.5 text-empower-subtle">There are no courses yet.</p>
                 @endforelse
             </div>
-            @error('courses')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
+            <x-ui.error name="courses" />
         </fieldset>
 
         <div class="grid items-start gap-4 md:grid-cols-3">
             <x-ui.field name="from" label="First day" hint="Empty: at once"><x-ui.input name="from" type="date" wire:model.live="from" /></x-ui.field>
-            <x-ui.field name="until" label="Last day" hint="Empty: no end"><x-ui.input name="until" type="date" wire:model.live="until" /></x-ui.field>
+            <x-ui.field name="until" label="Last day" hint="Empty: no end"><x-ui.input name="until" type="date" wire:model.live="until" data-not-before="from" /></x-ui.field>
         </div>
 
         @if ($preview !== null)

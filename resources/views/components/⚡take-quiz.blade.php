@@ -390,7 +390,7 @@ new class extends Component
                 @if ($quiz->needs_statement)
                     <div class="flex flex-col gap-1">
                         <x-ui.choice wire:model="hasPromised" title="I will answer this quiz on my own" text="Without help from other people, notes, websites or AI tools." />
-                        @error('hasPromised')<p class="pl-7 text-xs font-medium text-danger">{{ $message }}</p>@enderror
+                        <x-ui.error name="hasPromised" class="pl-7" />
                     </div>
                 @endif
                 {{-- Browsers allow full screen only at once after a click. --}}

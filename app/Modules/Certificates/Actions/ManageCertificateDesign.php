@@ -16,6 +16,7 @@ use App\Modules\Integrations\Moodle\Models\MoodleRecord;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\PictureInspector;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +29,8 @@ use Throwable;
 /** What platform admins do with certificates. Without a person it is the server console that acts. */
 class ManageCertificateDesign
 {
+    private const TAKEN = 'Another design has this name. Please choose another one.';
+
     public function __construct(private readonly PlatformAccess $platform, private readonly AuditLogger $audit, private readonly PictureInspector $inspector) {}
 
     /**
@@ -212,7 +215,7 @@ class ManageCertificateDesign
     private function withPicture(?UploadedFile $file, callable $change): mixed
     {
         if ($file === null) {
-            return $change(null);
+            return $this->withoutTwin($change, null);
         }
 
         $kind = $this->inspector->inspect($file, 'background');
@@ -224,7 +227,7 @@ class ManageCertificateDesign
         }
 
         try {
-            return $change(['path' => $path, 'mime' => $kind['mime']]);
+            return $this->withoutTwin($change, ['path' => $path, 'mime' => $kind['mime']]);
         } catch (Throwable $e) {
             rescue(fn () => $disk->delete($path));
 
@@ -232,9 +235,27 @@ class ManageCertificateDesign
         }
     }
 
+    /**
+     * Two people can save the same name at the same moment. The database lets only one of them.
+     *
+     * @template T
+     *
+     * @param  callable(array{path: string, mime: string}|null): T  $change
+     * @param  array{path: string, mime: string}|null  $picture
+     * @return T
+     */
+    private function withoutTwin(callable $change, ?array $picture): mixed
+    {
+        try {
+            return $change($picture);
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['name' => self::TAKEN]);
+        }
+    }
+
     private function validName(string $name, ?int $except = null): string
     {
-        return Validator::make(['name' => trim($name)], ['name' => ['required', 'string', 'max:100', Rule::unique('certificate_designs', 'name')->ignore($except)]])->validate()['name'];
+        return Validator::make(['name' => trim($name)], ['name' => ['required', 'string', 'max:100', Rule::unique('certificate_designs', 'name')->ignore($except)]], ['name.unique' => self::TAKEN])->validate()['name'];
     }
 
     private function authorize(?User $by): void

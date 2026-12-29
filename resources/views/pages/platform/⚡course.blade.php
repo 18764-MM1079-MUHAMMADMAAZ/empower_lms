@@ -5,6 +5,7 @@ use App\Modules\Courses\Actions\ChangeAvailability;
 use App\Modules\Courses\Actions\DeleteCourse;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Roles\Services\PlatformAccess;
+use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
@@ -16,7 +17,7 @@ use Livewire\WithPagination;
 
 new #[Layout('layouts::portal'), Title('Global course')] class extends Component
 {
-    use WithPagination;
+    use TrimsInput, WithPagination;
 
     #[Locked]
     public int $courseId;
@@ -30,6 +31,8 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
     public string $from = '';
 
     public string $until = '';
+
+    public string $notice = '';
 
     public function mount(Course $course): void
     {
@@ -49,12 +52,15 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
     public function setDefault(bool $isAvailable, ChangeAvailability $availability): void
     {
         $availability->setDefault($this->course(), $isAvailable, auth()->user());
+        $this->notice = $isAvailable ? 'Every practice can use this course now.' : 'Only the practices you select can use this course now.';
         $this->dispatch('course-changed');
     }
 
     public function saveException(ChangeAvailability $availability): void
     {
         $course = $this->course();
+        $this->notice = '';
+        $this->trimInput('company', 'from', 'until');
         $this->validate([
             'company' => ['required', 'integer', 'exists:companies,id'],
             'available' => ['required', 'in:0,1'],
@@ -62,15 +68,19 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
             'until' => ['nullable', 'date_format:Y-m-d', ...($this->from === '' ? [] : ['after_or_equal:from'])],
         ], ['company.*' => 'Choose a practice.', 'until.after_or_equal' => 'The last day must not be before the first day.']);
 
-        $availability->setFor($course, Company::query()->findOrFail((int) $this->company), $this->available === '1', $this->from ?: null, $this->until ?: null, auth()->user());
+        $company = Company::query()->findOrFail((int) $this->company);
+        $availability->setFor($course, $company, $this->available === '1', $this->from ?: null, $this->until ?: null, auth()->user());
         $this->reset('practice', 'company', 'available', 'from', 'until');
+        $this->notice = "The setting for {$company->name} is saved.";
         $this->dispatch('close-modal', name: 'exception');
         $this->dispatch('course-changed');
     }
 
     public function removeException(int $companyId, ChangeAvailability $availability): void
     {
-        $availability->clearFor($this->course(), Company::query()->findOrFail($companyId), auth()->user());
+        $company = Company::query()->findOrFail($companyId);
+        $availability->clearFor($this->course(), $company, auth()->user());
+        $this->notice = "{$company->name} has no setting of its own any more.";
         $this->dispatch('course-changed');
     }
 
@@ -115,6 +125,10 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
         <livewire:course-content :course-id="$course->id" />
 
         <x-ui.card id="offer" data-tour="offer" title="Who can use it" class="scroll-mt-22">
+            @if ($notice !== '')
+                <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
+            @endif
+
             <div role="group" aria-label="Who can use this course" class="grid gap-3 md:grid-cols-2">
                 @foreach ([
                     [true, 'Every practice', 'All practices with a training package, also new ones.', 'Offer this course to every practice?'],
@@ -154,10 +168,10 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
             @endif
         </x-ui.card>
 
-        <x-ui.card title="Delete this course">
+        <x-ui.card>
             @error('delete')<x-ui.alert tone="danger">{{ $message }}</x-ui.alert>@enderror
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                <p class="max-w-prose min-w-0 text-sm">{{ $obstacle ?? 'Nobody was ever enrolled in it, so it can be deleted.' }}</p>
+                <p class="max-w-prose min-w-0 text-sm"><span class="block font-semibold text-navy">Delete this course</span>{{ $obstacle ?? 'Nobody was ever enrolled in it, so it can be deleted.' }}</p>
                 @if ($obstacle === null)<x-ui.button variant="secondary" x-on:click="$dispatch('open-modal', { name: 'delete' })">Delete course</x-ui.button>@endif
             </div>
         </x-ui.card>
@@ -182,7 +196,7 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
         @elseif (trim($practice) !== '')
             <p class="text-empower-subtle">No practice has this name or ID.</p>
         @endif
-        @error('company')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
+        <x-ui.error name="company" />
 
         <x-ui.field name="available" label="Can use the course">
             <x-ui.select name="available" wire:model.live="available"><option value="1">Yes</option><option value="0">No</option></x-ui.select>
@@ -190,7 +204,7 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
         @if ($available === '1')
             <div class="grid items-start gap-4 sm:grid-cols-2">
                 <x-ui.field name="from" label="First day" hint="Empty: at once"><x-ui.input name="from" type="date" wire:model="from" /></x-ui.field>
-                <x-ui.field name="until" label="Last day" hint="Empty: no end"><x-ui.input name="until" type="date" wire:model="until" /></x-ui.field>
+                <x-ui.field name="until" label="Last day" hint="Empty: no end"><x-ui.input name="until" type="date" wire:model="until" data-not-before="from" /></x-ui.field>
             </div>
         @endif
         <x-slot:actions>

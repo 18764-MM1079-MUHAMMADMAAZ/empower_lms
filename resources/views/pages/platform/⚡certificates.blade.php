@@ -4,6 +4,7 @@ use App\Modules\Certificates\Actions\ManageCertificateDesign;
 use App\Modules\Certificates\Models\CertificateDesign;
 use App\Modules\Certificates\Models\CertificateSetting;
 use App\Modules\Roles\Services\PlatformAccess;
+use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
@@ -12,6 +13,8 @@ use Livewire\Component;
 
 new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Component
 {
+    use TrimsInput;
+
     public string $name = '';
 
     public string $standard = '';
@@ -29,6 +32,7 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
     public function saveSettings(ManageCertificateDesign $manage): void
     {
         $this->authorizeAdmin();
+        $this->trimInput('standard');
         $this->validate(['standard' => ['nullable', Rule::exists('certificate_designs', 'id')]]);
         $manage->changeSettings($this->public, $this->standard === '' ? null : (int) $this->standard, auth()->user());
         $this->notice = 'Saved.';
@@ -123,8 +127,8 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
     @endif
 
     <x-ui.card data-tour="settings" title="Settings">
-        <form wire:submit="saveSettings" class="flex flex-col gap-4">
-            <x-ui.field name="standard" label="Standard design" hint="For every course that has not chosen its own. Certificates already issued keep their look." class="max-w-md">
+        <form wire:submit="saveSettings" class="grid items-start gap-x-8 gap-y-4 md:grid-cols-2">
+            <x-ui.field name="standard" label="Standard design" hint="For every course that has not chosen its own. Certificates already issued keep their look.">
                 <x-ui.select name="standard" wire:model="standard">
                     <option value="">Built-in Empower design</option>
                     @foreach ($designs as $design)
@@ -134,11 +138,10 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
                     @endforeach
                 </x-ui.select>
             </x-ui.field>
-            <div class="flex flex-col gap-1 text-sm">
-                <label class="flex items-center gap-2"><input type="checkbox" wire:model="public" aria-describedby="public-hint" class="size-4 accent-navy"> Anyone who has the number can check a certificate without signing in</label>
-                <p id="public-hint" class="pl-6 text-xs text-empower-subtle">The check shows the name, course, practice and date that are on the certificate. When this is off, people sign in first.</p>
+            <div class="md:pt-6.5">
+                <x-ui.choice wire:model="public" title="Anyone who has the number can check a certificate without signing in" text="The check shows the name, course, practice and date that are on the certificate. When this is off, people sign in first." />
             </div>
-            <div><x-ui.button type="submit">Save settings</x-ui.button></div>
+            <div class="md:col-span-2"><x-ui.button type="submit">Save settings</x-ui.button></div>
         </form>
     </x-ui.card>
 

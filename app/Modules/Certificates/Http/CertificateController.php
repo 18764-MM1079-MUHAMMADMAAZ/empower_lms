@@ -40,7 +40,9 @@ class CertificateController extends Controller
             return redirect()->guest(route('login'));
         }
 
-        $typed = trim($number ?? $request->string('number')->limit(40, '')->toString());
+        // The address can hold anything, also a list instead of a number.
+        $asked = $number ?? $request->query('number');
+        $typed = is_string($asked) ? trim(mb_substr($asked, 0, 40)) : '';
 
         return view('certificates.verify', [
             'typed' => $typed,

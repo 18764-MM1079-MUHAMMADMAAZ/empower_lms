@@ -34,7 +34,10 @@ new #[Layout('layouts::portal'), Title('Audit log')] class extends Component
     public function updated(): void
     {
         $this->resetPage();
-        $this->validate(['from' => ['nullable', 'date_format:Y-m-d'], 'until' => ['nullable', 'date_format:Y-m-d']]);
+        $this->validate(
+            ['from' => ['nullable', 'date_format:Y-m-d'], 'until' => ['nullable', 'date_format:Y-m-d', ...(trim($this->from) === '' ? [] : ['after_or_equal:from'])]],
+            ['until.after_or_equal' => 'The last day must not be before the first day.'],
+        );
     }
 
     /** A date typed into the address is checked nowhere else. */
@@ -76,7 +79,7 @@ new #[Layout('layouts::portal'), Title('Audit log')] class extends Component
         <x-ui.field name="practice" label="Practice"><x-ui.input name="practice" type="search" wire:model.live.debounce.300ms="practice" /></x-ui.field>
         <x-ui.field name="person" label="Done by"><x-ui.input name="person" type="search" wire:model.live.debounce.300ms="person" /></x-ui.field>
         <x-ui.field name="from" label="From"><x-ui.input name="from" type="date" wire:model.live="from" /></x-ui.field>
-        <x-ui.field name="until" label="Until"><x-ui.input name="until" type="date" wire:model.live="until" /></x-ui.field>
+        <x-ui.field name="until" label="Until"><x-ui.input name="until" type="date" wire:model.live="until" data-not-before="from" /></x-ui.field>
     </x-ui.toolbar>
 
     @if ($entries->isEmpty())

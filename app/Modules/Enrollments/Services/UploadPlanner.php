@@ -2,6 +2,7 @@
 
 namespace App\Modules\Enrollments\Services;
 
+use App\Modules\Companies\Actions\InviteMember;
 use App\Modules\Companies\Enums\InvitationStatus;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
@@ -76,7 +77,7 @@ class UploadPlanner
             mb_strlen($row['name']) > 255 => 'The name is too long.',
             str_starts_with($row['name'], '=') => 'The name is a formula. Type the name itself.',
             $row['email'] === '' => 'The email address is missing.',
-            Validator::make($row, ['email' => ['email', 'max:255']])->fails() => 'This is not a valid email address.',
+            Validator::make($row, ['email' => [InviteMember::EMAIL_RULE, 'max:255']])->fails() => 'This is not a valid email address.',
             $earlierLine !== null => "Row {$earlierLine} has the same email address.",
             $role === null => 'The training role must be '.collect($this->roles->choices())->map->label()->join(', ', ' or ').'.',
             default => null,

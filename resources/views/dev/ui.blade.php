@@ -189,6 +189,27 @@
     </div>
 
     <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">What is wrong with a field</h2>
+        <p class="max-w-prose text-sm text-empower-subtle">The message stands under its field and goes away while the person corrects it. The browser checks first (resources/js/form-checks.js); the server checks everything again and writes in the same place. Try it: leave the form empty, or give a last day before the first.</p>
+        <x-ui.card title="Assign a course">
+            <form class="flex flex-col gap-4" onsubmit="event.preventDefault()">
+                <div class="grid items-start gap-4 sm:grid-cols-2">
+                    <x-ui.field name="check_name" label="Name" required><x-ui.input name="check_name" maxlength="100" /></x-ui.field>
+                    <x-ui.field name="check_email" label="Email" required><x-ui.input name="check_email" type="email" placeholder="name@example.com" /></x-ui.field>
+                    <x-ui.field name="check_from" label="First day" hint="Empty: at once"><x-ui.input name="check_from" type="date" /></x-ui.field>
+                    <x-ui.field name="check_until" label="Last day" hint="Empty: no end"><x-ui.input name="check_until" type="date" data-not-before="check_from" /></x-ui.field>
+                    <x-ui.field name="check_percent" label="Needed to pass (%)"><x-ui.input name="check_percent" type="number" min="1" max="100" /></x-ui.field>
+                    <x-ui.field name="check_file" label="File" hint="PDF, up to 2 MB"><x-ui.input name="check_file" type="file" accept=".pdf" data-max-mb="2" /></x-ui.field>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <x-ui.button type="submit">Check</x-ui.button>
+                    <x-ui.button variant="secondary" onclick="(notice => { notice.querySelector('[data-text]').textContent = 'The LMS cannot be reached. Please check your connection and try again. What you typed is still here.'; notice.showPopover() })(document.getElementById('request-problem'))">Show the notice for a lost connection</x-ui.button>
+                </div>
+            </form>
+        </x-ui.card>
+    </section>
+
+    <section class="flex flex-col gap-3">
         <h2 class="text-base font-semibold text-navy">Dialogs</h2>
         <div class="flex flex-wrap gap-2">
             <x-ui.button variant="secondary" x-data x-on:click="$dispatch('open-modal', { name: 'sample-form' })">Creating something</x-ui.button>

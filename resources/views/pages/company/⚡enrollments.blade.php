@@ -239,7 +239,7 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
                     </x-ui.field>
                 @endif
                 @if ($people !== [])<p class="text-xs text-empower-subtle">Chosen: {{ count($people) }}</p>@endif
-                @error('people')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
+                <x-ui.error name="people" />
             </fieldset>
 
             <fieldset class="flex min-w-0 flex-col gap-3">
@@ -254,7 +254,7 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
                         <p class="py-1.5 text-empower-subtle">Your practice has no published courses yet.</p>
                     @endforelse
                 </div>
-                @error('courses')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
+                <x-ui.error name="courses" />
             </fieldset>
         </div>
 

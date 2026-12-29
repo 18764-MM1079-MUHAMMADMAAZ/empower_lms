@@ -64,6 +64,8 @@ class QuizWriter
      */
     public function check(array $form): array
     {
+        // A number of only spaces is an empty one, not 0.
+        $form = array_map(fn (mixed $value): mixed => is_string($value) ? trim($value) : $value, $form);
         // An import says nothing about these.
         $form += [...self::SWITCHES, 'max_leaves' => QuizSetting::current()->max_leaves];
         $trueFalse = fn (mixed $type): bool => $type === QuestionType::TrueFalse->value;
@@ -93,6 +95,8 @@ class QuizWriter
             'quiz.questions.*.many.*' => ['string'],
         ], [
             'quiz.questions.required' => 'Add at least one question.',
+            'quiz.questions.array' => 'Add at least one question.',
+            'quiz.questions.*.type' => 'Choose the kind of this question.',
             'quiz.questions_per_attempt.max' => 'The quiz has only :max questions.',
         ], [
             'quiz.pass_percent' => 'percentage', 'quiz.max_attempts' => 'number of attempts', 'quiz.time_limit_minutes' => 'time limit',

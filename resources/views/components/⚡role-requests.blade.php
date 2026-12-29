@@ -106,25 +106,31 @@ new class extends Component
                 <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
             @enderror
 
-            <dl class="grid gap-4 text-sm sm:grid-cols-2">
-                <div><dt class="text-empower-subtle">Asks for</dt><dd class="pt-1 font-medium">{{ $current->roleLabel() }}</dd></div>
-                <div><dt class="text-empower-subtle">Has now</dt><dd class="pt-1">{{ $currentRoles === [] ? 'Learner' : collect($currentRoles)->map->label()->join(', ') }}</dd></div>
-                <div><dt class="text-empower-subtle">Practice</dt><dd class="pt-1">{{ $current->company->name }}</dd></div>
-                <div><dt class="text-empower-subtle">Email</dt><dd class="pt-1">{{ $current->member->user->email }}</dd></div>
-                <div class="sm:col-span-2"><dt class="text-empower-subtle">Reason</dt><dd class="pt-1 break-words">{{ $current->reason }}</dd></div>
-            </dl>
+            <div class="grid items-start gap-6 lg:grid-cols-2">
+                <dl class="grid gap-4 text-sm sm:grid-cols-2">
+                    <div><dt class="text-empower-subtle">Asks for</dt><dd class="pt-1 font-medium">{{ $current->roleLabel() }}</dd></div>
+                    <div><dt class="text-empower-subtle">Has now</dt><dd class="pt-1">{{ $currentRoles === [] ? 'Learner' : collect($currentRoles)->map->label()->join(', ') }}</dd></div>
+                    <div><dt class="text-empower-subtle">Practice</dt><dd class="pt-1">{{ $current->company->name }}</dd></div>
+                    <div><dt class="text-empower-subtle">Email</dt><dd class="pt-1">{{ $current->member->user->email }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-empower-subtle">Reason</dt><dd class="pt-1 break-words">{{ $current->reason }}</dd></div>
+                </dl>
 
-            @if ($current->member->user_id === auth()->id())
-                <x-ui.alert>This is your own request. Someone else has to decide it.</x-ui.alert>
-                <div><x-ui.button variant="ghost" wire:click="close">Close</x-ui.button></div>
-            @else
-                <x-ui.field name="comments" label="Comment" hint="Optional. The person can read it."><x-ui.textarea name="comments" rows="2" maxlength="500" wire:model="comments" /></x-ui.field>
-                <div class="flex flex-wrap gap-2">
-                    <x-ui.button wire:click="approve">Approve</x-ui.button>
-                    <x-ui.button variant="danger" wire:click="reject">Decline</x-ui.button>
-                    <x-ui.button variant="ghost" wire:click="close">Close</x-ui.button>
-                </div>
-            @endif
+                @if ($current->member->user_id === auth()->id())
+                    <div class="flex flex-col items-start gap-3">
+                        <x-ui.alert>This is your own request. Someone else has to decide it.</x-ui.alert>
+                        <x-ui.button variant="secondary" wire:click="close">Close</x-ui.button>
+                    </div>
+                @else
+                    <div class="flex flex-col gap-4">
+                        <x-ui.field name="comments" label="Comment" hint="Optional. The person can read it."><x-ui.textarea name="comments" rows="2" maxlength="500" wire:model="comments" /></x-ui.field>
+                        <div class="flex flex-wrap gap-2">
+                            <x-ui.button wire:click="approve">Approve</x-ui.button>
+                            <x-ui.button variant="danger" wire:click="reject">Decline</x-ui.button>
+                            <x-ui.button variant="ghost" wire:click="close">Close</x-ui.button>
+                        </div>
+                    </div>
+                @endif
+            </div>
         </x-ui.card>
     @endif
 

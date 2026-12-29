@@ -42,7 +42,14 @@ class InterfaceTest extends TestCase
             ->assertSee('type="email"', false)
             ->assertSee('aria-describedby="email-hint"', false)
             ->assertSee(' required', false)
-            ->assertDontSee('aria-invalid', false);
+            ->assertDontSee('aria-invalid="', false);
+    }
+
+    public function test_a_field_in_a_card_with_an_id_keeps_its_own(): void
+    {
+        $this->withViewErrors([])
+            ->blade('<x-ui.card id="details" title="Details"><x-ui.field name="title" label="Title"><x-ui.input name="title" /></x-ui.field><x-ui.field name="name" control-id="team-name" label="Name"><x-ui.input name="name" /></x-ui.field></x-ui.card>')
+            ->assertSeeInOrder(['for="title"', '<input id="title"', 'id="title-error"', 'for="team-name"', '<input id="team-name"', 'id="team-name-error"'], false);
     }
 
     /**

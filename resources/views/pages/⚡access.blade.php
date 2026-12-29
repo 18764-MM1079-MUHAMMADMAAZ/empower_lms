@@ -23,6 +23,8 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
 
     public string $reason = '';
 
+    public string $notice = '';
+
     public function mount(CompanyContext $context): void
     {
         $this->companyId = $context->current()?->id ?? abort(403);
@@ -31,6 +33,7 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
     public function ask(RequestAccessRole $ask): void
     {
         $member = $this->member();
+        $this->notice = '';
         $this->reason = trim($this->reason);
         $this->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
 
@@ -42,11 +45,13 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
 
         $ask->handle($member, $this->reason);
         $this->reset('reason');
+        $this->notice = 'Your request is sent. You get a notification when it is decided.';
     }
 
     public function withdraw(int $requestId, DecideRoleRequest $decide): void
     {
         $decide->cancel(RoleRequest::query()->where('company_member_id', $this->member()->id)->findOrFail($requestId), auth()->user());
+        $this->notice = 'Your request is withdrawn.';
     }
 
     private function member(): CompanyMember
@@ -76,12 +81,28 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="My access" :description="$member->company->name" />
 
-    <x-ui.card data-tour="current" title="What you have now">
-        <dl class="grid gap-4 text-sm sm:grid-cols-2">
-            <div><dt class="text-empower-subtle">Access</dt><dd class="pt-1 font-medium">{{ ($isAdmin ? AccessRole::CompanyAdmin : AccessRole::Learner)->label() }}</dd></div>
-            <div><dt class="text-empower-subtle">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
-        </dl>
-    </x-ui.card>
+    @if ($notice !== '')
+        <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
+    @endif
+
+    <div @class(['grid items-start gap-6', 'lg:grid-cols-2' => $canAsk])>
+        <x-ui.card data-tour="current" title="What you have now">
+            <dl class="grid gap-4 text-sm sm:grid-cols-2">
+                <div><dt class="text-empower-subtle">Access</dt><dd class="pt-1 font-medium">{{ ($isAdmin ? AccessRole::CompanyAdmin : AccessRole::Learner)->label() }}</dd></div>
+                <div><dt class="text-empower-subtle">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
+            </dl>
+        </x-ui.card>
+
+        @if ($canAsk)
+            <x-ui.card data-tour="new" title="Ask to become Practice Admin">
+                <p class="text-sm text-empower-subtle">A Practice Admin looks after people, courses and reports of the practice. A Practice Admin of your practice decides; if there is none, Empower does. Your training goes on as before.</p>
+                <form wire:submit="ask" class="flex flex-col gap-4">
+                    <x-ui.field name="reason" label="Why do you need it?" required><x-ui.textarea name="reason" rows="3" maxlength="500" wire:model="reason" /></x-ui.field>
+                    <div><x-ui.button type="submit">Send request</x-ui.button></div>
+                </form>
+            </x-ui.card>
+        @endif
+    </div>
 
     @if ($requests->isNotEmpty())
         <section class="flex flex-col gap-3">
@@ -105,15 +126,5 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
                 @endforeach
             </x-ui.table>
         </section>
-    @endif
-
-    @if ($canAsk)
-        <x-ui.card data-tour="new" title="Ask to become Practice Admin">
-            <p class="text-sm text-empower-subtle">A Practice Admin looks after people, courses and reports of the practice. A Practice Admin of your practice decides; if there is none, Empower does. Your training goes on as before.</p>
-            <form wire:submit="ask" class="flex max-w-lg flex-col gap-4">
-                <x-ui.field name="reason" label="Why do you need it?" required><x-ui.textarea name="reason" rows="3" maxlength="500" wire:model="reason" /></x-ui.field>
-                <div><x-ui.button type="submit">Send request</x-ui.button></div>
-            </form>
-        </x-ui.card>
     @endif
 </div>

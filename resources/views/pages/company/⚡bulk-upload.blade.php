@@ -41,6 +41,10 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
 
     public string $notice = '';
 
+    /** A new number gives an empty file field: browsers keep showing the name of a file that is gone. */
+    #[Locked]
+    public int $round = 0;
+
     public function mount(CompanyContext $context): void
     {
         $this->companyId = $context->current()?->id ?? abort(403);
@@ -68,6 +72,7 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
         if (! RateLimiter::attempt('bulk-check:'.auth()->id(), self::CHECKS_PER_HOUR, fn (): bool => true, 3600)) {
             rescue(fn () => $upload->delete());
             $this->file = null;
+            $this->round++;
             $this->addError('file', 'You have checked many files. Please wait an hour and continue.');
 
             return;
@@ -79,6 +84,7 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
             // The list holds personal details and is not needed once it is read.
             rescue(fn () => $upload->delete());
             $this->file = null;
+            $this->round++;
         }
     }
 
@@ -165,35 +171,37 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
 
     @error('email')<x-ui.alert tone="danger">{{ $message }}</x-ui.alert>@enderror
 
-    <x-ui.card data-tour="upload-courses" title="1. Courses">
-        <p class="text-sm text-empower-subtle">Everyone in the file gets these. Leave them empty to only invite people: your course rules then decide.</p>
-        <fieldset class="flex flex-col gap-3">
-            <legend class="sr-only">Courses</legend>
-            <div class="flex max-h-64 flex-col overflow-y-auto rounded-lg border border-empower-field px-3 py-1 text-sm">
-                @forelse ($available as $course)
-                    <label class="flex items-center gap-3 py-1.5" wire:key="course-{{ $course->id }}">
-                        <input type="checkbox" value="{{ $course->id }}" wire:model.live="courses" class="size-4 shrink-0 accent-navy">
-                        <span class="min-w-0 break-words">{{ $course->title }}</span>
-                    </label>
-                @empty
-                    <p class="py-1.5 text-empower-subtle">Your practice has no published courses yet.</p>
-                @endforelse
-            </div>
-            @error('courses')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
-        </fieldset>
+    <div class="grid items-start gap-6 lg:grid-cols-2">
+        <x-ui.card data-tour="upload-courses" title="1. Courses">
+            <p class="text-sm text-empower-subtle">Everyone in the file gets these. Leave them empty to only invite people: your course rules then decide.</p>
+            <fieldset class="flex flex-col gap-3">
+                <legend class="sr-only">Courses</legend>
+                <div class="flex max-h-64 flex-col overflow-y-auto rounded-lg border border-empower-field px-3 py-1 text-sm">
+                    @forelse ($available as $course)
+                        <label class="flex items-center gap-3 py-1.5" wire:key="course-{{ $course->id }}">
+                            <input type="checkbox" value="{{ $course->id }}" wire:model.live="courses" class="size-4 shrink-0 accent-navy">
+                            <span class="min-w-0 break-words">{{ $course->title }}</span>
+                        </label>
+                    @empty
+                        <p class="py-1.5 text-empower-subtle">Your practice has no published courses yet.</p>
+                    @endforelse
+                </div>
+                <x-ui.error name="courses" />
+            </fieldset>
 
-        @if ($missing->isNotEmpty())
-            <x-ui.alert>These must be finished before the courses you chose can be opened: {{ $missing->join(', ') }}. Choose them too, unless people have finished them already.</x-ui.alert>
-        @endif
-    </x-ui.card>
+            @if ($missing->isNotEmpty())
+                <x-ui.alert>These must be finished before the courses you chose can be opened: {{ $missing->join(', ') }}. Choose them too, unless people have finished them already.</x-ui.alert>
+            @endif
+        </x-ui.card>
 
-    <x-ui.card data-tour="upload-file" title="2. File">
-        <form wire:submit="check" class="flex flex-col gap-4">
-            <p class="text-sm text-empower-subtle">The first row needs the headings <strong>Name</strong>, <strong>Email</strong> and <strong>Training role</strong>. The role is {{ $roles }}.</p>
-            <x-ui.field name="file" label="Excel (.xlsx) or CSV file" :hint="'Up to '.StaffFileReader::MAX_PEOPLE.' people. Nothing is saved yet.'"><x-ui.input name="file" type="file" wire:model="file" accept=".xlsx,.csv" /></x-ui.field>
-            <div><x-ui.button type="submit" :variant="$plan->isEmpty() ? 'primary' : 'secondary'" wire:loading.attr="disabled" wire:target="file, check">Check the file</x-ui.button></div>
-        </form>
-    </x-ui.card>
+        <x-ui.card data-tour="upload-file" title="2. File">
+            <form wire:submit="check" class="flex flex-col gap-4">
+                <p class="text-sm text-empower-subtle">The first row needs the headings <strong>Name</strong>, <strong>Email</strong> and <strong>Training role</strong>. The role is {{ $roles }}.</p>
+                <x-ui.field name="file" label="Excel (.xlsx) or CSV file" :hint="'Up to '.StaffFileReader::MAX_PEOPLE.' people and '.(StaffFileReader::MAX_KILOBYTES / 1024).' MB. Nothing is saved yet.'" required><x-ui.input name="file" type="file" wire:model="file" wire:key="file-{{ $round }}" accept=".xlsx,.csv" :data-max-mb="StaffFileReader::MAX_KILOBYTES / 1024" /></x-ui.field>
+                <div><x-ui.button type="submit" :variant="$plan->isEmpty() ? 'primary' : 'secondary'" wire:loading.attr="disabled" wire:target="file, check">Check the file</x-ui.button></div>
+            </form>
+        </x-ui.card>
+    </div>
 
     @if ($plan->isNotEmpty())
         <section class="flex flex-col gap-4">

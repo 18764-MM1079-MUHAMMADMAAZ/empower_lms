@@ -128,63 +128,74 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
         <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
     @endif
 
-    <x-ui.card data-tour="membership" title="Membership">
-        <dl class="grid gap-4 text-sm sm:grid-cols-2">
-            <div><dt class="text-empower-subtle">Status</dt><dd class="pt-1"><x-ui.badge :tone="$member->isActive() ? 'success' : 'danger'">{{ $member->isActive() ? 'Active' : 'Suspended' }}</x-ui.badge></dd></div>
-            <div><dt class="text-empower-subtle">Joined</dt><dd class="pt-1">{{ $member->joined_at->format('M j, Y') }}</dd></div>
-            <div><dt class="text-empower-subtle">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
-            @if ($member->partner_role_raw !== null)
-                <div>
-                    <dt class="text-empower-subtle">Job at {{ $member->company->partner->label() }}</dt>
-                    <dd class="pt-1">
-                        {{ $member->partner_role_raw }}
-                        @if ($member->hasUnknownPartnerJob())
-                            <span class="block text-xs text-empower-subtle">Empower LMS does not know this job. Please check that the training role fits.</span>
-                        @endif
-                    </dd>
+    @php($canChangeRole = $canChangeRoles && ($isAdmin || $member->isActive()))
+    <div @class(['grid items-start gap-6', 'lg:grid-cols-2' => $canManageMembers || $canChangeRole])>
+        <x-ui.card data-tour="membership" title="Membership">
+            <dl class="grid gap-4 text-sm sm:grid-cols-2">
+                <div><dt class="text-empower-subtle">Status</dt><dd class="pt-1"><x-ui.badge :tone="$member->isActive() ? 'success' : 'danger'">{{ $member->isActive() ? 'Active' : 'Suspended' }}</x-ui.badge></dd></div>
+                <div><dt class="text-empower-subtle">Joined</dt><dd class="pt-1">{{ $member->joined_at->format('M j, Y') }}</dd></div>
+                <div><dt class="text-empower-subtle">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
+                @if ($member->partner_role_raw !== null)
+                    <div>
+                        <dt class="text-empower-subtle">Job at {{ $member->company->partner->label() }}</dt>
+                        <dd class="pt-1">
+                            {{ $member->partner_role_raw }}
+                            @if ($member->hasUnknownPartnerJob())
+                                <span class="block text-xs text-empower-subtle">Empower LMS does not know this job. Please check that the training role fits.</span>
+                            @endif
+                        </dd>
+                    </div>
+                @endif
+                <div><dt class="text-empower-subtle">Access</dt><dd class="pt-1">{{ ($isAdmin ? AccessRole::CompanyAdmin : AccessRole::Learner)->label() }}</dd></div>
+                @if ($groups->isNotEmpty())<div><dt class="text-empower-subtle">Groups</dt><dd class="pt-1">{{ $groups->join(', ') }}</dd></div>@endif
+            </dl>
+
+            @if ($canManage)
+                <div class="flex flex-wrap gap-2">
+                    @if ($suspendedByPractice)
+                        <x-ui.button wire:click="reactivate">Reactivate</x-ui.button>
+                    @else
+                        <x-ui.button variant="danger" wire:click="suspend" wire:confirm="Suspend {{ $member->user->name }}? They cannot open this practice until you reactivate them. Their training records are kept.">Suspend</x-ui.button>
+                    @endif
                 </div>
             @endif
-            <div><dt class="text-empower-subtle">Access</dt><dd class="pt-1">{{ ($isAdmin ? AccessRole::CompanyAdmin : AccessRole::Learner)->label() }}</dd></div>
-            @if ($groups->isNotEmpty())<div><dt class="text-empower-subtle">Groups</dt><dd class="pt-1">{{ $groups->join(', ') }}</dd></div>@endif
-        </dl>
+        </x-ui.card>
 
-        @if ($canManageMembers)
-            <form wire:submit="saveTrainingRole" class="flex max-w-lg flex-col gap-3">
-                <x-ui.field name="trainingRole" label="Change the training role" hint="It decides which courses the rules give. It gives no permissions.">
-                    <x-ui.select name="trainingRole" wire:model="trainingRole">
-                        @foreach ($trainingRoles as $option)<option value="{{ $option->id }}">{{ $option->name }}</option>@endforeach
-                    </x-ui.select>
-                </x-ui.field>
-                <div><x-ui.button type="submit" variant="secondary">Save training role</x-ui.button></div>
-            </form>
-        @endif
+        @if ($canManageMembers || $canChangeRole)
+            <div class="flex min-w-0 flex-col gap-6">
+                @if ($canManageMembers)
+                    <x-ui.card title="Training role">
+                        <form wire:submit="saveTrainingRole">
+                            <x-ui.field name="trainingRole" label="Change the training role" hint="It decides which courses the rules give. It gives no permissions.">
+                                <div class="flex gap-2">
+                                    <x-ui.select name="trainingRole" wire:model="trainingRole" class="min-w-0">
+                                        @foreach ($trainingRoles as $option)<option value="{{ $option->id }}">{{ $option->name }}</option>@endforeach
+                                    </x-ui.select>
+                                    <x-ui.button type="submit" variant="secondary" class="shrink-0">Save training role</x-ui.button>
+                                </div>
+                            </x-ui.field>
+                        </form>
+                    </x-ui.card>
+                @endif
 
-        @if ($canManage)
-            <div class="flex flex-wrap gap-2">
-                @if ($suspendedByPractice)
-                    <x-ui.button wire:click="reactivate">Reactivate</x-ui.button>
-                @else
-                    <x-ui.button variant="danger" wire:click="suspend" wire:confirm="Suspend {{ $member->user->name }}? They cannot open this practice until you reactivate them. Their training records are kept.">Suspend</x-ui.button>
+                @if ($canChangeRole)
+                    <x-ui.card data-tour="roles" title="Role in the practice">
+                        @error('request')
+                            <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
+                        @enderror
+
+                        @if ($isAdmin)
+                            <p class="max-w-prose text-sm">{{ $member->user->name }} is a Practice Admin: they look after people, courses, enrollments and reports of this practice.</p>
+                            <div><x-ui.button variant="secondary" wire:click="removeAdmin" wire:confirm="Make {{ $member->user->name }} a learner? They keep their own training.">Make learner</x-ui.button></div>
+                        @else
+                            <p class="max-w-prose text-sm">{{ $member->user->name }} is a learner and sees only their own training. A Practice Admin looks after people, courses, enrollments and reports of the whole practice.</p>
+                            <div><x-ui.button variant="secondary" wire:click="makeAdmin" wire:confirm="Make {{ $member->user->name }} a Practice Admin? They can then manage everything in this practice.">Make Practice Admin</x-ui.button></div>
+                        @endif
+                    </x-ui.card>
                 @endif
             </div>
         @endif
-    </x-ui.card>
-
-    @if ($canChangeRoles && ($isAdmin || $member->isActive()))
-        <x-ui.card data-tour="roles" title="Role in the practice">
-            @error('request')
-                <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
-            @enderror
-
-            @if ($isAdmin)
-                <p class="max-w-prose text-sm">{{ $member->user->name }} is a Practice Admin: they look after people, courses, enrollments and reports of this practice.</p>
-                <div><x-ui.button variant="secondary" wire:click="removeAdmin" wire:confirm="Make {{ $member->user->name }} a learner? They keep their own training.">Make learner</x-ui.button></div>
-            @else
-                <p class="max-w-prose text-sm">{{ $member->user->name }} is a learner and sees only their own training. A Practice Admin looks after people, courses, enrollments and reports of the whole practice.</p>
-                <div><x-ui.button variant="secondary" wire:click="makeAdmin" wire:confirm="Make {{ $member->user->name }} a Practice Admin? They can then manage everything in this practice.">Make Practice Admin</x-ui.button></div>
-            @endif
-        </x-ui.card>
-    @endif
+    </div>
 
     <livewire:member-training :member-id="$member->id" :key="'training-'.$member->id.'-'.$member->membership_status->value" />
 

@@ -237,14 +237,14 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
         </div>
 
         <div class="flex flex-col gap-6">
-            <section class="flex flex-col gap-4 rounded-2xl border border-empower-border bg-white p-5" aria-label="Text">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-base font-semibold text-navy" x-text="item ? 'Text ' + (chosen + 1) : 'Texts'">Texts</h2>
+            <x-ui.card title="Texts" aria-label="Text">
+                <x-slot:actions>
                     <x-ui.button variant="secondary" x-on:click="add('New text')" x-bind:disabled="elements.length >= {{ CertificateLayout::MAX_ELEMENTS }}">Add text</x-ui.button>
-                </div>
+                </x-slot:actions>
                 <p x-show="! item" class="text-sm text-empower-subtle">Select a text on the certificate.</p>
                 <template x-if="item">
                     <div class="flex flex-col gap-4">
+                        <p class="-mb-1 text-xs font-medium text-empower-subtle" x-text="'Text ' + (chosen + 1) + ' of ' + elements.length"></p>
                         <label class="flex flex-col gap-1.5 text-sm font-medium">Words<textarea x-ref="text" x-model="item.text" rows="3" maxlength="500" class="{{ $control }} font-normal"></textarea></label>
                         <label class="flex flex-col gap-1.5 text-sm font-medium">Fill in for each certificate
                             <select x-on:change="insert($event.target.value); $event.target.value = ''" class="{{ $control }} font-normal">
@@ -264,9 +264,9 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
                             </label>
                             <label class="flex flex-col gap-1.5 text-sm font-medium">Size (points)<input type="number" min="5" max="100" step="0.5" x-model.number="item.size" class="{{ $control }} font-normal"></label>
                             <label class="flex flex-col gap-1.5 text-sm font-medium">Alignment
-                                <select x-model="item.align" class="{{ $control }} font-normal"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>
+                                <select x-model="item.align" class="{{ $control }} font-normal"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select>
                             </label>
-                            <label class="flex flex-col gap-1.5 text-sm font-medium">Colour<input type="color" x-model="item.color" class="h-9.5 w-full sm:h-8.5 rounded-lg border border-empower-field bg-white p-1"></label>
+                            <label class="flex flex-col gap-1.5 text-sm font-medium">Color<input type="color" x-model="item.color" class="h-9.5 w-full sm:h-8.5 rounded-lg border border-empower-field bg-white p-1"></label>
                             <label class="flex flex-col gap-1.5 text-sm font-medium">From left (mm)<input type="number" min="0" max="297" step="0.5" x-model.number="item.x" class="{{ $control }} font-normal"></label>
                             <label class="flex flex-col gap-1.5 text-sm font-medium">From top (mm)<input type="number" min="0" max="297" step="0.5" x-model.number="item.y" class="{{ $control }} font-normal"></label>
                             <label class="flex flex-col gap-1.5 text-sm font-medium">Width (mm)<input type="number" min="5" max="297" step="0.5" x-model.number="item.width" class="{{ $control }} font-normal"></label>
@@ -276,32 +276,32 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
                             <label class="flex items-center gap-2"><input type="checkbox" x-model="item.italic" class="size-4 accent-navy"> Italic</label>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <x-ui.button variant="secondary" x-on:click="place(item, (page.w - item.width) / 2, item.y)">Centre on page</x-ui.button>
+                            <x-ui.button variant="secondary" x-on:click="place(item, (page.w - item.width) / 2, item.y)">Center on page</x-ui.button>
                             <x-ui.button variant="ghost" x-on:click="remove()">Remove text</x-ui.button>
                         </div>
                     </div>
                 </template>
-            </section>
+            </x-ui.card>
 
-            <section class="flex flex-col gap-4 rounded-2xl border border-empower-border bg-white p-5" aria-label="Page">
-                <h2 class="text-base font-semibold text-navy">Page</h2>
+            <x-ui.card title="Page">
                 <div class="grid grid-cols-2 gap-4">
                     <label class="flex flex-col gap-1.5 text-sm font-medium">Paper<select x-model="paper" class="{{ $control }} font-normal"><option value="letter">Letter</option><option value="a4">A4</option></select></label>
                     <label class="flex flex-col gap-1.5 text-sm font-medium">Direction<select x-model="orientation" class="{{ $control }} font-normal"><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label>
                 </div>
                 <label class="flex flex-col gap-1.5 text-sm font-medium">Background picture
-                    <input type="file" x-ref="file" wire:model="background" x-on:change="choosePicture($event)" accept="image/jpeg,image/png" class="{{ $control }} font-normal">
+                    <input type="file" id="background" x-ref="file" wire:model="background" data-max-mb="{{ PictureInspector::MAX_MEGABYTES }}" x-on:change="choosePicture($event)" accept="image/jpeg,image/png" class="{{ $control }} font-normal">
+                    <x-ui.error name="background" />
                     <span class="text-xs font-normal text-empower-subtle">JPG or PNG, up to {{ PictureInspector::MAX_MEGABYTES }} MB. It is stretched over the whole page: logos, borders and signatures belong in it.</span>
                 </label>
                 <div x-show="picture"><x-ui.button variant="ghost" x-on:click="clearPicture()">Remove picture</x-ui.button></div>
-            </section>
+            </x-ui.card>
         </div>
     </div>
 
-    <x-ui.card title="Save">
-        <form wire:submit="save" class="flex flex-col gap-4">
-            <x-ui.field name="name" label="Name" required class="max-w-md"><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
-            <div class="flex flex-wrap gap-2">
+    <x-ui.card class="xl:sticky xl:bottom-0 xl:z-10">
+        <form wire:submit="save" class="flex flex-wrap items-start gap-x-4 gap-y-3">
+            <x-ui.field name="name" label="Name of the design" required class="w-full sm:w-96"><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
+            <div class="flex flex-wrap gap-2 sm:pt-6.5">
                 <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="background">Save design</x-ui.button>
                 <x-ui.button variant="secondary" wire:click="preview" wire:loading.attr="disabled" wire:target="background">Preview as PDF</x-ui.button>
             </div>

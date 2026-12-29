@@ -17,7 +17,7 @@
                     </label>
                 @endforeach
             </div>
-            @error('type')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
+            <x-ui.error name="type" />
         </fieldset>
     @endif
 
@@ -34,7 +34,7 @@
         <div class="flex flex-col gap-1.5">
             <span class="text-sm font-medium">Text <span class="text-danger" aria-hidden="true">*</span></span>
             <x-rich-text model="body" label="Text of the lesson" />
-            @error('body')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
+            <x-ui.error name="body" />
         </div>
     @elseif ($chosenType === LessonType::VideoLink)
         <x-ui.field name="videoUrl" label="Address of the video" hint="From YouTube or Vimeo. Anyone with the address can also watch it there." required><x-ui.input name="videoUrl" type="url" wire:model="videoUrl" /></x-ui.field>
@@ -42,14 +42,15 @@
         <x-quiz-form :$quiz />
     @else
         <div x-data="{ progress: null }" x-on:livewire-upload-start="progress = 0" x-on:livewire-upload-progress="progress = $event.detail.progress" x-on:livewire-upload-finish="progress = null" x-on:livewire-upload-error="progress = null" class="flex flex-col gap-2">
-            <x-ui.field name="file" :label="$lessonId === null ? 'File' : 'New file (leave empty to keep the present one)'" :hint="$chosenType->label().', up to '.$chosenType->maxMegabytes().' MB'" :required="$lessonId === null"><x-ui.input name="file" type="file" wire:model="file" :accept="$chosenType->accept()" /></x-ui.field>
+            <x-ui.field name="file" :label="$lessonId === null ? 'File' : 'New file (leave empty to keep the present one)'" :hint="$chosenType->label().', up to '.$chosenType->maxMegabytes().' MB'" :required="$lessonId === null"><x-ui.input name="file" type="file" wire:model="file" :accept="$chosenType->accept()" :data-max-mb="$chosenType->maxMegabytes()" /></x-ui.field>
             <progress x-cloak x-show="progress !== null" max="100" x-bind:value="progress" class="w-full" aria-label="Upload"></progress>
         </div>
     @endif
 
     <x-ui.choice wire:model="required" title="Needed to finish the course" text="Without the tick the lesson is optional." />
 
-    <div class="flex flex-wrap gap-2">
+    {{-- Stays in view, since a quiz can be long. --}}
+    <div class="sticky bottom-0 z-10 -mx-3 -mb-3 flex flex-wrap gap-2 border-t border-empower-border bg-page px-3 py-2.5 sm:-mx-4 sm:-mb-4 sm:px-4">
         <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="file, saveLesson">Save lesson</x-ui.button>
         <x-ui.button variant="ghost" wire:click="closeLesson">Cancel</x-ui.button>
     </div>

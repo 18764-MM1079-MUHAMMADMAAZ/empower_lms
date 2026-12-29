@@ -21,6 +21,9 @@ use Illuminate\Validation\ValidationException;
 /** Creates, resends and cancels invitations. No user exists until the person accepts. The caller authorizes. */
 class InviteMember
 {
+    /** An address with a full domain. Without the second part "name@example" would pass. */
+    public const string EMAIL_RULE = 'email:rfc,filter_unicode';
+
     public function __construct(private readonly AuditLogger $audit) {}
 
     /**
