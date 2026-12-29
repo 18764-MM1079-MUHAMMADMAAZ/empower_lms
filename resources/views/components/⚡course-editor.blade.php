@@ -38,6 +38,8 @@ new class extends Component
 
     public bool $givesCertificate = true;
 
+    public bool $asksFeedback = true;
+
     public string $design = '';
 
     public string $dueDays = '';
@@ -63,6 +65,7 @@ new class extends Component
         $this->category = (string) $course->category_id;
         $this->inOrder = $course->lessons_in_order;
         $this->givesCertificate = $course->gives_certificate;
+        $this->asksFeedback = $course->asks_feedback;
         $this->design = (string) $course->certificate_design_id;
         [$this->dueDays, $this->validMonths, $this->repeats] = [(string) $course->due_days, (string) $course->valid_months, $course->renew_days !== null];
         $this->renewDays = (string) ($course->renew_days ?? 30);
@@ -82,7 +85,7 @@ new class extends Component
         ], ['dueDays' => 'Enter a whole number of days.', 'validMonths' => 'Enter a whole number of months.', 'renewDays' => 'Enter a whole number of days.']);
         // Hidden fields do not count.
         $dates = new CourseDates($this->number($this->dueDays), $this->number($this->validMonths), $this->repeats && $this->validMonths !== '' ? $this->number($this->renewDays) : null);
-        $manage->update($course, $this->title, $this->description, $this->category === '' ? null : (int) $this->category, auth()->user(), $this->inOrder, $this->givesCertificate, $this->design === '' ? null : (int) $this->design, $dates);
+        $manage->update($course, $this->title, $this->description, $this->category === '' ? null : (int) $this->category, auth()->user(), $this->inOrder, $this->givesCertificate, $this->design === '' ? null : (int) $this->design, $dates, $this->asksFeedback);
         $this->notice = 'Saved.';
         $this->dispatch('course-saved');
     }
@@ -198,7 +201,10 @@ new class extends Component
             <x-ui.field name="description" label="Description" hint="What people learn in this course. They see it before they start."><x-ui.textarea name="description" rows="3" maxlength="5000" wire:model="description" /></x-ui.field>
 
             <div class="grid gap-x-8 gap-y-5 border-t border-empower-border pt-5 md:grid-cols-2">
-                <x-ui.choice wire:model="inOrder" title="Lessons must be done in their order" text="The next lesson opens when the one before is done." />
+                <div class="flex flex-col gap-4">
+                    <x-ui.choice wire:model="inOrder" title="Lessons must be done in their order" text="The next lesson opens when the one before is done." />
+                    <x-ui.choice wire:model="asksFeedback" title="Ask people for feedback when they finish" text="Two short questions and a comment. You see the answers without names." />
+                </div>
                 <div class="flex flex-col gap-4">
                     <x-ui.choice wire:model="givesCertificate" title="People get a certificate when they finish" text="They can download it as a PDF." />
                     @if ($designs->isNotEmpty())
@@ -235,8 +241,8 @@ new class extends Component
 
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <x-ui.button type="submit">Save details</x-ui.button>
-                <span wire:dirty wire:target="title, description, category, inOrder, givesCertificate, design, dueDays, validMonths, repeats, renewDays"><x-ui.badge tone="warning">Not saved yet</x-ui.badge></span>
-                <span role="status" wire:dirty.remove wire:target="title, description, category, inOrder, givesCertificate, design, dueDays, validMonths, repeats, renewDays">@if ($notice !== '')<x-ui.badge tone="success">{{ $notice }}</x-ui.badge>@endif</span>
+                <span wire:dirty wire:target="title, description, category, inOrder, givesCertificate, asksFeedback, design, dueDays, validMonths, repeats, renewDays"><x-ui.badge tone="warning">Not saved yet</x-ui.badge></span>
+                <span role="status" wire:dirty.remove wire:target="title, description, category, inOrder, givesCertificate, asksFeedback, design, dueDays, validMonths, repeats, renewDays">@if ($notice !== '')<x-ui.badge tone="success">{{ $notice }}</x-ui.badge>@endif</span>
             </div>
         </form>
     </x-ui.card>

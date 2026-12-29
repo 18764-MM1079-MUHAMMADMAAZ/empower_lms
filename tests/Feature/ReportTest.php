@@ -17,6 +17,7 @@ use App\Modules\Departments\Models\Department;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Entitlements\Models\CompanyEntitlement;
+use App\Modules\Feedback\Models\CourseFeedback;
 use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
 use App\Modules\Integrations\Marketplace\Models\ProvisioningRequest;
@@ -86,6 +87,7 @@ class ReportTest extends TestCase
             CompanyEntitlement::factory()->for($member->company)->create();
             $enrollment = Enrollment::factory()->for($member, 'member')->for($this->course)->completed()->create(['enrolled_at' => '2026-05-01', 'completed_at' => '2026-06-01 09:00:00']);
             app(IssueCertificate::class)->for($enrollment);
+            (new CourseFeedback)->forceFill(['enrollment_id' => $enrollment->id, 'course_id' => $this->course->id, 'company_id' => $member->company_id, 'usefulness' => 4, 'clarity' => 5, 'given_on' => '2026-06-02'])->save();
             (new QuizAttempt)->forceFill(['enrollment_id' => $enrollment->id, 'quiz_id' => $quiz->id, 'number' => 1, 'questions' => [], 'answers' => [], 'pass_percent' => 80, 'started_at' => now(), 'submitted_at' => '2026-05-20 10:00:00', 'correct' => 1, 'score_percent' => 100, 'passed' => true])->save();
             app(SuspendMembership::class)->handle($this->member($member->company, user: User::factory()->create(['name' => 'Gone from '.$member->company->name])), SuspensionReason::RemovedByCompany);
         }

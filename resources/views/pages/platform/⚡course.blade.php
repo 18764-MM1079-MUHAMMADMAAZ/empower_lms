@@ -168,7 +168,9 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
             @endif
         </x-ui.card>
 
-        <x-ui.card>
+        <livewire:course-feedback :course-id="$course->id" />
+
+        <x-ui.card class="xl:col-start-1">
             @error('delete')<x-ui.alert tone="danger">{{ $message }}</x-ui.alert>@enderror
             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                 <p class="max-w-prose min-w-0 text-sm"><span class="block font-semibold text-navy">Delete this course</span>{{ $obstacle ?? 'Nobody was ever enrolled in it, so it can be deleted.' }}</p>

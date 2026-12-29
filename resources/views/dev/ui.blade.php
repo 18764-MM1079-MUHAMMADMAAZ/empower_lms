@@ -174,6 +174,7 @@
                 <x-ui.field name="reason" label="Reason" class="sm:col-span-2"><x-ui.textarea name="reason" rows="2" /></x-ui.field>
             </div>
             <x-ui.choice title="People get a certificate when they finish" text="A choice with an explanation." checked />
+            <x-rating name="sample_rating" label="Was it easy to understand?" lowest="Hard" highest="Very easy" />
             <div><x-ui.button>Save changes</x-ui.button></div>
         </x-ui.card>
 

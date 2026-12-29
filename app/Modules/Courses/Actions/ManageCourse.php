@@ -43,15 +43,16 @@ class ManageCourse
      * @param  bool|null  $givesCertificate  to people who finish from now on; null leaves it
      * @param  int|false|null  $certificateDesignId  null is the standard design; false leaves it
      * @param  CourseDates|null  $dates  for people who are enrolled or finish from now on; null leaves them
+     * @param  bool|null  $asksFeedback  from people who finished; null leaves it
      *
      * @throws AuthorizationException
      * @throws ValidationException
      */
-    public function update(Course $course, string $title, ?string $description, ?int $categoryId, User $by, ?bool $inOrder = null, ?bool $givesCertificate = null, int|false|null $certificateDesignId = false, ?CourseDates $dates = null): void
+    public function update(Course $course, string $title, ?string $description, ?int $categoryId, User $by, ?bool $inOrder = null, ?bool $givesCertificate = null, int|false|null $certificateDesignId = false, ?CourseDates $dates = null, ?bool $asksFeedback = null): void
     {
-        DB::transaction(function () use ($course, $title, $description, $categoryId, $by, $inOrder, $givesCertificate, $certificateDesignId, $dates): void {
+        DB::transaction(function () use ($course, $title, $description, $categoryId, $by, $inOrder, $givesCertificate, $certificateDesignId, $dates, $asksFeedback): void {
             $course = $this->locked($course, $by);
-            $course->forceFill(['title' => trim($title), 'description' => trim((string) $description) ?: null, 'category_id' => $categoryId, 'lessons_in_order' => $inOrder ?? $course->lessons_in_order, 'gives_certificate' => $givesCertificate ?? $course->gives_certificate, ...($dates?->toArray() ?? [])]);
+            $course->forceFill(['title' => trim($title), 'description' => trim((string) $description) ?: null, 'category_id' => $categoryId, 'lessons_in_order' => $inOrder ?? $course->lessons_in_order, 'gives_certificate' => $givesCertificate ?? $course->gives_certificate, 'asks_feedback' => $asksFeedback ?? $course->asks_feedback, ...($dates?->toArray() ?? [])]);
 
             if ($certificateDesignId !== false && $certificateDesignId !== $course->certificate_design_id) {
                 if ($certificateDesignId !== null && CertificateDesign::query()->active()->whereKey($certificateDesignId)->doesntExist()) {

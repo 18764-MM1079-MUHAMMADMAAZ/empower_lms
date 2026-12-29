@@ -15,6 +15,7 @@ enum ReportKind: string
     case QuizResults = 'quiz_results';
     case Certificates = 'certificates';
     case Attendance = 'attendance';
+    case Feedback = 'feedback';
     case Policies = 'policies';
     case Roles = 'roles';
     case Suspensions = 'suspensions';
@@ -37,6 +38,7 @@ enum ReportKind: string
             self::QuizResults => 'Quiz results',
             self::Certificates => 'Certificates',
             self::Attendance => 'Session attendance',
+            self::Feedback => 'Course feedback',
             self::Policies => 'Policies',
             self::Roles => 'Roles',
             self::Suspensions => 'Suspensions',
@@ -55,6 +57,7 @@ enum ReportKind: string
             self::Courses => 'How far the active people are with each course.',
             self::Overdue => 'Active people who did not finish by the due date. Those who wait longest come first.',
             self::Attendance => 'Who had a place in a classroom session or webinar, and who came.',
+            self::Feedback => 'What people thought of the courses they finished, from 1 to 5, without names.',
             self::Policies => 'Which policies the active people have confirmed. Those who still have to come first.',
             default => null,
         };
@@ -83,7 +86,7 @@ enum ReportKind: string
             self::Packages => 'Starts',
             self::FailedSetups => 'Asked',
             self::IntegrationErrors => 'Happened',
-            self::Departments, self::Overview, self::Overdue, self::Policies, self::Roles, self::Companies => null,
+            self::Departments, self::Overview, self::Overdue, self::Feedback, self::Policies, self::Roles, self::Companies => null,
         };
     }
 
@@ -94,7 +97,7 @@ enum ReportKind: string
 
     public function isAboutCourses(): bool
     {
-        return in_array($this, [self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::Overdue, self::QuizResults, self::Certificates, self::Attendance], true);
+        return in_array($this, [self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::Overdue, self::QuizResults, self::Certificates, self::Attendance, self::Feedback], true);
     }
 
     /** Only for the people who run the whole LMS. */
@@ -103,9 +106,9 @@ enum ReportKind: string
         return in_array($this, [self::Companies, self::FailedSetups, self::IntegrationErrors], true);
     }
 
-    /** Says something about the whole practice, so managing one department is not enough. */
+    /** Says something about the whole practice, or could tell who wrote something, so managing one department is not enough. */
     public function isForWholeCompany(): bool
     {
-        return $this === self::Packages;
+        return in_array($this, [self::Packages, self::Feedback], true);
     }
 }
