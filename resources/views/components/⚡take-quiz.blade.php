@@ -282,19 +282,6 @@ new class extends Component
         @endunless
 
         @if ($last !== null)
-            <details class="text-sm print:hidden">
-                <summary class="cursor-pointer font-medium text-accent-dark">Your last answers</summary>
-                <ol class="mt-3 flex flex-col gap-3">
-                    @foreach ($last->questionsShown() as $question)
-                        @php($isRight = $last->results()[$question['id']])
-                        <li class="flex items-start justify-between gap-3 border-b border-empower-border pb-3">
-                            <span class="min-w-0"><span class="font-medium">{{ $question['text'] }}</span>
-                                <span class="block text-empower-subtle">{{ collect($question['options'])->whereIn('id', $last->answers[$question['id']] ?? [])->pluck('text')->join(', ') ?: 'No answer' }}</span></span>
-                            <x-ui.badge :tone="$isRight ? 'success' : 'danger'">{{ $isRight ? 'Right' : 'Wrong' }}</x-ui.badge>
-                        </li>
-                    @endforeach
-                </ol>
-            </details>
             <x-ui.table caption="Your attempts">
                 <x-slot:head><th scope="col">Attempt</th><th scope="col">Handed in</th><th scope="col">Score</th><th scope="col">Result</th></x-slot:head>
                 @foreach ($ended as $attempt)

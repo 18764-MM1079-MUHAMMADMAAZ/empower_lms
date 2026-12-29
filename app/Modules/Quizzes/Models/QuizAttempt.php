@@ -50,13 +50,7 @@ class QuizAttempt extends Model
         ], $this->questions);
     }
 
-    /** @return array<int, bool> by question ID; empty while the attempt is open */
-    public function results(): array
-    {
-        return $this->isOpen() ? [] : $this->marks();
-    }
-
-    /** @return array<int, bool> a question is right when exactly the right options were chosen */
+    /** @return array<int, bool> by question ID; right when exactly the right options were chosen. Learners never see it, only their score. */
     public function marks(): array
     {
         $marks = [];

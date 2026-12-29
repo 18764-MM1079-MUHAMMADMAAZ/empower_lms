@@ -244,7 +244,7 @@ class MoodleImportTest extends TestCase
         $this->assertSame([2, 66, 2], [$second->number, $second->score_percent, $second->correct]);
         $this->assertSame([[2], [1], [1]], array_values($first->answers));
         $this->assertSame([['One', false], ['None', false], ['Both', true]], array_map(fn (array $option): array => [$option['text'], $option['correct']], $second->questions[0]['options']));
-        $this->assertSame([1 => true, 2 => false, 3 => true], $second->results());
+        $this->assertSame([1 => true, 2 => false, 3 => true], $second->marks());
 
         // Bob has left, Eve was taken out of the course, and one course no longer exists.
         $this->assertNotNull($this->enrollment('bob@example.test', 'Privacy', 'completed')->certificate);

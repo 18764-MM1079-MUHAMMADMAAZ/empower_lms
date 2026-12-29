@@ -135,7 +135,7 @@ class QuizTest extends TestCase
         $this->assertStringNotContainsString('correct', $sent);
         $this->assertStringNotContainsString('"questions"', json_encode($page->snapshot));
 
-        $page->set('answers.1', '1')->call('handIn')->assertSee('Wrong')->assertDontSee('correct');
+        $page->set('answers.1', '1')->call('handIn')->assertSee('Not passed yet')->assertDontSee(['Colour of the sky?', 'Wrong', 'Your last answers', 'correct']);
         $attempt = QuizAttempt::query()->sole();
         $this->assertArrayNotHasKey('questions', $attempt->toArray());
         $this->assertStringNotContainsString('correct', json_encode($attempt->questionsShown()));
