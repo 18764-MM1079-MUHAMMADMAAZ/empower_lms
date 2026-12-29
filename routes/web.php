@@ -2,6 +2,7 @@
 
 use App\Modules\Banners\Http\BannerController;
 use App\Modules\Certificates\Http\CertificateController;
+use App\Modules\Companies\Http\CompanyLogoController;
 use App\Modules\Companies\Http\CompanySwitchController;
 use App\Modules\Companies\Http\InvitationController;
 use App\Modules\Courses\Http\LessonFileController;
@@ -34,6 +35,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/companies', [CompanySwitchController::class, 'choose'])->name('companies.choose');
     Route::get('/lesson-files/{file}', LessonFileController::class)->name('lesson-file')->whereNumber('file');
     Route::get('/banners/{banner}', BannerController::class)->name('banner')->whereNumber('banner');
+    Route::get('/practice-logos/{company}', CompanyLogoController::class)->name('practice-logo')->whereNumber('company');
     // One's own records, from every practice: they stay when access to a practice has ended.
     Route::get('/report-files/{export}', ReportExportController::class)->name('report-file')->whereNumber('export');
     Route::livewire('/training-history', 'pages::history')->name('history');
@@ -47,6 +49,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::middleware('company')->group(function (): void {
         Route::livewire('/dashboard', 'pages::dashboard')->name('dashboard');
         Route::livewire('/company/overview', 'pages::company.overview')->name('company.overview');
+        Route::livewire('/company/logo', 'pages::company.logo')->name('company.logo');
         Route::livewire('/company/reports', 'pages::company.reports')->name('company.reports');
         Route::livewire('/company/people', 'pages::company.people')->name('company.people');
         Route::livewire('/company/people/{member}', 'pages::company.person')->name('company.person')->whereNumber('member');

@@ -43,6 +43,7 @@ class TourGuide
         'company.courses' => [['actions', 'New course', 'Create a course that only your practice uses.'], ['table', 'Your courses', 'Open a course to change its lessons and to publish it.']],
         'company.course' => [['details', 'Details', 'Title, description, category, and whether people get a certificate.'], ['content', 'Content', 'Add a section, then its lessons: text, video, document or quiz.'], ['publish', 'Publish', 'See what is still missing, look at the preview, and publish the course when it is ready.']],
         'company.course.preview' => [['header', 'Preview', 'The course as your people see it. Nothing here is recorded.']],
+        'company.logo' => [['logo', 'Practice logo', 'Choose a picture and save it. Your people see it at the top of every page.']],
         'company.paths' => [['actions', 'New path', 'Put courses that belong together in a fixed order, for example for new staff.'], ['table', 'Learning paths', 'Your own paths, and those that Empower offers. Open one to see who is on it.']],
         'company.path' => [['courses', 'Courses', 'The next course opens when the one before is finished.'], ['publish', 'Publish', 'People can be enrolled once the path is published.'], ['people', 'People', 'Who is on this path, and how far they are.']],
         'company.rules' => [['actions', 'New rule', 'A rule enrolls people by itself, for example all providers, now and when they join later.'], ['rules', 'Rules', 'Your rules. They only add courses and never take one away.']],

@@ -25,6 +25,9 @@ class Company extends Model
     /** @use HasFactory<CompanyFactory> */
     use HasFactory;
 
+    /** The private disk for uploads. */
+    public const string LOGO_DISK = 'lessons';
+
     protected $attributes = ['status' => 'active'];
 
     /**
@@ -44,6 +47,12 @@ class Company extends Model
     public function members(): HasMany
     {
         return $this->hasMany(CompanyMember::class);
+    }
+
+    /** Null without a logo. Changes with the picture, so browsers can keep a picture without ever showing an old one. */
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path === null ? null : route('practice-logo', ['company' => $this, 'v' => substr(hash('sha256', $this->logo_path), 0, 12)]);
     }
 
     /** @return HasMany<Invitation, $this> */

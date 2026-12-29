@@ -22,6 +22,8 @@
             <span class="hidden text-xs font-semibold text-empower-subtle sm:inline">LMS</span>
         </a>
 
+        {{ $brand ?? '' }}
+
         @isset($header)
             <div class="ml-auto flex min-w-0 items-center gap-2 sm:gap-2.5">{{ $header }}</div>
         @endisset

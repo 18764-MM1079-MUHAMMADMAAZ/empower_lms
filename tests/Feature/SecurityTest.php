@@ -65,7 +65,7 @@ class SecurityTest extends TestCase
     {
         $company = Company::factory()->create();
         $learner = ['access', 'certificates', 'companies.choose', 'dashboard', 'history', 'notifications', 'profile'];
-        $admin = [...$learner, 'company.approvals', 'company.courses', 'company.rules', 'company.bulk-upload', 'company.enrollments', 'company.groups', 'company.invitations', 'company.overview', 'company.paths', 'company.people', 'company.reports'];
+        $admin = [...$learner, 'company.approvals', 'company.courses', 'company.rules', 'company.bulk-upload', 'company.enrollments', 'company.groups', 'company.invitations', 'company.logo', 'company.overview', 'company.paths', 'company.people', 'company.reports'];
         $expected = [
             AccessRole::Learner->value => $learner,
             AccessRole::CompanyAdmin->value => $admin,

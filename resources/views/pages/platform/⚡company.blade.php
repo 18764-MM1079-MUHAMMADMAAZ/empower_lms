@@ -176,6 +176,8 @@ new #[Layout('layouts::portal'), Title('Practice')] class extends Component
         @endif
     </section>
 
+    <livewire:practice-logo :company-id="$company->id" />
+
     @if ($own->isNotEmpty())
         <section class="flex flex-col gap-3">
             <div><h2 class="text-base font-semibold text-navy">The practice's own courses</h2><p class="text-sm text-empower-subtle">Made by its Practice Admins, who also manage them.</p></div>

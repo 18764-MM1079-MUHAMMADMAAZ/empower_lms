@@ -10,6 +10,14 @@
         @endforeach
     </x-slot:navigation>
 
+    <x-slot:brand>
+        @if ($portal['company']?->logo_path !== null)
+            <span class="hidden h-10 shrink-0 items-center border-l border-empower-border pl-3 md:flex">
+                <img src="{{ $portal['company']->logoUrl() }}" alt="{{ $portal['company']->name }}" class="max-h-10 max-w-44 object-contain">
+            </span>
+        @endif
+    </x-slot:brand>
+
     <x-slot:header>
         <livewire:portal-tour :route="(string) request()->route()?->getName()" />
         <livewire:notification-bell />

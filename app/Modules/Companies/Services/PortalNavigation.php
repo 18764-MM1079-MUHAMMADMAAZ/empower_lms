@@ -86,6 +86,7 @@ class PortalNavigation
             'Practice' => [
                 'company.overview' => $reports ? 'Practice overview' : null,
                 'company.reports' => $reports ? 'Reports' : null,
+                'company.logo' => $members ? 'Practice logo' : null,
             ],
             'Staff' => [
                 'company.people' => $this->people->seesAny($user, $company->id) ? 'People' : null,
