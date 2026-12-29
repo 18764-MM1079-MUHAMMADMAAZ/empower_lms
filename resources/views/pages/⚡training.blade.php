@@ -48,7 +48,7 @@ new #[Layout('layouts::portal'), Title('Course')] class extends Component
         <x-ui.empty-state title="No lessons yet">This course has no content.</x-ui.empty-state>
     @else
         @if ($enrollment->completed_at !== null)
-            <x-ui.alert tone="success" title="You finished this course">Finished on {{ $enrollment->completed_at->local()->format('M j, Y') }}. You can look back at the lessons at any time.</x-ui.alert>
+            <x-ui.alert tone="success" title="You finished this course">Finished on {{ $enrollment->completed_at->local()->format('M j, Y') }}. {{ $enrollment->expires_on === null ? '' : ($enrollment->isExpired() ? 'It was valid until ' : 'It is valid until ').$enrollment->expires_on->format('M j, Y').'.' }} You can look back at the lessons at any time.</x-ui.alert>
             @if ($enrollment->certificate !== null)
                 <div><x-ui.button :href="route('certificate.download', $enrollment->certificate)">Download your certificate</x-ui.button></div>
             @endif

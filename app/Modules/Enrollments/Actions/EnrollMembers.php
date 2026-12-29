@@ -12,6 +12,7 @@ use App\Modules\Enrollments\Models\EnrollmentBatch;
 use App\Modules\Enrollments\Services\BatchEnroller;
 use App\Modules\Roles\Enums\CompanyPermission;
 use App\Modules\Roles\Services\CompanyAccess;
+use App\Support\LocalTime;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -26,13 +27,14 @@ class EnrollMembers
      * @param  list<int>  $memberIds
      * @param  list<int>  $courseIds
      * @param  bool  $repeat  whether people who finished a course take it again, as a new cycle
+     * @param  string|null  $dueOn  a day for all of them; null for the days that each course gives
      *
      * @throws AuthorizationException
      * @throws ValidationException
      */
-    public function handle(Company $company, array $memberIds, array $courseIds, bool $repeat, User $by): EnrollmentBatch
+    public function handle(Company $company, array $memberIds, array $courseIds, bool $repeat, User $by, ?string $dueOn = null): EnrollmentBatch
     {
-        return DB::transaction(function () use ($company, $memberIds, $courseIds, $repeat, $by): EnrollmentBatch {
+        return DB::transaction(function () use ($company, $memberIds, $courseIds, $repeat, $by, $dueOn): EnrollmentBatch {
             // One at a time per company, so that nobody is enrolled twice and the permission is current.
             $company = Company::query()->lockForUpdate()->findOrFail($company->id);
 
@@ -40,9 +42,13 @@ class EnrollMembers
                 throw new AuthorizationException('You cannot enroll people in this practice.');
             }
 
+            if ($dueOn !== null && $dueOn < LocalTime::today()) {
+                throw ValidationException::withMessages(['dueOn' => 'Choose today or a later day.']);
+            }
+
             [$courses, $members] = [$this->enroller->courses($company, $courseIds), $this->members($company, $memberIds)];
             $batch = $this->enroller->start($company, AssignmentSource::Manual, $by);
-            $this->enroller->enroll($batch, $company, $members, $courses, $repeat);
+            $this->enroller->enroll($batch, $company, $members, $courses, $repeat, $dueOn);
 
             if ($batch->enrolled === 0) {
                 throw ValidationException::withMessages(['people' => 'Everyone you chose already takes these courses or has finished them.']);

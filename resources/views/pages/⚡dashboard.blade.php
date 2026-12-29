@@ -29,9 +29,9 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
             'company' => $company,
             'banners' => Banner::query()->shown()->inOrder()->get(),
             'access' => $decision->for($user, $company),
-            // What can be opened now comes first.
+            // What can be opened now comes first, and of that what is due first.
             'groups' => array_filter([
-                'To do' => $toDo->sortBy(fn (Enrollment $enrollment): bool => isset($closed[$enrollment->id]))->values(),
+                'To do' => $toDo->sortBy(fn (Enrollment $enrollment): array => [isset($closed[$enrollment->id]), $enrollment->due_on?->toDateString() ?? '9999'])->values(),
                 'Finished' => $finished->sortByDesc('completed_at')->values(),
             ], fn ($group) => $group->isNotEmpty()),
             'closed' => $closed,
@@ -58,7 +58,7 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
                     <li wire:key="enrollment-{{ $enrollment->id }}" class="grid items-center gap-x-6 gap-y-3 px-3 py-4 sm:grid-cols-[minmax(0,1fr)_11rem_7rem]">
                         <div class="flex min-w-0 flex-col gap-1">
                             <h3 class="font-medium break-words text-navy">{{ $enrollment->course->title }}</h3>
-                            <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-empower-subtle"><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge>{{ $enrollment->completed_at === null ? 'Since '.$enrollment->enrolled_at->local()->format('M j, Y') : 'Finished on '.$enrollment->completed_at->local()->format('M j, Y') }}</p>
+                            <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-empower-subtle"><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge>@if ($enrollment->isOverdue())<x-ui.badge tone="danger">Late</x-ui.badge>@elseif ($enrollment->isExpired())<x-ui.badge tone="danger">No longer valid</x-ui.badge>@endif {{ $enrollment->completed_at === null ? 'Since '.$enrollment->enrolled_at->local()->format('M j, Y') : 'Finished on '.$enrollment->completed_at->local()->format('M j, Y') }}@if ($enrollment->status->isOpen() && $enrollment->due_on !== null)<span class="font-medium text-empower-text">Due {{ $enrollment->due_on->format('M j, Y') }}</span>@elseif ($enrollment->expires_on !== null)<span>Valid until {{ $enrollment->expires_on->format('M j, Y') }}</span>@endif</p>
                             @if (isset($closed[$enrollment->id]) && $access->isAllowed())<p class="text-sm">{{ $closed[$enrollment->id] }}</p>@endif
                         </div>
                         <div>@if ($enrollment->status->isOpen())<x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress of '.$enrollment->course->title" />@endif</div>

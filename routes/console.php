@@ -1,6 +1,8 @@
 <?php
 
+use App\Modules\Enrollments\Enums\PracticeTask;
 use App\Modules\Enrollments\Jobs\ApplyAllRules;
+use App\Modules\Enrollments\Jobs\RunPracticeTask;
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
 use App\Modules\Integrations\Marketplace\Models\WebhookEvent;
 use App\Modules\Integrations\Marketplace\Services\MarketplaceClient;
@@ -24,6 +26,10 @@ Artisan::command('inspire', function () {
 Schedule::call(fn () => Cache::put(SystemStatus::SCHEDULER, now()->getTimestamp(), now()->addWeek()))->name('scheduler-seen')->everyMinute();
 // Just after midnight where days begin, so that a rule counts from its first day.
 Schedule::job(new ApplyAllRules)->name('apply-assignment-rules')->dailyAt('00:15')->timezone(config('app.local_timezone'))->onOneServer();
+// Before the reminders, which people get in the morning.
+Schedule::call(fn () => RunPracticeTask::everywhere(PracticeTask::Renew))->name('renew-training')->dailyAt('00:45')->timezone(config('app.local_timezone'))->onOneServer();
+Schedule::call(fn () => RunPracticeTask::everywhere(PracticeTask::Remind))->name('remind-learners')->dailyAt('07:00')->timezone(config('app.local_timezone'))->onOneServer();
+Schedule::call(fn () => RunPracticeTask::everywhere(PracticeTask::TellAdmins))->name('tell-admins-who-is-late')->weeklyOn(1, '07:15')->timezone(config('app.local_timezone'))->onOneServer();
 Schedule::job(new FinishDoneCourses)->name('finish-done-courses')->dailyAt('01:00')->timezone(config('app.local_timezone'))->onOneServer();
 Schedule::job(new CloseOverdueAttempts)->name('close-overdue-attempts')->everyTenMinutes()->onOneServer();
 // The second time only when the first was broken off by a fault that may have passed.

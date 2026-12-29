@@ -10,6 +10,7 @@ use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Learning\Services\CourseProgress;
 use App\Modules\Departments\Enums\DepartmentStatus;
 use App\Modules\Departments\Services\DepartmentTree;
+use App\Support\LocalTime;
 use App\Support\SortsTable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -42,8 +44,12 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
 
     public bool $repeat = false;
 
+    public string $dueOn = '';
+
     public string $search = '';
 
+    /** One of EnrollmentStatus, or "overdue" */
+    #[Url(except: '')]
     public string $status = '';
 
     public string $notice = '';
@@ -94,15 +100,17 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
             'people.*' => ['integer'],
             'courses' => ['required', 'array', 'max:50'],
             'courses.*' => ['integer'],
+            'dueOn' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.LocalTime::today()],
         ], [
             'people.required' => 'Choose at least one person.',
             'people.max' => 'Choose at most 500 people at a time.',
             'courses.required' => 'Choose at least one course.',
             'courses.max' => 'Choose at most 50 courses at a time.',
+            'dueOn.*' => 'Choose today or a later day.',
         ]);
 
-        $batch = $enroll->handle($company, array_map(intval(...), $this->people), array_map(intval(...), $this->courses), $this->repeat, auth()->user());
-        $this->reset('people', 'courses', 'repeat', 'find');
+        $batch = $enroll->handle($company, array_map(intval(...), $this->people), array_map(intval(...), $this->courses), $this->repeat, auth()->user(), $this->dueOn ?: null);
+        $this->reset('people', 'courses', 'repeat', 'find', 'dueOn');
         $this->resetPage();
         $this->dispatch('close-modal', name: 'enroll');
         $this->notice = implode(' ', array_filter([
@@ -115,7 +123,7 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
     /** @return array<string, string> */
     protected function sortable(): array
     {
-        return ['enrolled' => 'enrollments.enrolled_at', 'person' => 'users.name', 'course' => 'courses.title', 'status' => 'enrollments.status'];
+        return ['enrolled' => 'enrollments.enrolled_at', 'due' => 'enrollments.due_on', 'person' => 'users.name', 'course' => 'courses.title', 'status' => 'enrollments.status'];
     }
 
     protected function startsDescending(): bool
@@ -146,6 +154,7 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
         $available = Course::query()->availableTo($company)->with(['prerequisites' => fn ($required) => $required->availableTo($company)])->orderBy('title')->orderBy('id')->get();
         $enrollments = Enrollment::query()->with(['member.user', 'course'])->where('enrollments.company_id', $company->id)
             ->join('company_members', 'company_members.id', '=', 'enrollments.company_member_id')->join('users', 'users.id', '=', 'company_members.user_id')->join('courses', 'courses.id', '=', 'enrollments.course_id')
+            ->when($this->status === 'overdue', fn (Builder $query) => $query->overdue())
             ->when(EnrollmentStatus::tryFrom($this->status), fn (Builder $query, EnrollmentStatus $status) => $query->where('enrollments.status', $status))
             ->when(trim($this->search) !== '', fn (Builder $query) => $query->where(fn (Builder $either) => $either
                 ->whereHas('member.user', fn (Builder $user) => $user->where(fn (Builder $match) => $match->where('name', 'like', $this->term($this->search))->orWhere('email', 'like', $this->term($this->search))))
@@ -191,6 +200,7 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
                 <x-ui.select name="status" wire:model.live="status">
                     <option value="">All</option>
                     @foreach (EnrollmentStatus::cases() as $option)<option value="{{ $option->value }}">{{ $option->label() }}</option>@endforeach
+                    <option value="overdue">Late</option>
                 </x-ui.select>
             </x-ui.field>
         </x-ui.toolbar>
@@ -199,12 +209,13 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
             <x-ui.empty-state title="No enrollments found">Enroll people, or change the search.</x-ui.empty-state>
         @else
             <x-ui.table caption="Enrollments">
-                <x-slot:head><x-ui.th sort="person" :$sorting>Person</x-ui.th><x-ui.th sort="course" :$sorting>Course</x-ui.th><x-ui.th sort="enrolled" :$sorting>Enrolled</x-ui.th><x-ui.th>Progress</x-ui.th><x-ui.th sort="status" :$sorting>Status</x-ui.th></x-slot:head>
+                <x-slot:head><x-ui.th sort="person" :$sorting>Person</x-ui.th><x-ui.th sort="course" :$sorting>Course</x-ui.th><x-ui.th sort="enrolled" :$sorting>Enrolled</x-ui.th><x-ui.th sort="due" :$sorting>Due</x-ui.th><x-ui.th>Progress</x-ui.th><x-ui.th sort="status" :$sorting>Status</x-ui.th></x-slot:head>
                 @foreach ($enrollments as $enrollment)
                     <tr wire:key="enrollment-{{ $enrollment->id }}">
                         <td><a href="{{ route('company.person', $enrollment->member) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $enrollment->member->user->name }}</a></td>
                         <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-subtle">Time {{ $enrollment->cycle }}</span>@endif</td>
                         <td class="whitespace-nowrap">{{ $enrollment->enrolled_at->local()->format('M j, Y') }}</td>
+                        <td class="whitespace-nowrap">{{ $enrollment->status->isOpen() ? ($enrollment->due_on?->format('M j, Y') ?? '–') : '–' }}@if ($enrollment->isOverdue())<div><x-ui.badge tone="danger">Late</x-ui.badge></div>@endif</td>
                         <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" /></td>
                         <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
                     </tr>
@@ -262,6 +273,7 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
             <x-ui.alert>These must be finished before the courses you chose can be opened: {{ $missing->join(', ') }}. Choose them too, unless people have finished them already.</x-ui.alert>
         @endif
 
+        <x-ui.field name="dueOn" label="Finish by" hint="Empty: the time that the course itself gives, if it has one." class="max-w-xs"><x-ui.input name="dueOn" type="date" wire:model="dueOn" :min="LocalTime::today()" /></x-ui.field>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="repeat" class="size-4 accent-navy"> People who already finished a course take it again</label>
         <p class="text-xs text-empower-subtle">Each person gets one email with all of their new courses.</p>
         <x-slot:actions>

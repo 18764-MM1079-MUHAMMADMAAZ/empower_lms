@@ -54,15 +54,16 @@ class BatchEnroller
      *
      * @param  Collection<int, CompanyMember>  $members  active, with their users
      * @param  Collection<int, Course>  $courses
+     * @param  string|null  $dueOn  a day for all of them; null for the days that each course gives
      */
-    public function enroll(EnrollmentBatch $batch, Company $company, Collection $members, Collection $courses, bool $repeat): void
+    public function enroll(EnrollmentBatch $batch, Company $company, Collection $members, Collection $courses, bool $repeat, ?string $dueOn = null): void
     {
         $earlier = Enrollment::query()->whereIn('company_member_id', $members->modelKeys())->whereIn('course_id', $courses->modelKeys())->get()
             ->groupBy(fn (Enrollment $enrollment): string => "{$enrollment->company_member_id}-{$enrollment->course_id}");
         $rows = [];
 
         foreach ($members as $member) {
-            $new = [];
+            [$new, $dates] = [[], []];
 
             foreach ($courses as $course) {
                 $history = $earlier->get("{$member->id}-{$course->id}") ?? new Collection;
@@ -82,16 +83,18 @@ class BatchEnroller
                         'assigned_by' => $batch->created_by,
                         'enrollment_batch_id' => $batch->id,
                         'enrolled_at' => now(),
+                        'due_on' => $due = $dueOn ?? $course->dueOn(),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ])->getAttributes();
                     $batch->enrolled++;
                     $new[] = $course->title;
+                    $dates[$course->title] = $due;
                 }
             }
 
             if ($new !== []) {
-                $member->user->notify(new EnrolledInCourses($company->id, $company->name, $new));
+                $member->user->notify(new EnrolledInCourses($company->id, $company->name, $new, array_filter($dates)));
             }
         }
 

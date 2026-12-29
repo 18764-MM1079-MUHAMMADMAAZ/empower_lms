@@ -1,4 +1,5 @@
-{{-- Design v1. Certificates already issued with it must always look the same: make a v2 instead of changing it. --}}
+{{-- Design v1. Certificates already issued with it must always look the same: make a v2 instead of changing it.
+     The line about the end was added later: no certificate from before has an end. --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -31,7 +32,7 @@
         <p class="name">{{ Str::limit($certificate->learner_name, 70) }}</p>
         <p class="lead">has completed the course</p>
         <p class="course">{{ Str::limit($certificate->course_title, 130) }}</p>
-        <p class="lead">for {{ Str::limit($certificate->company_name, 90) }}<br>on {{ $certificate->completed_at->local()->format('F j, Y') }}</p>
+        <p class="lead">for {{ Str::limit($certificate->company_name, 90) }}<br>on {{ $certificate->completed_at->local()->format('F j, Y') }}@if ($certificate->expires_on !== null)<br>Valid until {{ $certificate->expires_on->format('F j, Y') }}@endif</p>
     </div>
     <div class="foot"><table><tr>
         <td style="text-align: left">Certificate number<br><strong style="font-size: 13px">{{ $certificate->number }}</strong></td>

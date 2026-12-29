@@ -39,6 +39,7 @@ class Overview
             'numbers' => [
                 'Active people' => $members()->count(),
                 'Unfinished courses' => $counts['open'],
+                'Late' => $enrollments()->overdue()->count(),
                 'Finished in the last '.self::DAYS.' days' => $enrollments()->where('completed_at', '>=', now()->subDays(self::DAYS))->count(),
                 'Finished of all courses' => $counts['open'] + $counts['finished'] === 0 ? '–' : intdiv(100 * $counts['finished'], $counts['open'] + $counts['finished']).'%',
             ],

@@ -32,7 +32,7 @@ class CertificatePdf
     {
         $certificate = (new Certificate)->forceFill([
             'number' => 'EMP-XXXXX-XXXXX', 'learner_name' => 'Alexandra Johnson', 'course_title' => 'Sample Course',
-            'company_name' => 'Sample Practice', 'completed_at' => now(), 'issued_at' => now(),
+            'company_name' => 'Sample Practice', 'completed_at' => now(), 'issued_at' => now(), 'expires_on' => now()->addYear(),
         ]);
 
         return $this->draw($certificate, $layout, $picture, $mime);

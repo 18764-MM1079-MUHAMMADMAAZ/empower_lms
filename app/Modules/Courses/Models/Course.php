@@ -37,6 +37,14 @@ class Course extends Model
         return $this->owner_company_id === null;
     }
 
+    /** The day by which someone who is enrolled today has to finish. */
+    public function dueOn(?int $ruleDays = null): ?string
+    {
+        $days = $ruleDays ?? $this->due_days;
+
+        return $days === null ? null : LocalTime::now()->addDays($days)->toDateString();
+    }
+
     /**
      * Published courses this company can use today: its own, and the global ones open to it.
      *

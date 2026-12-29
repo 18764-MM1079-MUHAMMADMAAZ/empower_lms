@@ -10,4 +10,6 @@ enum AssignmentSource: string
     case BulkUpload = 'bulk_upload';
     /** It was an enrollment in Moodle. */
     case Import = 'import';
+    /** The finished course was about to be no longer valid. */
+    case Renewal = 'renewal';
 }

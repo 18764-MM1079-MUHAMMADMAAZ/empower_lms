@@ -4,6 +4,7 @@ use App\Modules\Certificates\Models\CertificateDesign;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Courses\Actions\ChangePrerequisites;
 use App\Modules\Courses\Actions\ManageCourse;
+use App\Modules\Courses\Data\CourseDates;
 use App\Modules\Courses\Enums\CourseStatus;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Models\CourseCategory;
@@ -39,6 +40,14 @@ new class extends Component
 
     public string $design = '';
 
+    public string $dueDays = '';
+
+    public string $validMonths = '';
+
+    public bool $repeats = false;
+
+    public string $renewDays = '30';
+
     public string $required = '';
 
     /** Beside the button that was used: under the details, or in the panel for publishing. */
@@ -55,20 +64,32 @@ new class extends Component
         $this->inOrder = $course->lessons_in_order;
         $this->givesCertificate = $course->gives_certificate;
         $this->design = (string) $course->certificate_design_id;
+        [$this->dueDays, $this->validMonths, $this->repeats] = [(string) $course->due_days, (string) $course->valid_months, $course->renew_days !== null];
+        $this->renewDays = (string) ($course->renew_days ?? 30);
     }
 
     public function save(ManageCourse $manage): void
     {
         $course = $this->course();
-        $this->trimInput('title', 'description', 'category', 'design');
+        $this->trimInput('title', 'description', 'category', 'design', 'dueDays', 'validMonths', 'renewDays');
         $this->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'category' => ['nullable', Rule::exists('course_categories', 'id')],
-        ]);
-        $manage->update($course, $this->title, $this->description, $this->category === '' ? null : (int) $this->category, auth()->user(), $this->inOrder, $this->givesCertificate, $this->design === '' ? null : (int) $this->design);
+            'dueDays' => ['nullable', 'integer'],
+            'validMonths' => ['nullable', 'integer'],
+            'renewDays' => [Rule::requiredIf($this->repeats), 'nullable', 'integer'],
+        ], ['dueDays' => 'Enter a whole number of days.', 'validMonths' => 'Enter a whole number of months.', 'renewDays' => 'Enter a whole number of days.']);
+        // Hidden fields do not count.
+        $dates = new CourseDates($this->number($this->dueDays), $this->number($this->validMonths), $this->repeats && $this->validMonths !== '' ? $this->number($this->renewDays) : null);
+        $manage->update($course, $this->title, $this->description, $this->category === '' ? null : (int) $this->category, auth()->user(), $this->inOrder, $this->givesCertificate, $this->design === '' ? null : (int) $this->design, $dates);
         $this->notice = 'Saved.';
         $this->dispatch('course-saved');
+    }
+
+    private function number(string $value): ?int
+    {
+        return $value === '' ? null : (int) $value;
     }
 
     public function publish(ManageCourse $manage): void
@@ -195,10 +216,27 @@ new class extends Component
                 </div>
             </div>
 
+            <fieldset class="grid items-start gap-x-8 gap-y-5 border-t border-empower-border pt-5 md:grid-cols-2">
+                <legend class="sr-only">Time</legend>
+                <x-ui.field name="dueDays" label="Days to finish" hint="Counted from the day someone is enrolled. People are reminded before and after the due date. Empty: no due date.">
+                    <x-ui.input name="dueDays" type="number" min="1" :max="CourseDates::MAX_DUE_DAYS" wire:model="dueDays" />
+                </x-ui.field>
+                <div class="flex flex-col gap-4">
+                    <x-ui.field name="validMonths" label="Valid for how many months" hint="Counted from the day someone finishes. The end stands on the certificate. Empty: no end.">
+                        <x-ui.input name="validMonths" type="number" min="1" :max="CourseDates::MAX_MONTHS" wire:model="validMonths" />
+                    </x-ui.field>
+                    <div x-show="$wire.validMonths !== ''" class="flex flex-col gap-3">
+                        <x-ui.choice wire:model="repeats" title="Enroll people again before it ends" text="They get an email. Their earlier certificates stay." />
+                        <div x-show="$wire.repeats" class="pl-7"><x-ui.field name="renewDays" label="Days before the end"><x-ui.input name="renewDays" type="number" min="1" :max="CourseDates::MAX_RENEW_DAYS" wire:model="renewDays" /></x-ui.field></div>
+                    </div>
+                </div>
+                <p class="text-xs text-empower-subtle md:col-span-2">A change counts for people who are enrolled or finish from now on.</p>
+            </fieldset>
+
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <x-ui.button type="submit">Save details</x-ui.button>
-                <span wire:dirty wire:target="title, description, category, inOrder, givesCertificate, design"><x-ui.badge tone="warning">Not saved yet</x-ui.badge></span>
-                <span role="status" wire:dirty.remove wire:target="title, description, category, inOrder, givesCertificate, design">@if ($notice !== '')<x-ui.badge tone="success">{{ $notice }}</x-ui.badge>@endif</span>
+                <span wire:dirty wire:target="title, description, category, inOrder, givesCertificate, design, dueDays, validMonths, repeats, renewDays"><x-ui.badge tone="warning">Not saved yet</x-ui.badge></span>
+                <span role="status" wire:dirty.remove wire:target="title, description, category, inOrder, givesCertificate, design, dueDays, validMonths, repeats, renewDays">@if ($notice !== '')<x-ui.badge tone="success">{{ $notice }}</x-ui.badge>@endif</span>
             </div>
         </form>
     </x-ui.card>

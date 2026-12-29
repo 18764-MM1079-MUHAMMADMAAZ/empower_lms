@@ -11,6 +11,7 @@ enum ReportKind: string
     case Enrollments = 'enrollments';
     case Finished = 'finished';
     case Unfinished = 'unfinished';
+    case Overdue = 'overdue';
     case QuizResults = 'quiz_results';
     case Certificates = 'certificates';
     case Roles = 'roles';
@@ -30,6 +31,7 @@ enum ReportKind: string
             self::Enrollments => 'Course enrollments',
             self::Finished => 'Finished courses',
             self::Unfinished => 'Unfinished courses',
+            self::Overdue => 'Late training',
             self::QuizResults => 'Quiz results',
             self::Certificates => 'Certificates',
             self::Roles => 'Roles',
@@ -47,6 +49,7 @@ enum ReportKind: string
         return match ($this) {
             self::Overview => 'Every active person and every course at one glance.',
             self::Courses => 'How far the active people are with each course.',
+            self::Overdue => 'Active people who did not finish by the due date. Those who wait longest come first.',
             default => null,
         };
     }
@@ -73,18 +76,18 @@ enum ReportKind: string
             self::Packages => 'Starts',
             self::FailedSetups => 'Asked',
             self::IntegrationErrors => 'Happened',
-            self::Departments, self::Overview, self::Roles, self::Companies => null,
+            self::Departments, self::Overview, self::Overdue, self::Roles, self::Companies => null,
         };
     }
 
     public function isAboutPeople(): bool
     {
-        return in_array($this, [self::People, self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::QuizResults, self::Certificates, self::Roles, self::Suspensions], true);
+        return in_array($this, [self::People, self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::Overdue, self::QuizResults, self::Certificates, self::Roles, self::Suspensions], true);
     }
 
     public function isAboutCourses(): bool
     {
-        return in_array($this, [self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::QuizResults, self::Certificates], true);
+        return in_array($this, [self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::Overdue, self::QuizResults, self::Certificates], true);
     }
 
     /** Only for the people who run the whole LMS. */

@@ -47,7 +47,7 @@ class ApplyAssignmentRules
 
             $members = $company->members()->with('user')->whereKey($memberIds)->get();
             $missing = $this->matcher->missing($company, $members);
-            $titles = Course::query()->whereKey(collect($missing)->flatMap(fn (array $courses): array => array_keys($courses))->unique())->pluck('title', 'id');
+            $wanted = Course::query()->whereKey(collect($missing)->flatMap(fn (array $courses): array => array_keys($courses))->unique())->get()->keyBy('id');
             $rows = [];
 
             foreach ($missing as $memberId => $courses) {
@@ -61,6 +61,7 @@ class ApplyAssignmentRules
                         'assignment_source' => AssignmentSource::Rule,
                         'assignment_rule_id' => $rule->id,
                         'enrolled_at' => now(),
+                        'due_on' => $wanted[$courseId]->dueOn($rule->due_days),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ])->getAttributes();
@@ -73,8 +74,9 @@ class ApplyAssignmentRules
 
             foreach ($missing as $memberId => $courses) {
                 $member = $members->find($memberId);
+                $given = $wanted->only(array_keys($courses));
                 $this->audit->record(AuditAction::RulesApplied, $member, $company->id, after: ['courses' => array_keys($courses)]);
-                $member->user->notify(new EnrolledInCourses($company->id, $company->name, $titles->only(array_keys($courses))->sort()->values()->all()));
+                $member->user->notify(new EnrolledInCourses($company->id, $company->name, $given->pluck('title')->sort()->values()->all(), array_filter($given->mapWithKeys(fn (Course $course): array => [$course->title => $course->dueOn($courses[$course->id]->due_days)])->all())));
             }
         });
     }

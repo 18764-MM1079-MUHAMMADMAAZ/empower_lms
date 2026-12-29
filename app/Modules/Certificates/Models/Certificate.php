@@ -5,6 +5,7 @@ namespace App\Modules\Certificates\Models;
 use App\Models\User;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Enrollments\Models\Enrollment;
+use App\Support\LocalTime;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use LogicException;
@@ -17,7 +18,12 @@ class Certificate extends Model
      */
     protected function casts(): array
     {
-        return ['completed_at' => 'datetime', 'issued_at' => 'datetime'];
+        return ['completed_at' => 'datetime', 'issued_at' => 'datetime', 'expires_on' => 'date'];
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->expires_on !== null && $this->expires_on->toDateString() < LocalTime::today();
     }
 
     protected static function booted(): void

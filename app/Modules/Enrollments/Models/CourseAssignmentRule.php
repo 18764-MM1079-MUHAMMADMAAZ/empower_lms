@@ -29,7 +29,7 @@ class CourseAssignmentRule extends Model
 
     protected $attributes = [
         'company_id' => null, 'partner' => null, 'state_code' => null, 'training_role_id' => null,
-        'is_active' => true, 'effective_from' => null, 'effective_until' => null,
+        'is_active' => true, 'effective_from' => null, 'effective_until' => null, 'due_days' => null,
     ];
 
     /**

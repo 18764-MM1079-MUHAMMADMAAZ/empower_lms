@@ -43,6 +43,7 @@ class IssueCertificate
             'company_name' => $enrollment->company->name,
             'completed_at' => $enrollment->completed_at,
             'issued_at' => $issuedAt ?? now(),
+            'expires_on' => $enrollment->expires_on?->toDateString(),
         ]);
         $certificate->save();
 

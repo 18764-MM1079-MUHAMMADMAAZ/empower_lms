@@ -28,6 +28,7 @@ final readonly class CertificateLayout
         '{practice}' => 'Practice',
         '{finished}' => 'Date finished',
         '{issued}' => 'Date issued',
+        '{valid_until}' => 'Valid until, with its date (empty without an end)',
         '{number}' => 'Certificate number',
         '{check_address}' => 'Address to check it',
     ];
@@ -121,6 +122,7 @@ final readonly class CertificateLayout
             '{practice}' => Str::limit($certificate->company_name, 90),
             '{finished}' => $certificate->completed_at->local()->format('F j, Y'),
             '{issued}' => $certificate->issued_at->local()->format('F j, Y'),
+            '{valid_until}' => $certificate->expires_on === null ? '' : 'Valid until '.$certificate->expires_on->format('F j, Y'),
             '{number}' => $certificate->number,
             '{check_address}' => route('certificate.verify', $certificate->number),
         ];

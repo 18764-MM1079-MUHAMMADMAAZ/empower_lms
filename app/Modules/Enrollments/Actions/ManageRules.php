@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Companies\Models\Company;
+use App\Modules\Courses\Data\CourseDates;
 use App\Modules\Courses\Enums\CourseStatus;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Services\CourseAccess;
@@ -28,7 +29,7 @@ class ManageRules
     /**
      * Checks a rule for each course without saving it, for the preview and for create().
      *
-     * @param  array{partner: string|null, state_code: string|null, training_role_id: int|null, effect: RuleEffect, effective_from: string|null, effective_until: string|null}  $conditions
+     * @param  array{partner: string|null, state_code: string|null, training_role_id: int|null, effect: RuleEffect, effective_from: string|null, effective_until: string|null, due_days?: int|null}  $conditions
      * @param  list<int>  $courseIds
      * @return non-empty-list<CourseAssignmentRule>
      *
@@ -54,14 +55,14 @@ class ManageRules
         }
 
         // A practice has one partner and one state, so its own rules do not name them.
-        $conditions = [...$conditions, 'company_id' => $companyId, ...($companyId === null ? [] : ['partner' => null, 'state_code' => null])];
+        $conditions = [...$conditions, 'due_days' => $conditions['effect'] === RuleEffect::Exclude ? null : new CourseDates(dueDays: $conditions['due_days'] ?? null)->dueDays, 'company_id' => $companyId, ...($companyId === null ? [] : ['partner' => null, 'state_code' => null])];
         $this->refuseDoubles($conditions, $courses);
 
         return $courses->map(fn (Course $course): CourseAssignmentRule => (new CourseAssignmentRule)->forceFill([...$conditions, 'course_id' => $course->id]))->values()->all();
     }
 
     /**
-     * @param  array{partner: string|null, state_code: string|null, training_role_id: int|null, effect: RuleEffect, effective_from: string|null, effective_until: string|null}  $conditions
+     * @param  array{partner: string|null, state_code: string|null, training_role_id: int|null, effect: RuleEffect, effective_from: string|null, effective_until: string|null, due_days?: int|null}  $conditions
      * @param  list<int>  $courseIds
      *
      * @throws AuthorizationException
@@ -72,7 +73,7 @@ class ManageRules
         DB::transaction(function () use ($companyId, $conditions, $courseIds, $by): void {
             foreach ($this->draft($companyId, $conditions, $courseIds, $by) as $rule) {
                 $rule->save();
-                $this->audit->record(AuditAction::RuleCreated, $rule, $companyId, $by, after: $rule->only(['partner', 'state_code', 'training_role_id', 'course_id', 'effect', 'effective_from', 'effective_until']));
+                $this->audit->record(AuditAction::RuleCreated, $rule, $companyId, $by, after: $rule->only(['partner', 'state_code', 'training_role_id', 'course_id', 'effect', 'effective_from', 'effective_until', 'due_days']));
             }
 
             $this->applySoon($companyId);

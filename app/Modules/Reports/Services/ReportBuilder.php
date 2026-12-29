@@ -77,6 +77,7 @@ class ReportBuilder
             ReportKind::Enrollments => $this->enrollments('e.enrolled_at'),
             ReportKind::Finished => $this->finished(),
             ReportKind::Unfinished => $this->unfinished(),
+            ReportKind::Overdue => $this->overdue(),
             ReportKind::QuizResults => $this->quizResults(),
             ReportKind::Certificates => $this->certificates(),
             ReportKind::Roles => $this->roles(),
@@ -146,7 +147,7 @@ class ReportBuilder
 
     /**
      * @param  array<int, string>  $courses  for the overview, from courseColumns()
-     * @return array<string, array{string, string}> title and type by column; the type is text, number, percent, share, date, time, state or an enum
+     * @return array<string, array{string, string}> title and type by column; the type is text, number, percent, share, date, day, time, state or an enum
      */
     public function columns(ReportKind $kind, bool $isForAllCompanies, array $courses = []): array
     {
@@ -159,11 +160,12 @@ class ReportBuilder
             ReportKind::Departments => ['department' => ['Department', 'text'], 'parent' => ['Part of', 'text'], ...$company, 'people' => ['People', 'number'], 'open_courses' => ['Open courses', 'number'], 'finished_courses' => ['Finished courses', 'number'], 'percent' => ['Finished', 'percent']],
             ReportKind::Overview => [...$person, ...$company, 'department' => ['Department', 'text'], 'done' => ['Finished', 'share'], ...collect($courses)->mapWithKeys(fn (string $title, int $id): array => ["course_{$id}" => [$title, 'state']])],
             ReportKind::Courses => [...$course, 'percent' => ['Completion', 'percent'], 'finished' => ['Finished', 'number'], 'started' => ['In progress', 'number'], 'waiting' => ['Not started', 'number'], 'total' => ['Enrolled', 'number']],
-            ReportKind::Enrollments => [...$person, ...$company, ...$course, 'source' => ['Enrolled by', AssignmentSource::class], 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'status' => ['Status', EnrollmentStatus::class]],
+            ReportKind::Enrollments => [...$person, ...$company, ...$course, 'source' => ['Enrolled by', AssignmentSource::class], 'enrolled' => ['Enrolled', 'date'], 'due' => ['Due', 'day'], 'finished' => ['Finished', 'date'], 'status' => ['Status', EnrollmentStatus::class]],
             ReportKind::Finished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'score' => ['Quiz score', 'percent'], 'certificate' => ['Certificate', 'text']],
-            ReportKind::Unfinished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'days' => ['Days open', 'number'], 'percent' => ['Progress', 'percent'], 'status' => ['Status', EnrollmentStatus::class]],
+            ReportKind::Unfinished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'due' => ['Due', 'day'], 'days' => ['Days open', 'number'], 'percent' => ['Progress', 'percent'], 'status' => ['Status', EnrollmentStatus::class]],
+            ReportKind::Overdue => [...$person, ...$company, 'department' => ['Department', 'text'], ...$course, 'enrolled' => ['Enrolled', 'date'], 'due' => ['Due', 'day'], 'days' => ['Days late', 'number']],
             ReportKind::QuizResults => [...$person, ...$company, ...$course, 'quiz' => ['Quiz', 'text'], 'attempt' => ['Attempt', 'number'], 'handed_in' => ['Handed in', 'time'], 'score' => ['Score', 'percent'], 'needed' => ['Needed', 'percent'], 'result' => ['Result', 'text'], 'leaves' => ['Times left', 'number'], 'away' => ['Time away', 'text']],
-            ReportKind::Certificates => ['number' => ['Number', 'text'], 'person' => ['Name on it', 'text'], 'email' => ['Email', 'text'], ...$company, 'department' => ['Department', 'text'], ...$course, 'status' => ['Course status', EnrollmentStatus::class], 'finished' => ['Finished', 'date'], 'issued' => ['Issued', 'date'], 'score' => ['Quiz score', 'percent']],
+            ReportKind::Certificates => ['number' => ['Number', 'text'], 'person' => ['Name on it', 'text'], 'email' => ['Email', 'text'], ...$company, 'department' => ['Department', 'text'], ...$course, 'status' => ['Course status', EnrollmentStatus::class], 'finished' => ['Finished', 'date'], 'issued' => ['Issued', 'date'], 'expires' => ['Valid until', 'day'], 'score' => ['Quiz score', 'percent']],
             ReportKind::Roles => [...$person, ...$company, 'training_role' => ['Training role', 'text'], 'roles' => ['Roles', 'text'], 'manages' => ['Manages departments', 'text'], 'status' => ['Status', MembershipStatus::class]],
             ReportKind::Suspensions => [...$person, ...$company, 'reason' => ['Reason', SuspensionReason::class], 'started' => ['Since', 'time'], 'started_by' => ['By', 'text'], 'ended' => ['Ended', 'time'], 'ended_by' => ['Ended by', 'text']],
             ReportKind::Packages => [...$company, 'package' => ['Package', 'text'], 'reference' => ['Marketplace ID', 'text'], 'status' => ['Status', EntitlementStatus::class], 'gives_access' => ['Gives access now', 'text'], 'starts' => ['Starts', 'date'], 'ends' => ['Ends', 'date'], 'confirmed' => ['Last confirmed', 'time']],
@@ -271,6 +273,8 @@ class ReportBuilder
             $value === null || $value === '' => null,
             $type === 'number' => (int) $value,
             $type === 'percent' => $value.'%',
+            // A day that never was a moment: no time zone may move it.
+            $type === 'day' => CarbonImmutable::parse($value)->format('Y-m-d'),
             $type === 'date' => CarbonImmutable::parse($value)->local()->format('Y-m-d'),
             $type === 'time' => CarbonImmutable::parse($value)->local()->format('Y-m-d H:i'),
             is_subclass_of($type, BackedEnum::class) => ($case = $type::tryFrom($value)) !== null && method_exists($case, 'label') ? $case->label() : str($value)->replace('_', ' ')->ucfirst()->toString(),
@@ -330,7 +334,7 @@ class ReportBuilder
     private function overview(): array
     {
         $training = DB::table('enrollments as e')->whereColumn('e.company_member_id', 'm.id')->where('e.status', '!=', EnrollmentStatus::Withdrawn)
-            ->selectRaw("json_arrayagg(json_array(e.course_id, e.cycle, case when e.status = 'completed' then 'finished' when ".self::IS_STARTED." then 'progress' else 'new' end, e.completed_at))");
+            ->selectRaw("json_arrayagg(json_array(e.course_id, e.cycle, case when e.expires_on < ? then 'expired' when e.status = 'completed' then 'finished' when ".self::IS_STARTED." then 'progress' else 'new' end, e.completed_at))", [LocalTime::today()]);
 
         return [$this->members()->where('m.membership_status', MembershipStatus::Active)
             ->select(['m.id as row_id', 'u.name as person', 'u.email', 'c.name as company'])
@@ -354,7 +358,7 @@ class ReportBuilder
     {
         return [DB::table('enrollments as e')->join('company_members as m', 'm.id', '=', 'e.company_member_id')->join('users as u', 'u.id', '=', 'm.user_id')
             ->join('companies as c', 'c.id', '=', 'e.company_id')->join('courses as k', 'k.id', '=', 'e.course_id')
-            ->select(['e.id as row_id', 'u.name as person', 'u.email', 'c.name as company', 'k.title as course', 'e.assignment_source as source', 'e.enrolled_at as enrolled', 'e.completed_at as finished', 'e.status'])
+            ->select(['e.id as row_id', 'u.name as person', 'u.email', 'c.name as company', 'k.title as course', 'e.assignment_source as source', 'e.enrolled_at as enrolled', 'e.completed_at as finished', 'e.due_on as due', 'e.status'])
             ->orderByDesc($date)->orderByDesc('e.id'), $date];
     }
 
@@ -379,6 +383,16 @@ class ReportBuilder
             ->selectSub($done('sum(l.is_required)'), 'required_done')->selectSub($done('count(*)'), 'lessons_done'), $date];
     }
 
+    /** @return array{Builder, null} */
+    private function overdue(): array
+    {
+        [$query] = $this->enrollments('e.enrolled_at');
+
+        return [$query->reorder()->where('e.status', EnrollmentStatus::Active)->where('m.membership_status', MembershipStatus::Active)->where('e.due_on', '<', LocalTime::today())
+            ->selectSub($this->departmentNames(), 'department')->selectRaw('datediff(?, e.due_on) as days', [LocalTime::today()])
+            ->orderBy('e.due_on')->orderBy('e.id'), null];
+    }
+
     /** @return array{Builder, string} */
     private function quizResults(): array
     {
@@ -398,7 +412,7 @@ class ReportBuilder
     {
         return [DB::table((new Certificate)->getTable().' as z')->join('enrollments as e', 'e.id', '=', 'z.enrollment_id')->join('company_members as m', 'm.id', '=', 'e.company_member_id')
             ->join('users as u', 'u.id', '=', 'm.user_id')->join('companies as c', 'c.id', '=', 'z.company_id')
-            ->select(['z.id as row_id', 'z.number', 'z.learner_name as person', 'u.email', 'z.company_name as company', 'z.course_title as course', 'e.status', 'z.completed_at as finished', 'z.issued_at as issued'])
+            ->select(['z.id as row_id', 'z.number', 'z.learner_name as person', 'u.email', 'z.company_name as company', 'z.course_title as course', 'e.status', 'z.completed_at as finished', 'z.issued_at as issued', 'z.expires_on as expires'])
             ->selectSub($this->departmentNames(), 'department')->selectRaw(self::SCORE)
             ->orderByDesc('z.completed_at')->orderByDesc('z.id'), 'z.completed_at'];
     }

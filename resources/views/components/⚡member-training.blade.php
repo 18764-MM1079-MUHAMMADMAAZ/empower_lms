@@ -2,6 +2,7 @@
 
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Companies\Services\CompanyContext;
+use App\Modules\Enrollments\Actions\ChangeDueDate;
 use App\Modules\Enrollments\Actions\ChangeEnrollment;
 use App\Modules\Enrollments\Enums\AssignmentSource;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
@@ -34,6 +35,27 @@ new class extends Component
     public function withdraw(int $enrollmentId, ChangeEnrollment $change): void
     {
         $change->handle($this->enrollment($enrollmentId), EnrollmentStatus::Withdrawn, auth()->user());
+    }
+
+    /** The enrollment whose due date is open in the dialog. */
+    #[Locked]
+    public ?int $dueFor = null;
+
+    public string $dueOn = '';
+
+    public function editDue(int $enrollmentId): void
+    {
+        $enrollment = $this->enrollment($enrollmentId);
+        [$this->dueFor, $this->dueOn] = [$enrollment->id, (string) $enrollment->due_on?->toDateString()];
+        $this->dispatch('open-modal', name: 'due-date');
+    }
+
+    public function saveDue(ChangeDueDate $change): void
+    {
+        $enrollment = $this->enrollment($this->dueFor ?? abort(404));
+        $this->validate(['dueOn' => ['nullable', 'date_format:Y-m-d']], ['dueOn.*' => 'Enter a date.']);
+        $change->handle($enrollment, $this->dueOn ?: null, auth()->user());
+        $this->dispatch('close-modal', name: 'due-date');
     }
 
     public function allowAttempt(int $enrollmentId, int $quizId, AllowExtraAttempt $allow): void
@@ -112,7 +134,7 @@ new class extends Component
         <x-ui.empty-state title="No courses yet">This person has not been enrolled in a course.</x-ui.empty-state>
     @else
         <x-ui.table caption="Training">
-            <x-slot:head><th scope="col">Course</th><th scope="col">Enrolled</th><th scope="col">Progress</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
+            <x-slot:head><th scope="col">Course</th><th scope="col">Enrolled</th><th scope="col">Due</th><th scope="col">Progress</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></x-slot:head>
             @foreach ($enrollments as $enrollment)
                 <tr wire:key="enrollment-{{ $enrollment->id }}">
                     <td>{{ $enrollment->course->title }}@if ($enrollment->cycle > 1)<span class="block text-xs text-empower-subtle">Time {{ $enrollment->cycle }}</span>@endif
@@ -126,8 +148,17 @@ new class extends Component
                             @endif
                         @endforeach
                     </td>
-                    <td class="whitespace-nowrap">{{ $enrollment->enrolled_at->local()->format('M j, Y') }}@if ($enrollment->assignment_source === AssignmentSource::Rule)<span class="block text-xs text-empower-subtle">By a rule</span>@endif</td>
-                    <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" />@if ($enrollment->completed_at !== null)<span class="block text-xs text-empower-subtle">Finished {{ $enrollment->completed_at->local()->format('M j, Y') }}</span>@endif
+                    <td class="whitespace-nowrap">{{ $enrollment->enrolled_at->local()->format('M j, Y') }}@if ($enrollment->assignment_source === AssignmentSource::Rule)<span class="block text-xs text-empower-subtle">By a rule</span>@elseif ($enrollment->assignment_source === AssignmentSource::Renewal)<span class="block text-xs text-empower-subtle">To repeat it</span>@endif</td>
+                    <td class="whitespace-nowrap">
+                        @if ($enrollment->status->isOpen())
+                            {{ $enrollment->due_on?->format('M j, Y') ?? '–' }}
+                            @if ($enrollment->isOverdue())<div><x-ui.badge tone="danger">Late</x-ui.badge></div>@endif
+                            @if ($canManage)<button type="button" wire:click="editDue({{ $enrollment->id }})" class="block cursor-pointer text-xs text-accent-dark underline">{{ $enrollment->due_on === null ? 'Set' : 'Change' }}<span class="sr-only"> the due date of {{ $enrollment->course->title }}</span></button>@endif
+                        @else
+                            –
+                        @endif
+                    </td>
+                    <td><x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress in '.$enrollment->course->title" class="w-32" />@if ($enrollment->completed_at !== null)<span class="block text-xs text-empower-subtle">Finished {{ $enrollment->completed_at->local()->format('M j, Y') }}{{ $enrollment->expires_on === null ? '' : ($enrollment->isExpired() ? ', ended ' : ', valid until ').$enrollment->expires_on->format('M j, Y') }}</span>@endif
                         @if ($enrollment->certificate !== null)<a href="{{ route('certificate.download', $enrollment->certificate) }}" class="text-xs text-accent-dark underline">Certificate<span class="sr-only"> for {{ $enrollment->course->title }}</span></a>@endif</td>
                     <td><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge></td>
                     <td>
@@ -147,5 +178,15 @@ new class extends Component
                 </tr>
             @endforeach
         </x-ui.table>
+    @endif
+
+    @if ($canManage)
+        <x-ui.modal name="due-date" title="Due date" submit="saveDue">
+            <x-ui.field name="dueOn" label="Finish by" hint="Empty: no due date. They are reminded a week before, on the day before, and when they are late."><x-ui.input name="dueOn" type="date" wire:model="dueOn" /></x-ui.field>
+            <x-slot:actions>
+                <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'due-date' })">Cancel</x-ui.button>
+                <x-ui.button type="submit">Save due date</x-ui.button>
+            </x-slot:actions>
+        </x-ui.modal>
     @endif
 </section>

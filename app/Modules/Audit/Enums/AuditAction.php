@@ -50,6 +50,8 @@ enum AuditAction: string
     case MembersEnrolled = 'enrollment_batch.created';
     case InvitationCoursesAdded = 'invitation.courses_added';
     case EnrollmentStatusChanged = 'enrollment.status_changed';
+    case EnrollmentDueDateChanged = 'enrollment.due_date_changed';
+    case EnrollmentRenewed = 'enrollment.renewed';
     case QuizAttemptAllowed = 'quiz.attempt_allowed';
     case QuizSettingsChanged = 'quiz_settings.changed';
     case RuleCreated = 'assignment_rule.created';

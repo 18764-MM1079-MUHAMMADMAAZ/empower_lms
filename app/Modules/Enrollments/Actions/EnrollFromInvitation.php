@@ -40,6 +40,7 @@ class EnrollFromInvitation
                 'assigned_by' => $creators[$course->pivot->enrollment_batch_id],
                 'enrollment_batch_id' => $course->pivot->enrollment_batch_id,
                 'enrolled_at' => now(),
+                'due_on' => $course->dueOn(),
             ])->save();
         }
 

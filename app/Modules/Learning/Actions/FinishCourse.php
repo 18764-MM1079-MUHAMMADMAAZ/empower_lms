@@ -10,6 +10,7 @@ use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Learning\Notifications\CourseFinished;
 use App\Modules\Learning\Services\CourseProgress;
+use App\Support\LocalTime;
 
 /** The only place where an enrollment becomes finished. It stays finished, whatever changes in the course later. */
 class FinishCourse
@@ -27,7 +28,8 @@ class FinishCourse
             return false;
         }
 
-        $enrollment->forceFill(['status' => EnrollmentStatus::Completed, 'completed_at' => now()])->save();
+        $months = $enrollment->course->valid_months;
+        $enrollment->forceFill(['status' => EnrollmentStatus::Completed, 'completed_at' => now(), 'expires_on' => $months === null ? null : LocalTime::now()->addMonthsNoOverflow($months)->toDateString()])->save();
         $this->audit->record(AuditAction::EnrollmentStatusChanged, $enrollment, $enrollment->company_id, $by, ['status' => EnrollmentStatus::Active->value], ['status' => EnrollmentStatus::Completed->value]);
         $certificate = $this->certificates->for($enrollment);
         $enrollment->member->user->notify(new CourseFinished($enrollment->company_id, $enrollment->course->title, $certificate !== null));

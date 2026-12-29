@@ -8,6 +8,8 @@ enum TrainingState: string
     case Finished = 'finished';
     case InProgress = 'progress';
     case NotStarted = 'new';
+    /** Finished, but too long ago to count. */
+    case Expired = 'expired';
 
     public function label(): string
     {
@@ -15,6 +17,7 @@ enum TrainingState: string
             self::Finished => 'Finished',
             self::InProgress => 'In progress',
             self::NotStarted => 'Not started',
+            self::Expired => 'No longer valid',
         };
     }
 }

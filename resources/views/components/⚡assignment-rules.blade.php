@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Companies\Services\CompanyContext;
+use App\Modules\Courses\Data\CourseDates;
 use App\Modules\Courses\Services\CourseAccess;
 use App\Modules\Enrollments\Actions\ManageRules;
 use App\Modules\Enrollments\Enums\RuleEffect;
@@ -21,7 +22,7 @@ new class extends Component
 {
     use TrimsInput, WithPagination;
 
-    private const FORM = ['ruleEffect', 'role', 'partner', 'state', 'courses', 'from', 'until'];
+    private const FORM = ['ruleEffect', 'role', 'partner', 'state', 'courses', 'from', 'until', 'dueDays'];
 
     #[Locked]
     public ?int $companyId = null;
@@ -41,6 +42,8 @@ new class extends Component
     public string $from = '';
 
     public string $until = '';
+
+    public string $dueDays = '';
 
     /** @var array{people: int, enrollments: int, practices: int, names: list<string>, isPartial: bool}|null what the form as it is would do */
     #[Locked]
@@ -91,10 +94,10 @@ new class extends Component
         $this->notice = $isOn ? 'The rule is on.' : 'The rule is off. Nobody loses a course.';
     }
 
-    /** @return array{partner: string|null, state_code: string|null, training_role_id: int|null, effect: RuleEffect, effective_from: string|null, effective_until: string|null} */
+    /** @return array{partner: string|null, state_code: string|null, training_role_id: int|null, effect: RuleEffect, effective_from: string|null, effective_until: string|null, due_days: int|null} */
     private function conditions(): array
     {
-        $this->trimInput('role', 'partner', 'state', 'from', 'until');
+        $this->trimInput('role', 'partner', 'state', 'from', 'until', 'dueDays');
         $this->validate([
             'ruleEffect' => ['required', Rule::enum(RuleEffect::class)],
             'role' => ['nullable', 'integer'],
@@ -102,12 +105,14 @@ new class extends Component
             'state' => ['nullable', Rule::in(array_keys(config('states')))],
             'courses' => ['required', 'array', 'max:50'],
             'courses.*' => ['integer'],
+            'dueDays' => ['nullable', 'integer', 'between:1,'.CourseDates::MAX_DUE_DAYS],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.LocalTime::today(), ...($this->from === '' ? [] : ['after_or_equal:from'])],
         ], [
             'courses.required' => 'Choose at least one course.',
             'courses.max' => 'Choose at most 50 courses at a time.',
             'courses.*' => 'Choose courses from the list.',
+            'dueDays.*' => 'Enter 1 to '.CourseDates::MAX_DUE_DAYS.' days, or leave it empty.',
             'until.after_or_equal' => 'The last day must not be before today or the first day.',
         ]);
 
@@ -118,6 +123,7 @@ new class extends Component
             'effect' => RuleEffect::from($this->ruleEffect),
             'effective_from' => $this->from ?: null,
             'effective_until' => $this->until ?: null,
+            'due_days' => $this->dueDays === '' || $this->ruleEffect !== 'assign' ? null : (int) $this->dueDays,
         ];
     }
 
@@ -160,7 +166,7 @@ new class extends Component
                 @foreach ($rules as $rule)
                     <tr wire:key="rule-{{ $rule->id }}">
                         <td>{{ $rule->trainingRole?->name ?? 'Everyone' }}@if ($rule->state_code !== null || $rule->partner !== null)<span class="block text-xs text-empower-subtle">{{ collect([$rule->state_code === null ? null : config("states.{$rule->state_code}"), $rule->partner?->label()])->filter()->join(', ') }}</span>@endif</td>
-                        <td>{{ $rule->course->title }}@if ($rule->effect === RuleEffect::Exclude)<span class="block text-xs text-empower-subtle">Not enrolled automatically</span>@endif</td>
+                        <td>{{ $rule->course->title }}@if ($rule->effect === RuleEffect::Exclude)<span class="block text-xs text-empower-subtle">Not enrolled automatically</span>@elseif ($rule->due_days !== null)<span class="block text-xs text-empower-subtle">Due after {{ trans_choice('{1} 1 day|[2,*] :count days', $rule->due_days) }}</span>@endif</td>
                         <td class="whitespace-nowrap">{{ $rule->effective_from?->format('M j, Y') ?? 'At once' }} to {{ $rule->effective_until?->format('M j, Y') ?? 'no end' }}</td>
                         <td><x-ui.badge :tone="$rule->is_active ? 'success' : 'neutral'">{{ $rule->is_active ? 'On' : 'Off' }}</x-ui.badge></td>
                         <td class="text-right"><x-ui.button variant="ghost" wire:click="turn({{ $rule->id }}, {{ $rule->is_active ? 'false' : 'true' }})" wire:confirm="{{ $rule->is_active ? 'Turn this rule off? Nobody loses a course.' : 'Turn this rule on? People it reaches are enrolled within a few minutes and get an email.' }}">{{ $rule->is_active ? 'Turn off' : 'Turn on' }}<span class="sr-only"> the rule for {{ $rule->course->title }}</span></x-ui.button></td>
@@ -220,6 +226,7 @@ new class extends Component
         <div class="grid items-start gap-4 md:grid-cols-3">
             <x-ui.field name="from" label="First day" hint="Empty: at once"><x-ui.input name="from" type="date" wire:model.live="from" /></x-ui.field>
             <x-ui.field name="until" label="Last day" hint="Empty: no end"><x-ui.input name="until" type="date" wire:model.live="until" data-not-before="from" /></x-ui.field>
+            @if ($ruleEffect === 'assign')<x-ui.field name="dueDays" label="Days to finish" hint="Empty: the time that the course itself gives."><x-ui.input name="dueDays" type="number" min="1" :max="CourseDates::MAX_DUE_DAYS" wire:model.live.debounce.300ms="dueDays" /></x-ui.field>@endif
         </div>
 
         @if ($preview !== null)

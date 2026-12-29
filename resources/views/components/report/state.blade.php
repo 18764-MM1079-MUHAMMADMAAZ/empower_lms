@@ -12,6 +12,9 @@
         @case(\App\Modules\Reports\Enums\TrainingState::NotStarted)
             <circle cx="10" cy="10" r="8" class="fill-white stroke-warning-mark" stroke-width="2" />
             @break
+        @case(\App\Modules\Reports\Enums\TrainingState::Expired)
+            <circle cx="10" cy="10" r="9" class="fill-danger" /><path d="M10 5.500v5.500M10 14v.500" stroke="white" stroke-width="2" stroke-linecap="round" />
+            @break
         @default
             <path d="M7 10h6" class="stroke-empower-field" stroke-width="1.5" stroke-linecap="round" />
     @endswitch

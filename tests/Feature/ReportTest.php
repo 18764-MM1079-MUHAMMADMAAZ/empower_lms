@@ -86,7 +86,7 @@ class ReportTest extends TestCase
             app(SuspendMembership::class)->handle($this->member($member->company, user: User::factory()->create(['name' => 'Gone from '.$member->company->name])), SuspensionReason::RemovedByCompany);
         }
 
-        $open = Enrollment::factory()->for($this->bob, 'member')->for($this->course)->create(['enrolled_at' => '2026-06-05 12:00:00']);
+        $open = Enrollment::factory()->for($this->bob, 'member')->for($this->course)->create(['enrolled_at' => '2026-06-05 12:00:00', 'due_on' => '2026-06-08']);
         DB::table('lesson_progress')->insert(['enrollment_id' => $open->id, 'lesson_id' => $lessons[0]->id, 'course_id' => $this->course->id, 'opened_at' => now(), 'completed_at' => now()]);
     }
 
@@ -164,7 +164,7 @@ class ReportTest extends TestCase
             $this->assertStringNotContainsString($hidden, $rows);
         }
 
-        $this->assertSame(in_array($kind, [ReportKind::Unfinished, ReportKind::Roles, ReportKind::Suspensions], true), $rows === '[]');
+        $this->assertSame(in_array($kind, [ReportKind::Unfinished, ReportKind::Overdue, ReportKind::Roles, ReportKind::Suspensions], true), $rows === '[]');
     }
 
     #[DataProvider('kinds')]
@@ -180,7 +180,7 @@ class ReportTest extends TestCase
         }
 
         $rows = json_encode($this->rows($kind, $this->platformAdmin(), null));
-        $this->assertStringContainsString($kind === ReportKind::Unfinished ? 'Bob' : 'Lakeside', $rows);
+        $this->assertStringContainsString(in_array($kind, [ReportKind::Unfinished, ReportKind::Overdue], true) ? 'Bob' : 'Lakeside', $rows);
         $this->assertStringContainsString('Riverside', $rows);
     }
 
@@ -190,7 +190,7 @@ class ReportTest extends TestCase
         $this->assertSame([0, 1, 'Active'], [$people['Ann Lee']['open_courses'], $people['Ann Lee']['finished_courses'], $people['Ann Lee']['status']]);
         $this->assertSame('Suspended', $people['Gone from Riverside']['status']);
 
-        $this->assertSame([['person' => 'Bob Ray', 'email' => 'bob@clinic.test', 'course' => 'HIPAA Privacy', 'enrolled' => '2026-06-05', 'days' => 5, 'percent' => '50%', 'status' => 'Enrolled']], $this->rows(ReportKind::Unfinished, $this->admin, $this->company));
+        $this->assertSame([['person' => 'Bob Ray', 'email' => 'bob@clinic.test', 'course' => 'HIPAA Privacy', 'enrolled' => '2026-06-05', 'due' => '2026-06-08', 'days' => 5, 'percent' => '50%', 'status' => 'Enrolled']], $this->rows(ReportKind::Unfinished, $this->admin, $this->company));
 
         $finished = $this->rows(ReportKind::Finished, $this->admin, $this->company);
         $this->assertSame(['Ann Lee', '2026-06-01'], [$finished[0]['person'], $finished[0]['finished']]);
@@ -341,11 +341,11 @@ class ReportTest extends TestCase
     {
         $this->actingAs($this->admin);
         $page = Livewire::test('pages::company.overview')->assertSee('Adam Admin')->assertDontSee('Lakeside');
-        $this->assertSame(['Active people' => 3, 'Unfinished courses' => 1, 'Finished in the last 30 days' => 1, 'Finished of all courses' => '50%'], $page->viewData('numbers'));
+        $this->assertSame(['Active people' => 3, 'Unfinished courses' => 1, 'Late' => 1, 'Finished in the last 30 days' => 1, 'Finished of all courses' => '50%'], $page->viewData('numbers'));
         $this->assertSame([1, 2], [$page->viewData('courses')[0]['progress']->done, $page->viewData('courses')[0]['progress']->total]);
 
         $this->actingAs($this->manager($this->clinic));
-        $this->assertSame(['Active people' => 1, 'Unfinished courses' => 0, 'Finished in the last 30 days' => 1, 'Finished of all courses' => '100%'], Livewire::test('pages::company.overview')->viewData('numbers'));
+        $this->assertSame(['Active people' => 1, 'Unfinished courses' => 0, 'Late' => 0, 'Finished in the last 30 days' => 1, 'Finished of all courses' => '100%'], Livewire::test('pages::company.overview')->viewData('numbers'));
 
         $this->actingAs($this->ann->user)->get(route('company.overview'))->assertForbidden();
         $this->get(route('company.reports'))->assertForbidden();
