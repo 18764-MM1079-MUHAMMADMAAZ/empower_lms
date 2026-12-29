@@ -9,6 +9,7 @@ use App\Modules\Certificates\Models\CertificateSetting;
 use App\Modules\Certificates\Services\CertificateNumber;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Enrollments\Models\Enrollment;
+use Carbon\CarbonInterface;
 
 class IssueCertificate
 {
@@ -18,8 +19,12 @@ class IssueCertificate
     /** The certificate was drawn with a version of a design from the certificate page. */
     public const string CUSTOM = 'custom';
 
-    /** FinishCourse calls this in its own transaction, for an enrollment that has just been finished. */
-    public function for(Enrollment $enrollment): ?Certificate
+    /**
+     * FinishCourse calls this in its own transaction, for an enrollment that has just been finished.
+     *
+     * @param  string|null  $number  of a certificate that Moodle issued, with its date
+     */
+    public function for(Enrollment $enrollment, ?string $number = null, ?CarbonInterface $issuedAt = null): ?Certificate
     {
         if (! $enrollment->course->gives_certificate) {
             return null;
@@ -30,14 +35,14 @@ class IssueCertificate
             'enrollment_id' => $enrollment->id,
             'company_id' => $enrollment->company_id,
             'user_id' => $enrollment->member->user_id,
-            'number' => CertificateNumber::make(),
+            'number' => $number ?? CertificateNumber::make(),
             'design' => $version === null ? self::DESIGN : self::CUSTOM,
             'certificate_design_version_id' => $version?->id,
             'learner_name' => $enrollment->member->user->name,
             'course_title' => $enrollment->course->title,
             'company_name' => $enrollment->company->name,
             'completed_at' => $enrollment->completed_at,
-            'issued_at' => now(),
+            'issued_at' => $issuedAt ?? now(),
         ]);
         $certificate->save();
 

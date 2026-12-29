@@ -35,7 +35,7 @@ class InviteMember
         return DB::transaction(function () use ($company, $name, $email, $role, $by, $courseIds, $batchId): Invitation {
             Company::query()->lockForUpdate()->findOrFail($company->id);
 
-            if ($company->members()->whereHas('user', fn (Builder $user) => $user->where('email', $email))->exists()) {
+            if ($company->members()->where('has_arrived', true)->whereHas('user', fn (Builder $user) => $user->where('email', $email))->exists()) {
                 throw ValidationException::withMessages(['email' => 'This person is already in your practice.']);
             }
 

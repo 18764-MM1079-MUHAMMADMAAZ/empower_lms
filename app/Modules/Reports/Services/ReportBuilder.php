@@ -123,7 +123,7 @@ class ReportBuilder
             ReportKind::People => [...$person, ...$company, 'role' => ['Training role', 'text'], 'status' => ['Status', MembershipStatus::class], 'joined' => ['Joined', 'date'], 'last_sign_in' => ['Last sign-in', 'date'], 'open_courses' => ['Open courses', 'number'], 'finished_courses' => ['Finished courses', 'number']],
             ReportKind::Departments => ['department' => ['Department', 'text'], 'parent' => ['Part of', 'text'], ...$company, 'people' => ['People', 'number'], 'open_courses' => ['Open courses', 'number'], 'finished_courses' => ['Finished courses', 'number'], 'percent' => ['Finished', 'percent']],
             ReportKind::Enrollments => [...$person, ...$company, ...$course, 'source' => ['Enrolled by', AssignmentSource::class], 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'status' => ['Status', EnrollmentStatus::class]],
-            ReportKind::Finished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'certificate' => ['Certificate', 'text']],
+            ReportKind::Finished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'score' => ['Quiz score', 'percent'], 'certificate' => ['Certificate', 'text']],
             ReportKind::Unfinished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'days' => ['Days open', 'number'], 'percent' => ['Progress', 'percent'], 'status' => ['Status', EnrollmentStatus::class]],
             ReportKind::QuizResults => [...$person, ...$company, ...$course, 'quiz' => ['Quiz', 'text'], 'attempt' => ['Attempt', 'number'], 'handed_in' => ['Handed in', 'time'], 'score' => ['Score', 'percent'], 'needed' => ['Needed', 'percent'], 'result' => ['Result', 'text']],
             ReportKind::Certificates => ['number' => ['Number', 'text'], 'person' => ['Name on it', 'text'], 'email' => ['Email', 'text'], ...$company, ...$course, 'finished' => ['Finished', 'date'], 'issued' => ['Issued', 'date']],
@@ -226,7 +226,9 @@ class ReportBuilder
     {
         [$query, $date] = $this->enrollments('e.completed_at');
 
-        return [$query->where('e.status', EnrollmentStatus::Completed)->leftJoin('certificates as z', 'z.enrollment_id', '=', 'e.id')->addSelect('z.number as certificate'), $date];
+        return [$query->where('e.status', EnrollmentStatus::Completed)->leftJoin('certificates as z', 'z.enrollment_id', '=', 'e.id')->addSelect('z.number as certificate')
+            // The best attempt; for training that was finished in Moodle, its final score.
+            ->selectRaw('coalesce((select max(a.score_percent) from quiz_attempts as a where a.enrollment_id = e.id), e.imported_score) as score'), $date];
     }
 
     /** @return array{Builder, string} */
@@ -297,7 +299,8 @@ class ReportBuilder
     private function companies(): array
     {
         return [DB::table('companies as c')
-            ->select(['c.id as row_id', 'c.name as company', 'c.partner', 'c.external_practice_id as practice_id', 'c.state_code as state', 'c.status'])
+            ->select(['c.id as row_id', 'c.name as company', 'c.external_practice_id as practice_id', 'c.state_code as state', 'c.status'])
+            ->selectRaw('if(c.external_practice_id is null, null, c.partner) as partner')
             ->selectSub($this->hasAccess(fn (BuilderContract $q) => $q->whereColumn('company_entitlements.company_id', 'c.id')), 'gives_access')
             ->selectSub(DB::table('company_members')->selectRaw('count(*)')->whereColumn('company_id', 'c.id')->where('membership_status', MembershipStatus::Active), 'people')
             ->selectSub($this->countOf(false, 'company_id', 'c.id'), 'open_courses')->selectSub($this->countOf(true, 'company_id', 'c.id'), 'finished_courses')

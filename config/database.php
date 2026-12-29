@@ -66,6 +66,21 @@ return [
             ]) : [],
         ],
 
+        // The LMS that this one replaces. Only lms:import-moodle uses it, and it only reads.
+        'moodle' => [
+            'driver' => 'mysql',
+            'host' => env('MOODLE_DB_HOST', '127.0.0.1'),
+            'port' => env('MOODLE_DB_PORT', '3306'),
+            'database' => env('MOODLE_DB_DATABASE'),
+            'username' => env('MOODLE_DB_USERNAME'),
+            'password' => env('MOODLE_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => env('MOODLE_DB_PREFIX', 'mdl_'),
+            'strict' => true,
+            'engine' => null,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

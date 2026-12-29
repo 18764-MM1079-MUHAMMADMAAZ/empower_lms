@@ -26,6 +26,7 @@ use App\Modules\Integrations\Marketplace\Exceptions\ProvisioningRefused;
 use App\Modules\Integrations\Marketplace\Models\ProvisioningRequest;
 use App\Modules\Integrations\Marketplace\Services\MarketplaceClient;
 use App\Modules\Roles\Actions\AppointFirstAdmin;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -103,27 +104,28 @@ class ProvisionMember
         }
 
         $identity = MarketplaceIdentity::fromClaims($request->claims);
-        $user = $this->user($identity);
+        [$user, $invitation] = $this->user($identity, $request, $company);
 
         // Locking reads: an ordinary read could still show the time before the lock was obtained.
         $member = CompanyMember::query()->where('company_id', $company->id)->where('user_id', $user->id)->lockForUpdate()->first();
 
-        if ($member === null) {
-            $invitation = null;
-
-            if (CompanyMember::query()->where('company_id', $company->id)->lockForUpdate()->first() !== null) {
-                $invitation = $this->acceptInvitation($request, $user);
-            } else {
+        if ($member === null || ! $member->has_arrived) {
+            // People who were only imported from Moodle have never signed in and do not count.
+            if (CompanyMember::query()->where('company_id', $company->id)->where('has_arrived', true)->lockForUpdate()->first() === null) {
                 $this->openForFirstMember($company, $record);
+            } elseif ($member === null) {
+                $invitation ??= $this->usableInvitation($request);
             }
 
-            $member = $this->join($company, $user, $request, $identity);
+            $member = $this->join($company, $user, $request, $identity, $member);
 
-            if (! $this->appointFirstAdmin->handle($member, $identity)) {
+            // Someone whom their practice had suspended in Moodle stays suspended.
+            if ($member->isActive() && ! $this->appointFirstAdmin->handle($member, $identity)) {
                 $this->requestAccessRole->forNewMember($member, $identity, $request->trainingRole->key);
             }
 
             if ($invitation !== null) {
+                $invitation->forceFill(['status' => InvitationStatus::Accepted, 'accepted_by_user_id' => $user->id, 'accepted_at' => now()])->save();
                 $this->enrollFromInvitation->handle($member, $invitation);
             }
 
@@ -154,7 +156,7 @@ class ProvisionMember
     }
 
     /** @throws ProvisioningRefused */
-    private function acceptInvitation(ProvisioningRequest $request, User $user): Invitation
+    private function usableInvitation(ProvisioningRequest $request): Invitation
     {
         if ($request->invitation_id === null) {
             throw new ProvisioningRefused(ProvisioningRefusal::InvitationNeeded);
@@ -169,8 +171,6 @@ class ProvisionMember
             || ! in_array($invitation->external_user_id, [null, $request->external_user_id], true)) {
             throw new ProvisioningRefused(ProvisioningRefusal::InvitationUnusable);
         }
-
-        $invitation->forceFill(['status' => InvitationStatus::Accepted, 'accepted_by_user_id' => $user->id, 'accepted_at' => now()])->save();
 
         return $invitation;
     }
@@ -196,17 +196,23 @@ class ProvisionMember
         return Company::query()->lockForUpdate()->findOrFail($company->id);
     }
 
-    /** @throws ProvisioningRefused */
-    private function user(MarketplaceIdentity $identity): User
+    /**
+     * @return array{User, Invitation|null} with the invitation that proved who they are in the records from Moodle
+     *
+     * @throws ProvisioningRefused
+     */
+    private function user(MarketplaceIdentity $identity, ProvisioningRequest $request, Company $company): array
     {
         $external = ExternalIdentity::query()->with('user')
             ->where('provider', ExternalIdentity::MARKETPLACE)->where('external_user_id', $identity->subject)->first();
 
         if ($external !== null) {
-            return $external->user->status === UserStatus::Active && $external->is_active && $external->lms_access ? $external->user : throw new ProvisioningRefused(ProvisioningRefusal::UserBlocked);
+            return $external->user->status === UserStatus::Active && $external->is_active && $external->lms_access ? [$external->user, null] : throw new ProvisioningRefused(ProvisioningRefusal::UserBlocked);
         }
 
-        $user = User::query()->create(['name' => $identity->name, 'email' => $identity->email]);
+        [$user, $invitation] = $this->importedUser($identity, $request, $company);
+        $user ??= new User;
+        $user->fill(['name' => $identity->name, 'email' => $identity->email])->save();
         $user->externalIdentities()->create([
             'provider' => ExternalIdentity::MARKETPLACE,
             'external_user_id' => $identity->subject,
@@ -214,18 +220,46 @@ class ProvisionMember
             'last_authenticated_at' => now(),
         ]);
 
-        return $user;
+        return [$user, $invitation];
     }
 
-    private function join(Company $company, User $user, ProvisioningRequest $request, MarketplaceIdentity $identity): CompanyMember
+    /**
+     * Their account from Moodle, when Moodle did not know their Marketplace user ID. An email address
+     * alone proves nothing: their practice must also have sent an invitation to it, which they opened.
+     *
+     * @return array{User|null, Invitation|null}
+     *
+     * @throws ProvisioningRefused
+     */
+    private function importedUser(MarketplaceIdentity $identity, ProvisioningRequest $request, Company $company): array
     {
-        $member = (new CompanyMember)->forceFill([
+        if ($request->invitation_id === null) {
+            return [null, null];
+        }
+
+        $waiting = CompanyMember::query()->with('user')->where('company_id', $company->id)->where('has_arrived', false)
+            ->whereHas('user', fn (Builder $user) => $user->where('email', $identity->email)->whereDoesntHave('externalIdentities'))->get();
+
+        // Two accounts with one address: nobody can tell which it is.
+        if ($waiting->count() !== 1) {
+            return [null, null];
+        }
+
+        $invitation = $this->usableInvitation($request);
+
+        return $invitation->email === $identity->email ? [$waiting->first()->user, $invitation] : [null, null];
+    }
+
+    private function join(Company $company, User $user, ProvisioningRequest $request, MarketplaceIdentity $identity, ?CompanyMember $imported): CompanyMember
+    {
+        $member = ($imported ?? new CompanyMember)->forceFill([
             'company_id' => $company->id,
             'user_id' => $user->id,
             'training_role_id' => $request->training_role_id,
             'role_source' => $request->role_source,
             'partner_role_raw' => $identity->partnerRole,
-            'joined_at' => now(),
+            'has_arrived' => true,
+            'joined_at' => $imported->joined_at ?? now(),
         ]);
         $member->save();
         $member->setRelation('user', $user);

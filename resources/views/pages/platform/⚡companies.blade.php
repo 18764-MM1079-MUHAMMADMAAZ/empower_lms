@@ -53,8 +53,12 @@ new #[Layout('layouts::portal'), Title('All companies')] class extends Component
             @foreach ($companies as $company)
                 <tr wire:key="{{ $company->id }}">
                     <td class="font-medium">{{ $company->name }}</td>
-                    <td>{{ $company->partner->label() }}</td>
-                    <td>{{ $company->external_practice_id }}</td>
+                    @if ($company->external_practice_id === null)
+                        <td colspan="2"><x-ui.badge tone="warning">From Moodle, not linked to the Marketplace yet</x-ui.badge></td>
+                    @else
+                        <td>{{ $company->partner->label() }}</td>
+                        <td>{{ $company->external_practice_id }}</td>
+                    @endif
                     <td>{{ $company->state_code ?? '—' }}</td>
                     <td>{{ $company->members_count }}</td>
                     <td><x-ui.badge :tone="$company->has_training ? 'success' : 'neutral'">{{ $company->has_training ? 'Active' : 'None' }}</x-ui.badge></td>

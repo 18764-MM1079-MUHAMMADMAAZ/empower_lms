@@ -90,10 +90,10 @@ class MarketplaceSignInController extends Controller
         return is_array($claims) && $isRecent ? MarketplaceIdentity::fromClaims($claims) : null;
     }
 
-    /** Suspended members count too: they must not go through onboarding again. */
+    /** Suspended members count too: they must not go through onboarding again. People from Moodle go through it once. */
     private function isMember(User $user, MarketplacePractice $practice): bool
     {
-        return $user->memberships()->whereHas('company', fn (Builder $company) => $company
+        return $user->memberships()->where('has_arrived', true)->whereHas('company', fn (Builder $company) => $company
             ->where('partner', $practice->partner)->where('external_practice_id', $practice->id))->exists();
     }
 

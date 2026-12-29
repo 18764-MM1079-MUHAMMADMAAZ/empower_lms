@@ -8,11 +8,13 @@ use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Enrollments\Enums\AssignmentSource;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
+use App\Modules\Learning\Models\LessonProgress;
 use Database\Factories\EnrollmentFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** One time that one person takes one course for one company. It is withdrawn, never deleted. */
@@ -59,6 +61,12 @@ class Enrollment extends Model
     public function certificate(): HasOne
     {
         return $this->hasOne(Certificate::class);
+    }
+
+    /** @return HasMany<LessonProgress, $this> */
+    public function lessonProgress(): HasMany
+    {
+        return $this->hasMany(LessonProgress::class);
     }
 
     /** @return BelongsTo<Course, $this> */

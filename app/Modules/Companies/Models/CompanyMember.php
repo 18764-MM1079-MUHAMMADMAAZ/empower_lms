@@ -25,7 +25,7 @@ class CompanyMember extends Model
     /** @use HasFactory<CompanyMemberFactory> */
     use HasFactory;
 
-    protected $attributes = ['membership_status' => 'active'];
+    protected $attributes = ['membership_status' => 'active', 'has_arrived' => true];
 
     /**
      * @return array<string, string>
@@ -36,6 +36,7 @@ class CompanyMember extends Model
             'membership_status' => MembershipStatus::class,
             'role_source' => TrainingRoleSource::class,
             'joined_at' => 'datetime',
+            'has_arrived' => 'boolean',
         ];
     }
 

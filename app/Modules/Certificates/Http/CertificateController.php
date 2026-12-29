@@ -41,11 +41,10 @@ class CertificateController extends Controller
         }
 
         $typed = trim($number ?? $request->string('number')->limit(40, '')->toString());
-        $known = CertificateNumber::read($typed);
 
         return view('certificates.verify', [
             'typed' => $typed,
-            'certificate' => $known === null ? null : Certificate::query()->where('number', $known)->first(),
+            'certificate' => Certificate::query()->whereIn('number', CertificateNumber::candidates($typed))->first(),
         ]);
     }
 

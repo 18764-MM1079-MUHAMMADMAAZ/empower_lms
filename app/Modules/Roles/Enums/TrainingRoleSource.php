@@ -9,4 +9,6 @@ enum TrainingRoleSource: string
     case User = 'user';
     case Manager = 'manager';
     case Platform = 'platform';
+    /** Nobody: Moodle did not know it. */
+    case Import = 'import';
 }

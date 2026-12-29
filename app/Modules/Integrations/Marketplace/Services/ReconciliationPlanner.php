@@ -25,7 +25,7 @@ class ReconciliationPlanner
      */
     public function entitlements(EntitlementList $list, CarbonInterface $listedAt): array
     {
-        $companies = Company::query()->select(['id', 'partner', 'external_practice_id', 'external_version', 'status'])->get()->keyBy(fn (Company $company): string => $this->key($company->partner, $company->external_practice_id));
+        $companies = Company::query()->whereNotNull('external_practice_id')->select(['id', 'partner', 'external_practice_id', 'external_version', 'status'])->get()->keyBy(fn (Company $company): string => $this->key($company->partner, $company->external_practice_id));
         $local = CompanyEntitlement::query()->get()->keyBy('external_entitlement_id');
         $changes = $newDetails = [];
         $unknown = 0;

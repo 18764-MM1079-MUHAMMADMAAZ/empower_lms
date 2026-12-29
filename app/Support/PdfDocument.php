@@ -8,8 +8,11 @@ use Illuminate\Support\Facades\File;
 /** Turns our own views into PDF. Nothing is loaded from the network or from other folders. */
 class PdfDocument
 {
-    /** @param  array<string, mixed>  $data */
-    public static function make(string $view, array $data, string $orientation = 'portrait', string $paper = 'letter'): string
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  string|list<float>  $paper  a name, or [0, 0, width, height] in points
+     */
+    public static function make(string $view, array $data, string $orientation = 'portrait', string|array $paper = 'letter'): string
     {
         File::ensureDirectoryExists(storage_path('fonts'));
 
