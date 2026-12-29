@@ -40,6 +40,10 @@ new class extends Component
     #[Locked]
     public ?int $lessonId = null;
 
+    /** Where the form for a new lesson is open. The lesson can still go to another section. */
+    #[Locked]
+    public ?int $openSection = null;
+
     public string $section = '';
 
     public string $type = 'text';
@@ -99,6 +103,7 @@ new class extends Component
     {
         $section = $this->section($sectionId);
         $this->closeLesson();
+        $this->openSection = $section->id;
         $this->section = (string) $section->id;
         $this->quiz = app(QuizWriter::class)->form(null);
         $this->isEditing = true;
@@ -121,7 +126,7 @@ new class extends Component
 
     public function closeLesson(): void
     {
-        $this->reset('isEditing', 'lessonId', 'section', 'type', 'lessonTitle', 'required', 'body', 'videoUrl', 'file', 'quiz');
+        $this->reset('isEditing', 'lessonId', 'openSection', 'section', 'type', 'lessonTitle', 'required', 'body', 'videoUrl', 'file', 'quiz');
         $this->resetErrorBag();
     }
 
@@ -147,6 +152,7 @@ new class extends Component
         ), auth()->user());
         rescue(fn () => $upload?->delete());
         $this->closeLesson();
+        $this->dispatch('course-changed');
     }
 
     public function moveLesson(int $lessonId, int $step, ManageContent $content): void
@@ -158,6 +164,7 @@ new class extends Component
     {
         $content->removeLesson($this->lesson($lessonId), auth()->user());
         $this->closeLesson();
+        $this->dispatch('course-changed');
     }
 
     public function addQuestion(QuizWriter $quizzes): void
@@ -264,29 +271,42 @@ new class extends Component
 };
 ?>
 
-<div>
+<div id="content-lessons" class="scroll-mt-22">
     <x-ui.card data-tour="content" title="Content">
-        <x-slot:actions><x-ui.button variant="secondary" :href="$companyId === null ? route('platform.course.preview', $courseId) : route('company.course.preview', $courseId)" wire:navigate>Preview</x-ui.button></x-slot:actions>
+        @php($count = $sections->sum(fn (CourseSection $item): int => $item->lessons->count()))
+        @if ($count > 0)
+            <x-slot:actions><span class="text-sm text-empower-subtle">{{ $count }} {{ Str::plural('lesson', $count) }} in {{ $sections->count() }} {{ Str::plural('section', $sections->count()) }}</span></x-slot:actions>
+        @endif
 
         @error('content')
             <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
         @enderror
 
+        @if ($sections->isEmpty())
+            <p class="max-w-prose text-sm text-empower-subtle">A course is made of sections, and each section holds lessons: texts, videos, documents and quizzes. Begin with the first section. A short course needs only one.</p>
+        @endif
+
         @foreach ($sections as $item)
-            <section class="flex flex-col gap-3 rounded-xl border border-empower-border p-4" wire:key="section-{{ $item->id }}">
+            <section class="border-t-2 border-b border-t-navy border-b-empower-border" wire:key="section-{{ $item->id }}" aria-label="Section {{ $item->title }}">
                 @if ($renaming === $item->id)
-                    <form wire:submit="saveSection" class="flex max-w-lg flex-col gap-3">
-                        <x-ui.field name="sectionTitle" label="Section title" required><x-ui.input name="sectionTitle" wire:model="sectionTitle" maxlength="255" /></x-ui.field>
-                        <div class="flex gap-2"><x-ui.button type="submit">Save title</x-ui.button><x-ui.button variant="ghost" wire:click="stopRenaming">Cancel</x-ui.button></div>
+                    <form wire:submit="saveSection" class="border-b border-empower-border bg-page px-3 py-3">
+                        <x-ui.field name="sectionTitle" label="Section title" required class="max-w-xl">
+                            <div class="flex flex-wrap gap-2">
+                                <x-ui.input name="sectionTitle" wire:model="sectionTitle" maxlength="255" x-init="$el.focus()" class="min-w-0 flex-1 basis-48" />
+                                <x-ui.button type="submit">Save title</x-ui.button><x-ui.button variant="secondary" wire:click="stopRenaming">Cancel</x-ui.button>
+                            </div>
+                        </x-ui.field>
                     </form>
                 @else
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="font-semibold text-navy">{{ $item->title }}</h3>
-                        <div class="flex flex-wrap">
-                            @unless ($loop->first)<x-ui.button variant="ghost" wire:click="moveSection({{ $item->id }}, -1)">Up<span class="sr-only">: section {{ $item->title }}</span></x-ui.button>@endunless
-                            @unless ($loop->last)<x-ui.button variant="ghost" wire:click="moveSection({{ $item->id }}, 1)">Down<span class="sr-only">: section {{ $item->title }}</span></x-ui.button>@endunless
-                            <x-ui.button variant="ghost" wire:click="rename({{ $item->id }})">Rename<span class="sr-only"> section {{ $item->title }}</span></x-ui.button>
-                            @if ($item->lessons->isEmpty())<x-ui.button variant="ghost" wire:click="removeSection({{ $item->id }})">Remove<span class="sr-only"> section {{ $item->title }}</span></x-ui.button>@endif
+                    <div class="flex items-center justify-between gap-3 border-b border-empower-border bg-page py-1.5 pr-1.5 pl-3">
+                        <h3 class="min-w-0 text-sm font-semibold break-words text-navy"><span class="font-normal text-empower-subtle">{{ $loop->iteration }}.</span> {{ $item->title }}</h3>
+                        <div class="flex shrink-0">
+                            @if ($sections->count() > 1)
+                                <x-ui.icon-button icon="up" label="Move section {{ $item->title }} up" wire:click="moveSection({{ $item->id }}, -1)" :disabled="$loop->first" />
+                                <x-ui.icon-button icon="down" label="Move section {{ $item->title }} down" wire:click="moveSection({{ $item->id }}, 1)" :disabled="$loop->last" />
+                            @endif
+                            <x-ui.icon-button icon="edit" label="Rename section {{ $item->title }}" wire:click="rename({{ $item->id }})" />
+                            @if ($item->lessons->isEmpty())<x-ui.icon-button icon="remove" label="Remove section {{ $item->title }}" wire:click="removeSection({{ $item->id }})" />@endif
                         </div>
                     </div>
                 @endif
@@ -294,72 +314,52 @@ new class extends Component
                 @if ($item->lessons->isNotEmpty())
                     <ol class="flex flex-col divide-y divide-empower-border text-sm">
                         @foreach ($item->lessons as $entry)
-                            <li class="flex flex-wrap items-center justify-between gap-2 py-1" wire:key="lesson-{{ $entry->id }}">
-                                <span>{{ $entry->title }} <span class="block text-xs text-empower-subtle">{{ $entry->type->label() }}{{ $entry->file === null ? '' : ', '.$entry->file->original_name }}{{ $entry->is_required ? '' : ', optional' }}</span></span>
-                                <span class="flex flex-wrap">
-                                    @unless ($loop->first)<x-ui.button variant="ghost" wire:click="moveLesson({{ $entry->id }}, -1)">Up<span class="sr-only">: {{ $entry->title }}</span></x-ui.button>@endunless
-                                    @unless ($loop->last)<x-ui.button variant="ghost" wire:click="moveLesson({{ $entry->id }}, 1)">Down<span class="sr-only">: {{ $entry->title }}</span></x-ui.button>@endunless
-                                    <x-ui.button variant="ghost" wire:click="editLesson({{ $entry->id }})">Edit<span class="sr-only"> {{ $entry->title }}</span></x-ui.button>
-                                    <x-ui.button variant="ghost" wire:click="removeLesson({{ $entry->id }})" wire:confirm="Remove the lesson {{ $entry->title }}?">Remove<span class="sr-only"> {{ $entry->title }}</span></x-ui.button>
-                                </span>
+                            <li wire:key="lesson-{{ $entry->id }}">
+                                @if ($isEditing && $lessonId === $entry->id)
+                                    <div class="p-3 sm:p-4" wire:key="editing-{{ $entry->id }}" x-init="$el.scrollIntoView({ block: 'nearest' })">
+                                        <h4 class="mb-4 font-semibold text-navy">Edit lesson</h4>
+                                        <x-lesson-form :$sections :$lessonId :$type :$chosenType :$quiz />
+                                    </div>
+                                @else
+                                    <div class="flex items-center gap-3 py-2 pr-1.5 pl-3 hover:bg-page">
+                                        <x-lesson-icon :type="$entry->type" class="text-empower-subtle" />
+                                        <span class="min-w-0 grow break-words"><span class="font-medium">{{ $entry->title }}</span> <span class="block text-xs text-empower-subtle">{{ $entry->type->label() }}{{ $entry->file === null ? '' : ', '.$entry->file->original_name }}{{ $entry->is_required ? '' : ', optional' }}</span></span>
+                                        <span class="flex shrink-0">
+                                            @if ($item->lessons->count() > 1)
+                                                <x-ui.icon-button icon="up" label="Move {{ $entry->title }} up" wire:click="moveLesson({{ $entry->id }}, -1)" :disabled="$loop->first" />
+                                                <x-ui.icon-button icon="down" label="Move {{ $entry->title }} down" wire:click="moveLesson({{ $entry->id }}, 1)" :disabled="$loop->last" />
+                                            @endif
+                                            <x-ui.icon-button icon="edit" label="Edit {{ $entry->title }}" wire:click="editLesson({{ $entry->id }})" />
+                                            <x-ui.icon-button icon="remove" label="Remove {{ $entry->title }}" wire:click="removeLesson({{ $entry->id }})" wire:confirm="Remove the lesson {{ $entry->title }}?" />
+                                        </span>
+                                    </div>
+                                @endif
                             </li>
                         @endforeach
                     </ol>
                 @endif
 
-                <div><x-ui.button variant="secondary" wire:click="newLesson({{ $item->id }})">Add a lesson</x-ui.button></div>
+                @if ($isEditing && $lessonId === null && $openSection === $item->id)
+                    <div @class(['p-3 sm:p-4', 'border-t border-empower-border' => $item->lessons->isNotEmpty()]) wire:key="new-in-{{ $item->id }}" x-init="$el.scrollIntoView({ block: 'nearest' })">
+                        <h4 class="mb-4 text-sm font-semibold text-navy">New lesson</h4>
+                        <x-lesson-form :$sections :$lessonId :$type :$chosenType :$quiz />
+                    </div>
+                @else
+                    <div @class(['flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5', 'border-t border-empower-border' => $item->lessons->isNotEmpty()])>
+                        <x-ui.button variant="secondary" is-small wire:click="newLesson({{ $item->id }})">Add a lesson<span class="sr-only"> to {{ $item->title }}</span></x-ui.button>
+                        @if ($item->lessons->isEmpty())<span class="text-sm text-empower-subtle">This section has no lessons yet.</span>@endif
+                    </div>
+                @endif
             </section>
         @endforeach
 
-        @if ($isEditing)
-            <form wire:submit="saveLesson" wire:key="form-{{ $lessonId ?? 'new' }}-{{ $type }}" class="flex flex-col gap-4 rounded-xl border-2 border-accent-dark p-4">
-                <h3 class="font-semibold text-navy">{{ $lessonId === null ? 'New lesson' : 'Edit lesson' }}</h3>
-                <div class="grid items-start gap-4 md:grid-cols-2">
-                    <x-ui.field name="lessonTitle" label="Title" required><x-ui.input name="lessonTitle" wire:model="lessonTitle" maxlength="255" /></x-ui.field>
-                    <x-ui.field name="section" label="Section" required>
-                        <x-ui.select name="section" wire:model="section">
-                            @foreach ($sections as $item)<option value="{{ $item->id }}">{{ $item->title }}</option>@endforeach
-                        </x-ui.select>
-                    </x-ui.field>
-                </div>
-
-                @if ($lessonId === null)
-                    <x-ui.field name="type" label="Kind of lesson" class="max-w-sm" required>
-                        <x-ui.select name="type" wire:model.live="type">
-                            @foreach (LessonType::cases() as $option)<option value="{{ $option->value }}">{{ $option->label() }}</option>@endforeach
-                        </x-ui.select>
-                    </x-ui.field>
-                @endif
-
-                @if ($chosenType === LessonType::Text)
-                    <div class="flex flex-col gap-1.5">
-                        <span class="text-sm font-medium">Text <span class="text-danger" aria-hidden="true">*</span></span>
-                        <x-rich-text model="body" label="Text of the lesson" />
-                        @error('body')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
-                    </div>
-                @elseif ($chosenType === LessonType::VideoLink)
-                    <x-ui.field name="videoUrl" label="Address of the video" hint="From YouTube or Vimeo. Anyone with the address can also watch it there." required><x-ui.input name="videoUrl" type="url" wire:model="videoUrl" /></x-ui.field>
-                @elseif ($chosenType === LessonType::Quiz)
-                    <x-quiz-form :$quiz />
-                @else
-                    <div x-data="{ progress: null }" x-on:livewire-upload-start="progress = 0" x-on:livewire-upload-progress="progress = $event.detail.progress" x-on:livewire-upload-finish="progress = null" x-on:livewire-upload-error="progress = null" class="flex flex-col gap-2">
-                        <x-ui.field name="file" :label="$lessonId === null ? 'File' : 'New file (leave empty to keep the present one)'" :hint="$chosenType->label().', up to '.$chosenType->maxMegabytes().' MB'" :required="$lessonId === null"><x-ui.input name="file" type="file" wire:model="file" :accept="$chosenType->accept()" /></x-ui.field>
-                        <progress x-cloak x-show="progress !== null" max="100" x-bind:value="progress" class="w-full" aria-label="Upload"></progress>
-                    </div>
-                @endif
-
-                <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="required" class="size-4 accent-navy"> Needed to finish the course</label>
-
+        <form wire:submit="addSection" class="max-w-xl">
+            <x-ui.field name="newSection" :label="$sections->isEmpty() ? 'Name of the first section' : 'Another section'" required>
                 <div class="flex flex-wrap gap-2">
-                    <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="file, saveLesson">Save lesson</x-ui.button>
-                    <x-ui.button variant="ghost" wire:click="closeLesson">Cancel</x-ui.button>
+                    <x-ui.input name="newSection" wire:model="newSection" maxlength="255" placeholder="For example: Introduction" class="min-w-0 flex-1 basis-48" />
+                    <x-ui.button type="submit" variant="secondary">Add section</x-ui.button>
                 </div>
-            </form>
-        @endif
-
-        <form wire:submit="addSection" class="flex max-w-lg flex-col gap-3">
-            <x-ui.field name="newSection" label="New section" hint="A section groups lessons, for example by topic." required><x-ui.input name="newSection" wire:model="newSection" maxlength="255" /></x-ui.field>
-            <div><x-ui.button type="submit" variant="secondary">Add section</x-ui.button></div>
+            </x-ui.field>
         </form>
     </x-ui.card>
 </div>

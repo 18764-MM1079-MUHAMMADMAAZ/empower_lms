@@ -41,7 +41,7 @@ class TourGuide
         'company.bulk-upload' => [['actions', 'Sample file', 'Start with this file. It has the right columns.'], ['upload-courses', 'Courses', 'Choose the courses for everyone in the file.'], ['upload-file', 'File', 'You see what will happen to each row before anything is saved.']],
         'company.approvals' => [['requests', 'Role requests', 'People who asked for more access. Review a request to approve or decline it.']],
         'company.courses' => [['actions', 'New course', 'Create a course that only your practice uses.'], ['table', 'Your courses', 'Open a course to change its lessons and to publish it.']],
-        'company.course' => [['details', 'Course', 'Title, category, certificate, and whether the course is published.'], ['content', 'Content', 'Add sections, then lessons: video, document, text or quiz.']],
+        'company.course' => [['details', 'Details', 'Title, description, category, and whether people get a certificate.'], ['content', 'Content', 'Add a section, then its lessons: text, video, document or quiz.'], ['publish', 'Publish', 'See what is still missing, look at the preview, and publish the course when it is ready.']],
         'company.course.preview' => [['header', 'Preview', 'The course as your people see it. Nothing here is recorded.']],
         'company.rules' => [['actions', 'New rule', 'A rule enrolls people by itself, for example all providers, now and when they join later.'], ['rules', 'Rules', 'Your rules. They only add courses and never take one away.']],
         // Platform
@@ -49,7 +49,7 @@ class TourGuide
         'platform.reports' => [['filters', 'Choose a report', 'The same reports as in a practice, over all practices. Narrow them down here.'], ['report', 'The report', 'The result, with buttons to download it as Excel, CSV or PDF.']],
         'platform.companies' => [['search', 'Search', 'Find a practice by its name or practice ID, or show only those without a package.'], ['table', 'All companies', 'Every practice with its partner, people and package.']],
         'platform.courses' => [['actions', 'New course', 'Create a course that Empower offers to practices.'], ['search', 'Search', 'Find a course by its title.'], ['table', 'Global courses', 'Open a course to change its lessons, publish it and choose who can use it.']],
-        'platform.course' => [['details', 'Course', 'Title, category, certificate, and whether the course is published.'], ['content', 'Content', 'Add sections, then lessons: video, document, text or quiz.'], ['offer', 'Who can use it', 'Open the course for all practices or only for some.']],
+        'platform.course' => [['details', 'Details', 'Title, description, category, and whether people get a certificate.'], ['content', 'Content', 'Add a section, then its lessons: text, video, document or quiz.'], ['publish', 'Publish', 'See what is still missing, look at the preview, and publish the course when it is ready.'], ['offer', 'Who can use it', 'Open the course for all practices or only for some.']],
         'platform.course.preview' => [['header', 'Preview', 'The course as learners see it. Nothing here is recorded.']],
         'platform.rules' => [['actions', 'New rule', 'A rule enrolls people by itself, for example by role or state, in all practices.'], ['rules', 'Rules', 'They only add courses and never take one away.']],
         'platform.categories' => [['actions', 'New category', 'Categories sort the courses of Empower and of all practices.'], ['table', 'Categories', 'Rename them here.']],

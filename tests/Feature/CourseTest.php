@@ -189,6 +189,32 @@ class CourseTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 6);
     }
 
+    public function test_the_checklist_says_what_a_course_still_needs(): void
+    {
+        $course = Course::factory()->create(['title' => 'Draft', 'description' => null, 'status' => CourseStatus::Draft]);
+        $editor = Livewire::actingAs($this->platformAdmin)->test('course-editor', ['courseId' => $course->id])
+            ->assertSee(['Not written yet', 'Needs at least one', 'Every practice', 'Add a lesson first, then you can publish.']);
+
+        $this->addLesson($course);
+        $course->forceFill(['is_available_by_default' => false])->save();
+        $editor->dispatch('course-changed')->assertSee(['1 lesson', 'No practice yet'])->assertDontSee('Needs at least one')
+            // Publishing also saves what was typed.
+            ->set(['title' => 'Ready', 'description' => 'What you learn'])->call('publish')->assertHasNoErrors()->assertDispatched('course-saved')->assertSee('The course is published.');
+        $this->assertSame(['Ready', 'What you learn', CourseStatus::Published], [$course->refresh()->title, $course->description, $course->status]);
+
+        $editor->set('title', '')->call('publish')->assertHasErrors('title');
+    }
+
+    public function test_a_practice_from_an_earlier_search_is_not_saved(): void
+    {
+        $course = Course::factory()->create();
+
+        Livewire::actingAs($this->platformAdmin)->test('pages::platform.course', ['course' => $course])
+            ->set('practice', 'River')->set('company', (string) $this->company->id)
+            ->set('practice', 'nobody')->assertSee('No practice has this name or ID.')->call('saveException')->assertHasErrors('company');
+        $this->assertDatabaseEmpty('company_courses');
+    }
+
     public function test_a_practices_own_course_cannot_be_offered_to_others(): void
     {
         $this->expectException(InvalidArgumentException::class);

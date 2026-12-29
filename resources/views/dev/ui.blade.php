@@ -65,6 +65,7 @@
             <x-ui.button variant="danger" x-data x-on:click="$dispatch('open-modal', { name: 'sample' })">Suspend</x-ui.button>
             <x-ui.button data-loading>Saving</x-ui.button>
             <x-ui.button disabled>Disabled</x-ui.button>
+            <span class="flex"><x-ui.icon-button icon="up" label="Move up" disabled /><x-ui.icon-button icon="down" label="Move down" /><x-ui.icon-button icon="edit" label="Edit" /><x-ui.icon-button icon="remove" label="Remove" /></span>
         </div>
         <p class="text-sm text-empower-subtle">One primary per view. The label says what happens: "Create course", not "Submit".</p>
     </section>
@@ -170,6 +171,7 @@
                 <x-ui.field name="locked" label="Practice"><x-ui.input name="locked" value="Riverside Clinic" disabled /></x-ui.field>
                 <x-ui.field name="reason" label="Reason" class="sm:col-span-2"><x-ui.textarea name="reason" rows="2" /></x-ui.field>
             </div>
+            <x-ui.choice title="People get a certificate when they finish" text="A choice with an explanation." checked />
             <div><x-ui.button>Save changes</x-ui.button></div>
         </x-ui.card>
 

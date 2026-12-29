@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -34,9 +35,20 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
         $this->courseId = $course->id;
     }
 
+    /** Another search shows other practices: nobody shall save one that is no longer on the screen. */
+    public function updatedPractice(): void
+    {
+        $this->reset('company');
+    }
+
+    /** The title may be new. */
+    #[On('course-saved')]
+    public function refreshTitle(): void {}
+
     public function setDefault(bool $isAvailable, ChangeAvailability $availability): void
     {
         $availability->setDefault($this->course(), $isAvailable, auth()->user());
+        $this->dispatch('course-changed');
     }
 
     public function saveException(ChangeAvailability $availability): void
@@ -51,11 +63,14 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
 
         $availability->setFor($course, Company::query()->findOrFail((int) $this->company), $this->available === '1', $this->from ?: null, $this->until ?: null, auth()->user());
         $this->reset('practice', 'company', 'available', 'from', 'until');
+        $this->dispatch('close-modal', name: 'exception');
+        $this->dispatch('course-changed');
     }
 
     public function removeException(int $companyId, ChangeAvailability $availability): void
     {
         $availability->clearFor($this->course(), Company::query()->findOrFail($companyId), auth()->user());
+        $this->dispatch('course-changed');
     }
 
     private function course(): Course
@@ -86,57 +101,81 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
         <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.courses')" wire:navigate>All global courses</x-ui.button></x-slot:actions>
     </x-ui.page-header>
 
-    <livewire:course-editor :course-id="$course->id" />
-    <livewire:course-content :course-id="$course->id" />
+    <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <livewire:course-editor :course-id="$course->id" />
+        <livewire:course-content :course-id="$course->id" />
 
-    <x-ui.card data-tour="offer" title="Who can use it">
-        <div class="flex flex-wrap items-center justify-between gap-4 text-sm">
-            <p>{{ $course->is_available_by_default ? 'Every practice, except as listed below.' : 'Only the practices listed below as available.' }}</p>
-            @if ($course->is_available_by_default)
-                <x-ui.button variant="secondary" wire:click="setDefault(false)" wire:confirm="Offer this course only to selected practices? All others lose it at once.">Only selected practices</x-ui.button>
-            @else
-                <x-ui.button variant="secondary" wire:click="setDefault(true)" wire:confirm="Offer this course to every practice?">Every practice</x-ui.button>
-            @endif
-        </div>
-
-        @if ($settings->isNotEmpty())
-            <x-ui.table caption="Practices with their own setting">
-                <x-slot:head><th scope="col">Practice</th><th scope="col">Available</th><th scope="col">From</th><th scope="col">Until</th><th scope="col"><span class="sr-only">Action</span></th></x-slot:head>
-                @foreach ($settings as $setting)
-                    <tr wire:key="setting-{{ $setting->id }}">
-                        <td>{{ $setting->company->name }}<span class="block text-xs text-empower-subtle">{{ $setting->company->partner->label() }} {{ $setting->company->external_practice_id }}</span></td>
-                        <td><x-ui.badge :tone="$setting->is_available ? 'success' : 'danger'">{{ $setting->is_available ? 'Yes' : 'No' }}</x-ui.badge></td>
-                        <td class="whitespace-nowrap">{{ $setting->available_from?->format('M j, Y') ?? '–' }}</td>
-                        <td class="whitespace-nowrap">{{ $setting->available_until?->format('M j, Y') ?? '–' }}</td>
-                        <td class="text-right"><x-ui.button variant="ghost" wire:click="removeException({{ $setting->company_id }})">Remove<span class="sr-only"> {{ $setting->company->name }}</span></x-ui.button></td>
-                    </tr>
+        <x-ui.card id="offer" data-tour="offer" title="Who can use it" class="scroll-mt-22">
+            <div role="group" aria-label="Who can use this course" class="grid gap-3 md:grid-cols-2">
+                @foreach ([
+                    [true, 'Every practice', 'All practices with a training package, also new ones.', 'Offer this course to every practice?'],
+                    [false, 'Only selected practices', 'You choose the practices one by one.', 'Offer this course only to selected practices? All others lose it at once.'],
+                ] as [$value, $name, $text, $question])
+                    @php($isChosen = $course->is_available_by_default === $value)
+                    <button type="button" wire:key="offer-{{ (int) $value }}" aria-pressed="{{ $isChosen ? 'true' : 'false' }}" @if (! $isChosen) wire:click="setDefault({{ $value ? 'true' : 'false' }})" wire:confirm="{{ $question }}" @endif
+                        @class(['flex items-start gap-3 rounded-lg border px-4 py-3 text-left text-sm', $isChosen ? 'border-navy bg-info-soft ring-1 ring-navy' : 'border-empower-field bg-white hover:bg-page'])>
+                        <span aria-hidden="true" @class(['mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border', $isChosen ? 'border-navy' : 'border-empower-field'])>@if ($isChosen)<span class="size-2 rounded-full bg-navy"></span>@endif</span>
+                        <span><span class="font-medium text-navy">{{ $name }}</span><span class="block text-xs text-empower-subtle">{{ $text }}</span></span>
+                    </button>
                 @endforeach
-            </x-ui.table>
-            {{ $settings->links() }}
-        @endif
+            </div>
 
-        <form wire:submit="saveException" class="flex flex-col gap-4">
-            <div class="grid items-start gap-4 md:grid-cols-2">
-                <x-ui.field name="practice" label="Find a practice" hint="Name or practice ID"><x-ui.input name="practice" type="search" wire:model.live.debounce.300ms="practice" autocomplete="off" /></x-ui.field>
-                <x-ui.field name="company" label="Practice" required>
-                    <x-ui.select name="company" wire:model="company">
-                        <option value="">{{ $companies->isEmpty() ? 'Search first' : 'Choose a practice' }}</option>
-                        @foreach ($companies as $option)
-                            <option value="{{ $option->id }}">{{ $option->name }} ({{ $option->partner->label() }} {{ $option->external_practice_id }})</option>
-                        @endforeach
-                    </x-ui.select>
-                </x-ui.field>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-t border-empower-border pt-4">
+                <div class="min-w-0"><h3 class="text-sm font-semibold text-navy">{{ $course->is_available_by_default ? 'Exceptions' : 'Selected practices' }}</h3>
+                    <p class="text-xs text-empower-subtle">{{ $course->is_available_by_default ? 'Practices that cannot use it, or only for some time.' : 'Only these can use the course.' }}</p></div>
+                <x-ui.button variant="secondary" x-on:click="$wire.$set('available', '{{ $course->is_available_by_default ? '0' : '1' }}'); $dispatch('open-modal', { name: 'exception' })">{{ $course->is_available_by_default ? 'Add an exception' : 'Add a practice' }}</x-ui.button>
             </div>
-            <div class="grid items-start gap-4 md:grid-cols-3">
-                <x-ui.field name="available" label="Can use the course">
-                    <x-ui.select name="available" wire:model.live="available"><option value="1">Yes</option><option value="0">No</option></x-ui.select>
-                </x-ui.field>
-                @if ($available === '1')
-                    <x-ui.field name="from" label="First day" hint="Empty: at once"><x-ui.input name="from" type="date" wire:model="from" /></x-ui.field>
-                    <x-ui.field name="until" label="Last day" hint="Empty: no end"><x-ui.input name="until" type="date" wire:model="until" /></x-ui.field>
-                @endif
+
+            @if ($settings->isNotEmpty())
+                <x-ui.table caption="Practices with their own setting">
+                    <x-slot:head><x-ui.th>Practice</x-ui.th><x-ui.th>Available</x-ui.th><x-ui.th>From</x-ui.th><x-ui.th>Until</x-ui.th><x-ui.th><span class="sr-only">Action</span></x-ui.th></x-slot:head>
+                    @foreach ($settings as $setting)
+                        <tr wire:key="setting-{{ $setting->id }}">
+                            <td>{{ $setting->company->name }}<span class="block text-xs text-empower-subtle">{{ $setting->company->partner->label() }} {{ $setting->company->external_practice_id }}</span></td>
+                            <td><x-ui.badge :tone="$setting->is_available ? 'success' : 'neutral'">{{ $setting->is_available ? 'Yes' : 'No' }}</x-ui.badge></td>
+                            <td class="whitespace-nowrap">{{ $setting->available_from?->format('M j, Y') ?? '–' }}</td>
+                            <td class="whitespace-nowrap">{{ $setting->available_until?->format('M j, Y') ?? '–' }}</td>
+                            <td class="text-right"><x-ui.button variant="ghost" wire:click="removeException({{ $setting->company_id }})">Remove<span class="sr-only"> {{ $setting->company->name }}</span></x-ui.button></td>
+                        </tr>
+                    @endforeach
+                </x-ui.table>
+                @if ($settings->hasPages()){{ $settings->links() }}@endif
+            @elseif (! $course->is_available_by_default)
+                <x-ui.alert tone="warning">No practice can use this course yet. Add the first one.</x-ui.alert>
+            @endif
+
+        </x-ui.card>
+    </div>
+
+    <x-ui.modal name="exception" :title="$course->is_available_by_default ? 'Exception for a practice' : 'Add a practice'" submit="saveException">
+        <x-ui.field name="practice" label="Find a practice" hint="Type a part of its name or its practice ID."><x-ui.input name="practice" type="search" wire:model.live.debounce.300ms="practice" autocomplete="off" /></x-ui.field>
+
+        @if ($companies->isNotEmpty())
+            <fieldset class="flex flex-col gap-1.5">
+                <legend class="mb-1.5 text-sm font-medium">Practice <span class="text-danger" aria-hidden="true">*</span></legend>
+                <div class="max-h-52 divide-y divide-empower-border overflow-y-auto rounded-lg border border-empower-field">
+                    @foreach ($companies as $option)
+                        <div wire:key="practice-{{ $option->id }}" class="px-3 py-2 has-checked:bg-info-soft"><x-ui.choice type="radio" name="company" value="{{ $option->id }}" wire:model="company" :title="$option->name" :text="trim($option->partner->label().' '.$option->external_practice_id)" /></div>
+                    @endforeach
+                </div>
+            </fieldset>
+        @elseif (trim($practice) !== '')
+            <p class="text-empower-subtle">No practice has this name or ID.</p>
+        @endif
+        @error('company')<p class="text-xs font-medium text-danger">{{ $message }}</p>@enderror
+
+        <x-ui.field name="available" label="Can use the course">
+            <x-ui.select name="available" wire:model.live="available"><option value="1">Yes</option><option value="0">No</option></x-ui.select>
+        </x-ui.field>
+        @if ($available === '1')
+            <div class="grid items-start gap-4 sm:grid-cols-2">
+                <x-ui.field name="from" label="First day" hint="Empty: at once"><x-ui.input name="from" type="date" wire:model="from" /></x-ui.field>
+                <x-ui.field name="until" label="Last day" hint="Empty: no end"><x-ui.input name="until" type="date" wire:model="until" /></x-ui.field>
             </div>
-            <div><x-ui.button type="submit" variant="secondary">Save for this practice</x-ui.button></div>
-        </form>
-    </x-ui.card>
+        @endif
+        <x-slot:actions>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'exception' })">Cancel</x-ui.button>
+            <x-ui.button type="submit">Save for this practice</x-ui.button>
+        </x-slot:actions>
+    </x-ui.modal>
 </div>

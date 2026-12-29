@@ -138,6 +138,20 @@ class CourseContentTest extends TestCase
             ->assertSee(route('lesson-file', LessonFile::query()->sole()), false);
     }
 
+    public function test_the_lesson_form_opens_in_its_own_section(): void
+    {
+        $second = $this->content->addSection($this->course, 'Second', $this->admin);
+
+        $page = Livewire::actingAs($this->admin)->test('course-content', ['companyId' => $this->company->id, 'courseId' => $this->course->id])
+            ->call('newLesson', $this->section->id)->assertSeeInOrder(['Basics', 'What kind of lesson is it?', 'Second'])
+            // It stays where it is when the lesson shall go to another section.
+            ->set(['section' => (string) $second->id, 'type' => 'video_link'])->assertSeeInOrder(['What kind of lesson is it?', 'Address of the video', 'Move section Second up'])
+            ->set(['lessonTitle' => 'Clip', 'videoUrl' => 'https://youtu.be/dQw4w9WgXcQ'])->call('saveLesson')->assertHasNoErrors()->assertDispatched('course-changed');
+        $this->assertSame(1, $second->lessons()->count());
+
+        $page->call('editLesson', $second->lessons()->sole()->id)->assertSeeInOrder(['Second', 'Edit lesson'])->assertDontSee('What kind of lesson is it?');
+    }
+
     public function test_order_changes_one_step_at_a_time(): void
     {
         $second = $this->content->addSection($this->course, 'Second', $this->admin);
