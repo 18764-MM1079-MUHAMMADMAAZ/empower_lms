@@ -47,12 +47,12 @@ new #[Layout('layouts::portal'), Title('Practice overview')] class extends Compo
         <x-slot:actions><x-ui.button variant="secondary" :href="route('company.reports')" wire:navigate>Reports</x-ui.button></x-slot:actions>
     </x-ui.page-header>
 
-    <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <dl data-tour="numbers" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         @foreach ($numbers as $label => $value)<x-ui.stat :$label :$value wire:key="number-{{ $loop->index }}" />@endforeach
     </dl>
 
     <div class="grid items-start gap-6 lg:grid-cols-3">
-        <x-ui.card title="Courses" class="lg:col-span-2">
+        <x-ui.card data-tour="courses" title="Courses" class="lg:col-span-2">
             @if ($courses->isEmpty())
                 <p class="text-sm text-empower-muted">Nobody is enrolled in a course yet.</p>
             @else
@@ -68,7 +68,7 @@ new #[Layout('layouts::portal'), Title('Practice overview')] class extends Compo
             @endif
         </x-ui.card>
 
-        <x-ui.card title="Practice">
+        <x-ui.card data-tour="practice" title="Practice">
             <dl class="flex flex-col gap-3 text-sm">
                 @foreach (['Name' => $company->name, 'Partner' => $company->partner->label(), 'Practice ID' => $company->external_practice_id, 'State' => config("states.{$company->state_code}") ?? 'Not known', 'LMS admins' => $admins->join(', ') ?: 'None yet'] as $name => $value)
                     <div wire:key="profile-{{ $loop->index }}"><dt class="text-empower-muted">{{ $name }}</dt><dd class="font-medium break-words">{{ $value }}</dd></div>

@@ -74,7 +74,7 @@ class ApplyAssignmentRules
             foreach ($missing as $memberId => $courses) {
                 $member = $members->find($memberId);
                 $this->audit->record(AuditAction::RulesApplied, $member, $company->id, after: ['courses' => array_keys($courses)]);
-                $member->user->notify(new EnrolledInCourses($company->name, $titles->only(array_keys($courses))->sort()->values()->all()));
+                $member->user->notify(new EnrolledInCourses($company->id, $company->name, $titles->only(array_keys($courses))->sort()->values()->all()));
             }
         });
     }

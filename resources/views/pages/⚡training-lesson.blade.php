@@ -88,7 +88,7 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
                     <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
                 @enderror
 
-                <x-ui.card>
+                <x-ui.card data-tour="lesson">
                     @if ($isLocked)
                         <p class="text-sm">Finish the lessons before this one first.</p>
                     @elseif ($lesson->type === LessonType::Quiz)
@@ -119,7 +119,7 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
                 </div>
             </div>
 
-            <x-ui.card title="Lessons">
+            <x-ui.card data-tour="lessons" title="Lessons">
                 <x-ui.progress :progress="$outline->progress()" label="Progress of this course" />
                 <x-course-steps :$outline :current="$lesson" />
             </x-ui.card>

@@ -147,7 +147,8 @@ class AccessRoleTest extends TestCase
     {
         $this->actingAs($this->member($this->company, AccessRole::CompanyAdmin)->user)->get(route('platform.companies'))->assertNotFound();
         $this->actingAs($this->platformAdmin())->get(route('platform.companies'))->assertOk()->assertSee($this->company->name);
-        $this->get(route('companies.choose'))->assertOk()->assertSee(route('platform.companies'));
+        $this->get(route('companies.choose'))->assertRedirect(route('platform.overview'));
+        $this->get(route('platform.overview'))->assertOk()->assertSee(route('platform.companies'));
     }
 
     public function test_platform_admins_are_changed_by_other_platform_admins(): void

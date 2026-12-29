@@ -142,7 +142,7 @@ new class extends Component
 };
 ?>
 
-<div class="flex flex-col gap-6">
+<div data-tour="details" class="flex flex-col gap-6">
     @if ($notice !== '')
         <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
     @endif

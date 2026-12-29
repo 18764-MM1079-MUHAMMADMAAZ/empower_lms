@@ -140,7 +140,7 @@ new #[Layout('layouts::portal'), Title('Invitations')] class extends Component
         </section>
     @endif
 
-    <x-ui.card title="Invite a person">
+    <x-ui.card data-tour="new" title="Invite a person">
         <form wire:submit="invite" class="flex flex-col gap-4">
             <div class="grid items-start gap-4 md:grid-cols-3">
                 <x-ui.field name="name" label="Name" required><x-ui.input name="name" wire:model="name" autocomplete="off" /></x-ui.field>

@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Modules\Tours\Services;
+
+use App\Models\User;
+use App\Modules\Companies\Enums\Portal;
+
+/**
+ * What "Take a tour" explains, for each portal and page. A step names an element marked with
+ * data-tour; the browser leaves out steps whose element is not on the page, so nobody hears about
+ * something their role does not have. The texts are put on the page as HTML: never add outside text.
+ */
+class TourGuide
+{
+    /** The first page of each portal also explains the portal itself. */
+    private const array WELCOME = [
+        'learner' => ['Welcome to your training', 'Here you take your courses and find your certificates. This short tour shows where everything is.', 'My training has your courses. My certificates and Training history keep everything you finished. Under My access you can ask for more access.'],
+        'practice' => ['Welcome to your practice', 'Here you look after the training of your practice. This short tour shows where everything is.', 'Everything for your practice is here. You see the pages that belong to your role.'],
+        'platform' => ['Welcome to the platform', 'Here you look after all practices on Empower LMS. This short tour shows where everything is.', 'Practices and reports come first, then global courses and certificates, then the connection to the Marketplace, and last the audit log and system status.'],
+    ];
+
+    /** @var array<string, list<array{string, string, string}>> element, title, text */
+    private const array PAGES = [
+        // My learning
+        'dashboard' => [['courses', 'Your courses', 'What you still have to do comes first. Open a course to start or to go on where you stopped.']],
+        'certificates' => [['header', 'My certificates', 'Every certificate you earned, in all of your practices. You keep them when your access ends.'], ['table', 'Download', 'Download a certificate as a PDF. Anyone who receives it can check its number.']],
+        'history' => [['header', 'Training history', 'Every course you were enrolled in, with its dates and its result.']],
+        'access' => [['current', 'What you have now', 'Your training role decides which courses you get. Your access roles decide what you can manage.'], ['new', 'Ask for more', 'Choose a role and say why you need it. You hear in the bell when it is decided.']],
+        'profile' => [['about', 'About you', 'Your name and email come from your Empower Marketplace account. Change them there.'], ['table', 'Your practices', 'Every practice you belong to, with your training role.']],
+        'notifications' => [['header', 'Notifications', 'Everything that appeared in the bell. Select one to open its page.']],
+        'training' => [['progress', 'Your progress', 'How much of the course is done, and what is still needed to finish it.'], ['lessons', 'Lessons', 'Open the lessons here. A tick marks what is done.']],
+        'training.lesson' => [['lesson', 'The lesson', 'Watch, read or take the quiz here. Your progress is saved.'], ['lessons', 'All lessons', 'Go to another lesson of this course.']],
+        // Practice
+        'company.overview' => [['numbers', 'At a glance', 'How many people you have, and how far their training is.'], ['courses', 'Courses', 'How many enrollments of each course are finished. Those with the most unfinished ones come first.'], ['practice', 'Practice', 'Your practice, its LMS admins and its training package.']],
+        'company.reports' => [['filters', 'Choose a report', 'Pick a report and narrow it down by person, course, status or date.'], ['report', 'The report', 'The result, with buttons to download it as Excel, CSV or PDF.']],
+        'company.people' => [['search', 'Search', 'Find someone by name or email.'], ['table', 'People', 'Open a person to see their training and to change their role or access.']],
+        'company.person' => [['membership', 'Membership', 'Their training role and status. Suspending someone keeps all of their records.'], ['roles', 'Access roles', 'What this person can manage in your practice.'], ['training', 'Training', 'Their courses and progress. You can pause a course or allow another quiz attempt.']],
+        'company.invitations' => [['new', 'Invite a person', 'They get an email with a personal link. You can choose their role and courses in advance.'], ['table', 'Open invitations', 'Those who have not answered yet. Send the link again or withdraw it.']],
+        'company.groups' => [['group-department', 'Departments', 'Put people in departments and name managers, who then see the training of their people.'], ['group-cohort', 'Training groups', 'Any other group of people that you want to enroll together.']],
+        'company.enrollments' => [['new', 'Enroll people', 'Choose people, departments or groups, and then their courses.'], ['actions', 'Many people at once', 'Upload an Excel or CSV file to invite and enroll a whole list.'], ['table', 'All enrollments', 'Who takes which course, and since when.']],
+        'company.bulk-upload' => [['actions', 'Sample file', 'Start with this file. It has the right columns.'], ['upload-courses', 'Courses', 'Choose the courses for everyone in the file.'], ['upload-file', 'File', 'You see what will happen to each row before anything is saved.']],
+        'company.approvals' => [['requests', 'Role requests', 'People who asked for more access. Review a request to approve or decline it.']],
+        'company.courses' => [['new', 'New course', 'Create a course that only your practice uses.'], ['table', 'Your courses', 'Open a course to change its lessons and to publish it.']],
+        'company.course' => [['details', 'Course', 'Title, category, certificate, and whether the course is published.'], ['content', 'Content', 'Add sections, then lessons: video, document, text or quiz.']],
+        'company.course.preview' => [['header', 'Preview', 'The course as your people see it. Nothing here is recorded.']],
+        'company.rules' => [['new', 'New rule', 'A rule enrolls people by itself, for example all providers, now and when they join later.'], ['rules', 'Rules', 'Your rules. They only add courses and never take one away.']],
+        // Platform
+        'platform.overview' => [['numbers', 'At a glance', 'Practices, people and training on the whole platform.'], ['tasks', 'Needs somebody', 'Requests and failures that wait for you. Select one to go there.']],
+        'platform.reports' => [['filters', 'Choose a report', 'The same reports as in a practice, over all practices. Narrow them down here.'], ['report', 'The report', 'The result, with buttons to download it as Excel, CSV or PDF.']],
+        'platform.companies' => [['search', 'Search', 'Find a practice by its name or practice ID.'], ['table', 'All companies', 'Every practice with its partner, people and package.']],
+        'platform.courses' => [['new', 'New course', 'Create a course that Empower offers to practices.'], ['search', 'Search', 'Find a course by its title.'], ['table', 'Global courses', 'Open a course to change its lessons, publish it and choose who can use it.']],
+        'platform.course' => [['details', 'Course', 'Title, category, certificate, and whether the course is published.'], ['content', 'Content', 'Add sections, then lessons: video, document, text or quiz.'], ['offer', 'Who can use it', 'Open the course for all practices or only for some.']],
+        'platform.course.preview' => [['header', 'Preview', 'The course as learners see it. Nothing here is recorded.']],
+        'platform.rules' => [['new', 'New rule', 'A rule enrolls people by itself, for example by role or state, in all practices.'], ['rules', 'Rules', 'They only add courses and never take one away.']],
+        'platform.categories' => [['new', 'New category', 'Categories sort the courses of Empower and of all practices.'], ['table', 'Categories', 'Rename them here.']],
+        'platform.certificates' => [['settings', 'Settings', 'The standard design, and whether anyone may check a certificate number without signing in.'], ['new', 'New design', 'Create a design, then place its texts on your own background.'], ['table', 'Designs', 'Open a design to change it. Certificates that were issued keep their look.']],
+        'platform.certificate' => [['header', 'Certificate designer', 'Drag each text to its place, or select it and use the arrow keys. Look at the PDF before you save.']],
+        'platform.setups' => [['header', 'Account setups', 'People whose account could not be set up by itself. You see the reason and can try again.']],
+        'platform.events' => [['header', 'Marketplace events', 'Changes that the Marketplace reported, such as a new or cancelled package. Failed ones can be tried again.']],
+        'platform.reconciliation' => [['header', 'Marketplace comparison', 'Every night the LMS checks who has access against the Marketplace, and repairs what was missed.'], ['actions', 'Start it yourself', 'Look first without changing anything, or compare and repair at once.']],
+        'platform.approvals' => [['requests', 'Role requests', 'Practices decide these themselves. Those without a Company Admin need you.']],
+        'platform.audit' => [['filters', 'Search', 'Narrow the log down by practice, person, action or date.'], ['table', 'Audit log', 'Who changed what, and when. Nothing in it can be changed.']],
+        'platform.system' => [['connection', 'Marketplace', 'Whether the connection is set up and when it last worked.'], ['work', 'Background work', 'If something waits here for long, a queue worker or the scheduler has stopped.']],
+    ];
+
+    /** @return list<array{target: ?string, title: string, text: string}> */
+    public function steps(string $route): array
+    {
+        $portal = Portal::ofRoute($route);
+        $page = array_map(fn (array $step): array => $this->step(...$step), self::PAGES[$route] ?? []);
+
+        if ($route !== $portal->home() && $page !== []) {
+            return $page;
+        }
+
+        [$title, $text, $menu] = self::WELCOME[$portal->value];
+
+        return [
+            $this->step(null, $title, $text),
+            // On a phone the menu is behind a button; only one of the two is on the screen.
+            $this->step('menu', 'Menu', $menu),
+            $this->step("menu-{$portal->value}", 'Menu', $menu),
+            ...$page,
+            $this->step('bell', 'Notifications', $this->bell($portal)),
+            $this->step('account', 'Your account', 'Your profile, your practices and signing out are here.'),
+            $this->step('tour', 'Take a tour', 'Most pages have a tour of their own. Start it here at any time.'),
+        ];
+    }
+
+    public function has(string $route): bool
+    {
+        return isset(self::PAGES[$route]);
+    }
+
+    /** A portal's tour opens by itself the first time someone comes to its first page. */
+    public function opensByItself(User $user, string $route): bool
+    {
+        $portal = Portal::ofRoute($route);
+
+        return $route === $portal->home() && ! $this->isSeen($user, $portal);
+    }
+
+    public function isSeen(User $user, Portal $portal): bool
+    {
+        return in_array($portal->value, $user->tours_seen ?? [], true);
+    }
+
+    public function markSeen(User $user, Portal $portal): void
+    {
+        if (! $this->isSeen($user, $portal)) {
+            $user->forceFill(['tours_seen' => [...$user->tours_seen ?? [], $portal->value]])->save();
+        }
+    }
+
+    private function bell(Portal $portal): string
+    {
+        return match ($portal) {
+            Portal::Learner => 'New courses, certificates and answers to your requests appear here.',
+            Portal::Practice => 'People who ask to join, role requests and finished report files appear here.',
+            Portal::Platform => 'Requests that wait for Empower, and failures of the Marketplace connection, appear here.',
+        };
+    }
+
+    /** @return array{target: ?string, title: string, text: string} */
+    private function step(?string $target, string $title, string $text): array
+    {
+        return ['target' => $target, 'title' => $title, 'text' => $text];
+    }
+}

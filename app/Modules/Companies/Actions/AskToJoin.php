@@ -52,7 +52,7 @@ class AskToJoin
 
             // A practice can be without a manager; then Empower decides.
             $managers->isNotEmpty()
-                ? Notification::send($managers, new SomeoneAsksToJoin($company->name, 'company.invitations'))
+                ? Notification::send($managers, new SomeoneAsksToJoin($company->name, 'company.invitations', $company->id))
                 : Notification::send($this->platform->admins(), new SomeoneAsksToJoin($company->name, 'platform.setups'));
 
             return $request;

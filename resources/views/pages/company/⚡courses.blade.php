@@ -58,7 +58,7 @@ new #[Layout('layouts::portal'), Title('Courses')] class extends Component
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="Courses" description="Courses of your practice, and those Empower offers you." />
 
-    <x-ui.card title="New course">
+    <x-ui.card data-tour="new" title="New course">
         <form wire:submit="create" class="flex max-w-lg flex-col gap-4">
             <x-ui.field name="title" label="Title" hint="It starts as a draft that only admins see." required><x-ui.input name="title" wire:model="title" maxlength="255" /></x-ui.field>
             <div><x-ui.button type="submit">Create course</x-ui.button></div>

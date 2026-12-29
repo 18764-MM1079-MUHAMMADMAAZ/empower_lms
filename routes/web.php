@@ -34,6 +34,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     // One's own records, from every practice: they stay when access to a practice has ended.
     Route::get('/report-files/{export}', ReportExportController::class)->name('report-file')->whereNumber('export');
     Route::livewire('/training-history', 'pages::history')->name('history');
+    Route::livewire('/notifications', 'pages::notifications')->name('notifications');
     Route::livewire('/profile', 'pages::profile')->name('profile');
     Route::livewire('/my-certificates', 'pages::certificates')->name('certificates');
     Route::get('/certificates/{certificate}/download', [CertificateController::class, 'download'])->name('certificate.download')->whereNumber('certificate')->middleware('throttle:60,1');

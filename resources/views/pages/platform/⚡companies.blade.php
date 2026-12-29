@@ -41,7 +41,7 @@ new #[Layout('layouts::portal'), Title('All companies')] class extends Component
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="All companies" description="Every practice on Empower LMS." />
 
-    <x-ui.field name="search" label="Search by name or practice ID" class="max-w-sm">
+    <x-ui.field data-tour="search" name="search" label="Search by name or practice ID" class="max-w-sm">
         <x-ui.input name="search" type="search" wire:model.live.debounce.300ms="search" />
     </x-ui.field>
 

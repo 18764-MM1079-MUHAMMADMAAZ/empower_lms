@@ -2,27 +2,24 @@
 
 namespace App\Modules\Enrollments\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Modules\Companies\Enums\Portal;
+use App\Modules\Notifications\Data\Notice;
+use App\Modules\Notifications\PortalNotification;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
+use Illuminate\Support\Str;
 
 /** One per person and action, with all of the new courses in it. */
-class EnrolledInCourses extends Notification implements ShouldQueue
+class EnrolledInCourses extends PortalNotification
 {
-    use Queueable;
-
     /** @param  list<string>  $courses  titles */
-    public function __construct(private readonly string $companyName, public readonly array $courses)
+    public function __construct(private readonly int $companyId, private readonly string $companyName, public readonly array $courses)
     {
-        $this->onQueue('mail');
         $this->afterCommit();
     }
 
-    /** @return list<string> */
-    public function via(object $notifiable): array
+    public function notice(): Notice
     {
-        return ['mail'];
+        return new Notice(count($this->courses) === 1 ? 'New course' : count($this->courses).' new courses', Str::limit("{$this->companyName} enrolled you in: ".implode(', ', $this->courses), 300), Portal::Learner, 'dashboard', companyId: $this->companyId);
     }
 
     public function toMail(object $notifiable): MailMessage

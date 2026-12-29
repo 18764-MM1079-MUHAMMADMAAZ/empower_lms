@@ -94,7 +94,7 @@ class DecideRoleRequest
             }, $request, $request->company_id, $by, after: ['role' => $request->role->value]);
 
             if ($decision !== RoleRequestStatus::Cancelled) {
-                $request->member->user->notify(new RoleRequestDecided($request->company->name, $request->role, $decision === RoleRequestStatus::Approved));
+                $request->member->user->notify(new RoleRequestDecided($request->company_id, $request->company->name, $request->role, $decision === RoleRequestStatus::Approved));
             }
         });
     }

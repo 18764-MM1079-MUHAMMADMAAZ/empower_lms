@@ -2,26 +2,22 @@
 
 namespace App\Modules\Approvals\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Modules\Companies\Enums\Portal;
+use App\Modules\Notifications\Data\Notice;
+use App\Modules\Notifications\PortalNotification;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /** Names nobody: the details are behind the sign-in. */
-class RoleRequestWaiting extends Notification implements ShouldQueue
+class RoleRequestWaiting extends PortalNotification
 {
-    use Queueable;
-
-    public function __construct(private readonly string $companyName, private readonly string $routeName)
+    public function __construct(private readonly string $companyName, private readonly string $routeName, private readonly ?int $companyId = null)
     {
-        $this->onQueue('mail');
         $this->afterCommit();
     }
 
-    /** @return list<string> */
-    public function via(object $notifiable): array
+    public function notice(): Notice
     {
-        return ['mail'];
+        return new Notice('Role request waiting', "Someone from {$this->companyName} needs more access. Please approve or decline it.", Portal::ofRoute($this->routeName), $this->routeName, companyId: $this->companyId);
     }
 
     public function toMail(object $notifiable): MailMessage

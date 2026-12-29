@@ -265,7 +265,7 @@ new class extends Component
 ?>
 
 <div>
-    <x-ui.card title="Content">
+    <x-ui.card data-tour="content" title="Content">
         <x-slot:actions><x-ui.button variant="secondary" :href="$companyId === null ? route('platform.course.preview', $courseId) : route('company.course.preview', $courseId)" wire:navigate>Preview</x-ui.button></x-slot:actions>
 
         @error('content')

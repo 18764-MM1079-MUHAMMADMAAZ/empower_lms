@@ -140,7 +140,7 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
         <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
     @endif
 
-    <x-ui.card title="Membership">
+    <x-ui.card data-tour="membership" title="Membership">
         <dl class="grid gap-4 text-sm sm:grid-cols-2">
             <div><dt class="text-empower-muted">Status</dt><dd class="pt-1"><x-ui.badge :tone="$member->isActive() ? 'success' : 'danger'">{{ $member->isActive() ? 'Active' : 'Suspended' }}</x-ui.badge></dd></div>
             <div><dt class="text-empower-muted">Joined</dt><dd class="pt-1">{{ $member->joined_at->format('M j, Y') }}</dd></div>
@@ -183,7 +183,7 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
     </x-ui.card>
 
     @if ($canChangeRoles && ($roles !== [] || $member->isActive()))
-        <x-ui.card title="Access roles">
+        <x-ui.card data-tour="roles" title="Access roles">
             @error('request')
                 <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
             @enderror

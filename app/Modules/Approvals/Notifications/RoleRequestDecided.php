@@ -2,26 +2,22 @@
 
 namespace App\Modules\Approvals\Notifications;
 
+use App\Modules\Companies\Enums\Portal;
+use App\Modules\Notifications\Data\Notice;
+use App\Modules\Notifications\PortalNotification;
 use App\Modules\Roles\Enums\AccessRole;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
-class RoleRequestDecided extends Notification implements ShouldQueue
+class RoleRequestDecided extends PortalNotification
 {
-    use Queueable;
-
-    public function __construct(private readonly string $companyName, private readonly AccessRole $role, public readonly bool $isApproved)
+    public function __construct(private readonly int $companyId, private readonly string $companyName, private readonly AccessRole $role, public readonly bool $isApproved)
     {
-        $this->onQueue('mail');
         $this->afterCommit();
     }
 
-    /** @return list<string> */
-    public function via(object $notifiable): array
+    public function notice(): Notice
     {
-        return ['mail'];
+        return new Notice($this->isApproved ? 'Role approved' : 'Role request declined', "{$this->role->label()} in {$this->companyName}. ".($this->isApproved ? 'You can use it now.' : 'Your training is not affected.'), Portal::Learner, 'access', companyId: $this->companyId);
     }
 
     public function toMail(object $notifiable): MailMessage

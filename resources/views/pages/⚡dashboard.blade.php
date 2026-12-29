@@ -47,7 +47,7 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
     @endunless
 
     @forelse ($groups as $title => $enrollments)
-        <section class="flex flex-col gap-3">
+        <section data-tour="courses" class="flex flex-col gap-3">
             <h2 class="text-lg font-semibold text-navy">{{ $title }} <span class="text-sm font-normal text-empower-subtle">({{ $enrollments->count() }})</span></h2>
             <ul class="grid gap-4 md:grid-cols-2">
                 @foreach ($enrollments as $enrollment)

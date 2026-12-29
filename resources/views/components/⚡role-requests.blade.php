@@ -128,7 +128,7 @@ new class extends Component
         </x-ui.card>
     @endif
 
-    <section class="flex flex-col gap-3">
+    <section data-tour="requests" class="flex flex-col gap-3">
         <h2 class="text-lg font-semibold text-navy">Waiting for a decision</h2>
         @if ($pending->isEmpty())
             <x-ui.empty-state title="Nothing to decide">New requests appear here.</x-ui.empty-state>

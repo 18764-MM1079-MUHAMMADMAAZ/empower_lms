@@ -100,7 +100,7 @@ class DemoSignInTest extends TestCase
         $this->startIn('local');
         $admin = $this->demo('Sam Super Admin');
 
-        $this->signInAs($admin)->assertRedirect(route('platform.companies'));
+        $this->signInAs($admin)->assertRedirect(route('platform.overview'));
 
         $this->assertAuthenticatedAs($admin);
         $this->get(route('platform.companies'))->assertOk()->assertSee('Demo Riverside Clinic');

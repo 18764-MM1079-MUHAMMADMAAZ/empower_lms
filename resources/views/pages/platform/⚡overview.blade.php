@@ -33,11 +33,11 @@ new #[Layout('layouts::portal'), Title('Platform overview')] class extends Compo
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="Platform overview" description="All practices on Empower LMS." />
 
-    <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <dl data-tour="numbers" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         @foreach ($numbers as $label => $value)<x-ui.stat :$label :$value wire:key="number-{{ $loop->index }}" />@endforeach
     </dl>
 
-    <x-ui.card title="Needs somebody">
+    <x-ui.card data-tour="tasks" title="Needs somebody">
         @if ($tasks === [])
             <p class="text-sm text-empower-muted">Nothing at the moment.</p>
         @else

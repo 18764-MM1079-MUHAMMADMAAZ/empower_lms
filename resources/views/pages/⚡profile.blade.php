@@ -22,7 +22,7 @@ new #[Layout('layouts::portal'), Title('Profile')] class extends Component
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="Profile" />
 
-    <x-ui.card title="About you">
+    <x-ui.card data-tour="about" title="About you">
         <dl class="grid gap-4 text-sm sm:grid-cols-2">
             <div class="min-w-0"><dt class="text-empower-muted">Name</dt><dd class="pt-1 font-medium break-words">{{ $user->name }}</dd></div>
             <div class="min-w-0"><dt class="text-empower-muted">Email</dt><dd class="pt-1 font-medium break-words">{{ $user->email }}</dd></div>

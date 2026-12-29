@@ -111,7 +111,7 @@ new class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <div class="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div data-tour="filters" class="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <x-ui.field name="report" label="Report">
             <x-ui.select name="report" wire:model.live="report">
                 @foreach ($kinds as $option)<option value="{{ $option->value }}" @selected($option === $kind)>{{ $option->label() }}</option>@endforeach
@@ -145,7 +145,7 @@ new class extends Component
         @endif
     </div>
 
-    <section class="flex flex-col gap-3">
+    <section data-tour="report" class="flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-lg font-semibold text-navy">{{ $kind->label() }} <span class="text-sm font-normal text-empower-subtle">({{ number_format($rows->total()) }})</span></h2>
             @if ($rows->isNotEmpty())

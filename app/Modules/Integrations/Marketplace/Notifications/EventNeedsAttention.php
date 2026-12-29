@@ -2,25 +2,17 @@
 
 namespace App\Modules\Integrations\Marketplace\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Modules\Companies\Enums\Portal;
+use App\Modules\Notifications\Data\Notice;
+use App\Modules\Notifications\PortalNotification;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /** Names nobody: the details are behind the sign-in. */
-class EventNeedsAttention extends Notification implements ShouldQueue
+class EventNeedsAttention extends PortalNotification
 {
-    use Queueable;
-
-    public function __construct()
+    public function notice(): Notice
     {
-        $this->onQueue('mail');
-    }
-
-    /** @return list<string> */
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
+        return new Notice('A Marketplace event failed', 'The LMS could not apply a change by itself. Someone may have too much or too little access.', Portal::Platform, 'platform.events');
     }
 
     public function toMail(object $notifiable): MailMessage

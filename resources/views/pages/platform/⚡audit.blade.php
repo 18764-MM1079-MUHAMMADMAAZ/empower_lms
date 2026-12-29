@@ -66,7 +66,7 @@ new #[Layout('layouts::portal'), Title('Audit log')] class extends Component
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="Audit log" description="Who changed what. Nothing in it can be changed or removed." />
 
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div data-tour="filters" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <x-ui.field name="kind" label="What">
             <x-ui.select name="kind" wire:model.live="kind">
                 <option value="">Everything</option>

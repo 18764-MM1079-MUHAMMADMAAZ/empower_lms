@@ -6,6 +6,7 @@ use App\Modules\Integrations\Marketplace\Models\WebhookEvent;
 use App\Modules\Integrations\Marketplace\Services\MarketplaceClient;
 use App\Modules\Integrations\Marketplace\Services\SystemStatus;
 use App\Modules\Learning\Jobs\FinishDoneCourses;
+use App\Modules\Notifications\Models\StoredNotification;
 use App\Modules\Quizzes\Jobs\CloseOverdueAttempts;
 use App\Modules\Reports\Models\ReportExport;
 use Illuminate\Foundation\Inspiring;
@@ -28,4 +29,4 @@ foreach (['03:30' => '', '04:30' => ' --if-broken-off'] as $time => $option) {
         ->when(fn (): bool => app(MarketplaceClient::class)->isConfigured())->withoutOverlapping(60)->onOneServer();
 }
 
-Schedule::command('model:prune', ['--model' => [IntegrationLog::class, WebhookEvent::class, ReportExport::class]])->daily()->onOneServer();
+Schedule::command('model:prune', ['--model' => [IntegrationLog::class, WebhookEvent::class, ReportExport::class, StoredNotification::class]])->daily()->onOneServer();

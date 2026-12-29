@@ -9,21 +9,21 @@
 <body class="min-h-screen bg-page font-sans text-empower-text antialiased" x-data="{ menu: false }" x-on:keydown.escape="menu = false">
     <a href="#content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold">Skip to content</a>
 
-    <header class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-empower-border bg-white px-4 sm:px-6">
+    <header class="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-empower-border bg-white px-3 shadow-sm sm:gap-3 sm:px-6">
         @isset($navigation)
             <button type="button" class="inline-flex size-10 items-center justify-center rounded-lg text-navy hover:bg-page lg:hidden"
-                x-on:click="menu = ! menu" x-bind:aria-expanded="menu" aria-expanded="false" aria-controls="sidebar" aria-label="Menu">
+                x-on:click="menu = ! menu" x-bind:aria-expanded="menu" aria-expanded="false" aria-controls="sidebar" aria-label="Menu" data-tour="menu">
                 <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
             </button>
         @endisset
 
         <a href="{{ route('home') }}" class="flex shrink-0 items-center gap-3">
             <img src="{{ asset('images/logo.webp') }}" alt="Empower" class="h-8 w-auto">
-            <span class="hidden rounded bg-info-soft px-2 py-0.5 text-xs font-bold text-info sm:inline">LMS</span>
+            <span class="hidden text-xs font-bold text-empower-subtle sm:inline">LMS</span>
         </a>
 
         @isset($header)
-            <div class="ml-auto flex min-w-0 items-center gap-3">{{ $header }}</div>
+            <div class="ml-auto flex min-w-0 items-center gap-2 sm:gap-2.5">{{ $header }}</div>
         @endisset
     </header>
 
@@ -33,7 +33,7 @@
 
             <aside id="sidebar" x-bind:class="{ hidden: ! menu, flex: menu }"
                 class="fixed top-16 bottom-0 z-20 hidden w-60 shrink-0 flex-col overflow-y-auto border-r border-empower-border bg-white p-3 lg:sticky lg:flex lg:h-[calc(100vh-4rem)]">
-                <nav aria-label="Main" class="flex flex-col gap-1">{{ $navigation }}</nav>
+                <nav aria-label="Main" class="flex flex-col gap-4">{{ $navigation }}</nav>
             </aside>
         @endisset
 

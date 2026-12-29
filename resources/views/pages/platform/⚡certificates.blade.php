@@ -72,7 +72,7 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
         <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
     @endif
 
-    <x-ui.card title="Settings">
+    <x-ui.card data-tour="settings" title="Settings">
         <form wire:submit="saveSettings" class="flex flex-col gap-4">
             <x-ui.field name="standard" label="Standard design" hint="For every course that has not chosen its own. Certificates already issued keep their look." class="max-w-md">
                 <x-ui.select name="standard" wire:model="standard">
@@ -92,7 +92,7 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
         </form>
     </x-ui.card>
 
-    <x-ui.card title="New design">
+    <x-ui.card data-tour="new" title="New design">
         <form wire:submit="create" class="flex max-w-md flex-col gap-4">
             <x-ui.field name="name" label="Name" hint="Only platform and practice admins see it." required><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
             <div><x-ui.button type="submit">Create design</x-ui.button></div>

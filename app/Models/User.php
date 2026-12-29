@@ -36,6 +36,7 @@ class User extends Authenticatable
         return [
             'status' => UserStatus::class,
             'last_login_at' => 'datetime',
+            'tours_seen' => 'array',
         ];
     }
 

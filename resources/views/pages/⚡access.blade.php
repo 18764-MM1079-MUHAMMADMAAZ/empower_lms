@@ -83,7 +83,7 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="My access" :description="$member->company->name" />
 
-    <x-ui.card title="What you have now">
+    <x-ui.card data-tour="current" title="What you have now">
         <dl class="grid gap-4 text-sm sm:grid-cols-2">
             <div><dt class="text-empower-muted">Access</dt><dd class="pt-1 font-medium">{{ $held === [] ? 'Learner' : collect($held)->map->label()->join(', ') }}</dd></div>
             <div><dt class="text-empower-muted">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
@@ -115,7 +115,7 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
     @endif
 
     @if ($choices !== [])
-        <x-ui.card title="Ask for more access">
+        <x-ui.card data-tour="new" title="Ask for more access">
             <p class="text-sm text-empower-subtle">A Company Admin of your practice decides. If there is none, Empower does. Your training goes on as before.</p>
             <form wire:submit="ask" class="flex max-w-lg flex-col gap-4">
                 <x-ui.field name="role" label="Role" required>

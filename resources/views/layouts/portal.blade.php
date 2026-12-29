@@ -4,23 +4,22 @@
 
 <x-layouts::app :$title>
     <x-slot:navigation>
-        @foreach ($portal['links'] as $link)
-            <x-ui.nav-link :href="route($link['route'])" :active="request()->routeIs($link['route'])">{{ $link['label'] }}</x-ui.nav-link>
+        @foreach ($portal['portals'] as $key => $links)
+            <div data-tour="menu-{{ $key }}" class="flex flex-col gap-1">
+                <p id="menu-{{ $key }}" class="px-3 pb-1 text-xs font-semibold text-empower-subtle">{{ \App\Modules\Companies\Enums\Portal::from($key)->label() }}</p>
+                <div role="group" aria-labelledby="menu-{{ $key }}" class="flex flex-col gap-1">
+                    @foreach ($links as $link)
+                        <x-ui.nav-link :href="route($link['route'])" :active="request()->routeIs($link['route'])" data-tour="link-{{ $link['route'] }}">{{ $link['label'] }}</x-ui.nav-link>
+                    @endforeach
+                </div>
+            </div>
         @endforeach
-
-        <form method="POST" action="{{ route('logout') }}" class="mt-2 border-t border-empower-border pt-2">
-            @csrf
-            <button type="submit" class="flex min-h-10 w-full items-center rounded-lg px-3 text-sm font-medium text-empower-subtle hover:bg-page hover:text-navy">Sign out</button>
-        </form>
     </x-slot:navigation>
 
     <x-slot:header>
-        <div class="min-w-0 text-right text-sm">
-            <p class="truncate font-semibold text-navy">{{ $portal['company']?->name ?? auth()->user()->name }}</p>
-            @if ($portal['canSwitch'])
-                <a href="{{ route('companies.choose') }}" class="text-xs font-medium text-accent-dark underline">Switch practice</a>
-            @endif
-        </div>
+        <livewire:portal-tour :route="(string) request()->route()?->getName()" />
+        <livewire:notification-bell />
+        <x-account-menu :company="$portal['company']" :can-switch="$portal['canSwitch']" />
     </x-slot:header>
 
     {{ $slot }}

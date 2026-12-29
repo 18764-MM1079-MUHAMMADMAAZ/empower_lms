@@ -71,7 +71,7 @@ class RequestAccessRole
 
             // Without an admin in the practice, Empower decides.
             $approvers->isNotEmpty()
-                ? Notification::send($approvers, new RoleRequestWaiting($company->name, 'company.approvals'))
+                ? Notification::send($approvers, new RoleRequestWaiting($company->name, 'company.approvals', $company->id))
                 : Notification::send($this->platform->admins(), new RoleRequestWaiting($company->name, 'platform.approvals'));
 
             return $request;

@@ -8,6 +8,7 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Certificates\Actions\IssueCertificate;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
+use App\Modules\Learning\Notifications\CourseFinished;
 use App\Modules\Learning\Services\CourseProgress;
 
 /** The only place where an enrollment becomes finished. It stays finished, whatever changes in the course later. */
@@ -28,7 +29,8 @@ class FinishCourse
 
         $enrollment->forceFill(['status' => EnrollmentStatus::Completed, 'completed_at' => now()])->save();
         $this->audit->record(AuditAction::EnrollmentStatusChanged, $enrollment, $enrollment->company_id, $by, ['status' => EnrollmentStatus::Active->value], ['status' => EnrollmentStatus::Completed->value]);
-        $this->certificates->for($enrollment);
+        $certificate = $this->certificates->for($enrollment);
+        $enrollment->member->user->notify(new CourseFinished($enrollment->company_id, $enrollment->course->title, $certificate !== null));
 
         return true;
     }

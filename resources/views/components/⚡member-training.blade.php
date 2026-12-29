@@ -93,7 +93,7 @@ new class extends Component
 };
 ?>
 
-<section class="flex flex-col gap-3">
+<section data-tour="training" class="flex flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-semibold text-navy">Training</h2>
         @if ($canManage && $member->isActive())

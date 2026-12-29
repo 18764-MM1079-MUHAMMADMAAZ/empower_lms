@@ -56,7 +56,7 @@ new #[Layout('layouts::portal'), Title('People')] class extends Component
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="People" :description="$all ? 'Everyone in this practice.' : 'The people of the departments you manage.'" />
 
-    <x-ui.field name="search" label="Search by name or email" class="max-w-sm">
+    <x-ui.field data-tour="search" name="search" label="Search by name or email" class="max-w-sm">
         <x-ui.input name="search" type="search" wire:model.live.debounce.300ms="search" />
     </x-ui.field>
 

@@ -167,7 +167,7 @@ new #[Layout('layouts::portal'), Title('Enrollments')] class extends Component
         <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
     @endif
 
-    <x-ui.card title="Enroll people">
+    <x-ui.card data-tour="new" title="Enroll people">
         <form wire:submit="enroll" class="flex flex-col gap-4">
             <div class="grid items-start gap-6 md:grid-cols-2">
                 <fieldset class="flex min-w-0 flex-col gap-3">

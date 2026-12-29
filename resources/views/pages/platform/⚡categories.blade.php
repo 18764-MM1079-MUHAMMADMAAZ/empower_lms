@@ -90,7 +90,7 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="Course categories" description="One list for all courses, including those of practices." />
 
-    <x-ui.card :title="$editing === null ? 'New category' : 'Rename category'">
+    <x-ui.card data-tour="new" :title="$editing === null ? 'New category' : 'Rename category'">
         <form wire:submit="save" class="flex max-w-lg flex-col gap-4">
             <x-ui.field name="name" label="Name" required><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
             <div class="flex flex-wrap gap-2">

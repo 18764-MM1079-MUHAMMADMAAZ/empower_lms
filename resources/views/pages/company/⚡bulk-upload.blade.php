@@ -165,7 +165,7 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
 
     @error('email')<x-ui.alert tone="danger">{{ $message }}</x-ui.alert>@enderror
 
-    <x-ui.card title="1. Courses">
+    <x-ui.card data-tour="upload-courses" title="1. Courses">
         <p class="text-sm text-empower-muted">Everyone in the file gets these. Leave them empty to only invite people: your course rules then decide.</p>
         <fieldset class="flex flex-col gap-3">
             <legend class="sr-only">Courses</legend>
@@ -187,7 +187,7 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
         @endif
     </x-ui.card>
 
-    <x-ui.card title="2. File">
+    <x-ui.card data-tour="upload-file" title="2. File">
         <form wire:submit="check" class="flex flex-col gap-4">
             <p class="text-sm text-empower-muted">The first row needs the headings <strong>Name</strong>, <strong>Email</strong> and <strong>Training role</strong>. The role is {{ $roles }}.</p>
             <x-ui.field name="file" label="Excel (.xlsx) or CSV file" :hint="'Up to '.StaffFileReader::MAX_PEOPLE.' people. Nothing is saved yet.'"><x-ui.input name="file" type="file" wire:model="file" accept=".xlsx,.csv" /></x-ui.field>

@@ -89,7 +89,7 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
     <livewire:course-editor :course-id="$course->id" />
     <livewire:course-content :course-id="$course->id" />
 
-    <x-ui.card title="Who can use it">
+    <x-ui.card data-tour="offer" title="Who can use it">
         <div class="flex flex-wrap items-center justify-between gap-4 text-sm">
             <p>{{ $course->is_available_by_default ? 'Every practice, except as listed below.' : 'Only the practices listed below as available.' }}</p>
             @if ($course->is_available_by_default)

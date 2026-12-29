@@ -171,7 +171,7 @@ new class extends Component
 };
 ?>
 
-<x-ui.card :title="$department ? 'Departments' : 'Training groups'">
+<x-ui.card :data-tour="'group-'.$kind" :title="$department ? 'Departments' : 'Training groups'">
     <x-slot:actions><x-ui.button variant="secondary" wire:click="add">Add a {{ $word }}</x-ui.button></x-slot:actions>
 
     @if ($list->isEmpty())

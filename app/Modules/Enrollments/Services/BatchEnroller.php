@@ -91,7 +91,7 @@ class BatchEnroller
             }
 
             if ($new !== []) {
-                $member->user->notify(new EnrolledInCourses($company->name, $new));
+                $member->user->notify(new EnrolledInCourses($company->id, $company->name, $new));
             }
         }
 

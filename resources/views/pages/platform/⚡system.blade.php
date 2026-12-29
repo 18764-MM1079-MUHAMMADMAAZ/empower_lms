@@ -35,7 +35,7 @@ new #[Layout('layouts::portal'), Title('System status')] class extends Component
     <x-ui.page-header title="System status" description="The connection to Empower Marketplace, the work in the background and the settings." />
 
     <div class="grid items-start gap-6 lg:grid-cols-2">
-        <x-ui.card title="Connection to Empower Marketplace">
+        <x-ui.card data-tour="connection" title="Connection to Empower Marketplace">
             <dl class="flex flex-col gap-3 text-sm">
                 @foreach ($connections as $name => $missing)
                     <div class="flex flex-wrap justify-between gap-2" wire:key="connection-{{ $loop->index }}">
@@ -49,7 +49,7 @@ new #[Layout('layouts::portal'), Title('System status')] class extends Component
             </dl>
         </x-ui.card>
 
-        <x-ui.card title="Work in the background">
+        <x-ui.card data-tour="work" title="Work in the background">
             <dl class="flex flex-col gap-3 text-sm">
                 <div class="flex flex-wrap justify-between gap-2">
                     <dt>Scheduler<span class="block text-xs text-empower-muted">{{ $work['scheduler'] === null ? 'Never seen' : 'Last seen '.$work['scheduler']->diffForHumans() }}</span></dt>

@@ -5,6 +5,7 @@ namespace App\Modules\Reports\Jobs;
 use App\Modules\Reports\Data\ReportFilters;
 use App\Modules\Reports\Enums\ExportStatus;
 use App\Modules\Reports\Models\ReportExport;
+use App\Modules\Reports\Notifications\ExportDone;
 use App\Modules\Reports\Services\ReportAccess;
 use App\Modules\Reports\Services\ReportBuilder;
 use App\Modules\Reports\Services\ReportFile;
@@ -54,10 +55,16 @@ class BuildExport implements ShouldQueue
         })());
 
         $export->forceFill(['status' => ExportStatus::Ready, 'rows' => $rows, 'department_ids' => $departments, 'path' => $path])->save();
+        $export->user->notify(new ExportDone($export));
     }
 
     public function failed(?Throwable $e): void
     {
-        ReportExport::query()->whereKey($this->exportId)->where('status', ExportStatus::Waiting)->update(['status' => ExportStatus::Failed]);
+        $export = ReportExport::query()->with('user')->where('status', ExportStatus::Waiting)->find($this->exportId);
+
+        if ($export !== null) {
+            $export->forceFill(['status' => ExportStatus::Failed])->save();
+            $export->user->notify(new ExportDone($export));
+        }
     }
 }

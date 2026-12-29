@@ -52,7 +52,7 @@ class DemoSignInController extends Controller
         $request->session()->invalidate();
         Auth::login($user);
 
-        return redirect()->route($this->platform->isAdmin($user) ? 'platform.companies' : 'dashboard');
+        return redirect()->route($this->platform->isAdmin($user) ? 'platform.overview' : 'dashboard');
     }
 
     private function ensureLocal(Request $request): void

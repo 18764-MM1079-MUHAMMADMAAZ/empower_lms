@@ -2,25 +2,17 @@
 
 namespace App\Modules\Integrations\Marketplace\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Modules\Companies\Enums\Portal;
+use App\Modules\Notifications\Data\Notice;
+use App\Modules\Notifications\PortalNotification;
 use Illuminate\Notifications\Messages\MailMessage;
-use Illuminate\Notifications\Notification;
 
 /** Names nobody: the details are behind the sign-in. */
-class ProvisioningNeedsAttention extends Notification implements ShouldQueue
+class ProvisioningNeedsAttention extends PortalNotification
 {
-    use Queueable;
-
-    public function __construct()
+    public function notice(): Notice
     {
-        $this->onQueue('mail');
-    }
-
-    /** @return list<string> */
-    public function via(object $notifiable): array
-    {
-        return ['mail'];
+        return new Notice('An account could not be set up', 'Someone tried to join their practice, and the LMS could not finish it by itself.', Portal::Platform, 'platform.setups');
     }
 
     public function toMail(object $notifiable): MailMessage

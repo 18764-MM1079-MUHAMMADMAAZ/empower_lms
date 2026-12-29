@@ -145,7 +145,7 @@ new class extends Component
         <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>
     @endif
 
-    <x-ui.card title="New rule">
+    <x-ui.card data-tour="new" title="New rule">
         <form wire:submit="save" class="flex flex-col gap-4">
             <div class="grid items-start gap-4 md:grid-cols-3">
                 @if ($companyId !== null)
@@ -216,7 +216,7 @@ new class extends Component
         </form>
     </x-ui.card>
 
-    <section class="flex flex-col gap-3">
+    <section data-tour="rules" class="flex flex-col gap-3">
         <h2 class="text-lg font-semibold text-navy">{{ $companyId === null ? 'Rules' : 'Rules of your practice' }}</h2>
         @if ($rules->isEmpty())
             <x-ui.empty-state title="No rules yet">Add one above.</x-ui.empty-state>
