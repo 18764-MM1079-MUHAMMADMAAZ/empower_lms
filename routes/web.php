@@ -69,6 +69,9 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/courses/{course}/preview', 'pages::platform.course-preview')->name('course.preview')->whereNumber('course');
         Route::livewire('/course-rules', 'pages::platform.rules')->name('rules');
         Route::livewire('/course-categories', 'pages::platform.categories')->name('categories');
+        Route::livewire('/certificates', 'pages::platform.certificates')->name('certificates');
+        Route::livewire('/certificates/{design}', 'pages::platform.certificate')->name('certificate')->whereNumber('design');
+        Route::get('/certificate-backgrounds/{version}', [CertificateController::class, 'background'])->name('certificate.background')->whereNumber('version');
         Route::livewire('/marketplace-events', 'pages::platform.events')->name('events');
         Route::livewire('/marketplace-comparison', 'pages::platform.reconciliation')->name('reconciliation');
         Route::livewire('/system', 'pages::platform.system')->name('system');

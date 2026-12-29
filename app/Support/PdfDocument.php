@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\File;
 class PdfDocument
 {
     /** @param  array<string, mixed>  $data */
-    public static function make(string $view, array $data, string $orientation = 'portrait'): string
+    public static function make(string $view, array $data, string $orientation = 'portrait', string $paper = 'letter'): string
     {
         File::ensureDirectoryExists(storage_path('fonts'));
 
@@ -22,6 +22,6 @@ class PdfDocument
             'enable_font_subsetting' => true,
             // Has the letters of most European languages.
             'default_font' => 'DejaVu Sans',
-        ])->loadView($view, $data)->setPaper('letter', $orientation)->output();
+        ])->loadView($view, $data)->setPaper($paper, $orientation)->output();
     }
 }

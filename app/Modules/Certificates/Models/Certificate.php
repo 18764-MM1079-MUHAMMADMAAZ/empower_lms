@@ -34,6 +34,12 @@ class Certificate extends Model
         return $this->belongsTo(Enrollment::class);
     }
 
+    /** @return BelongsTo<CertificateDesignVersion, $this> null for the designs that are built in */
+    public function designVersion(): BelongsTo
+    {
+        return $this->belongsTo(CertificateDesignVersion::class, 'certificate_design_version_id');
+    }
+
     /** @return BelongsTo<Company, $this> */
     public function company(): BelongsTo
     {

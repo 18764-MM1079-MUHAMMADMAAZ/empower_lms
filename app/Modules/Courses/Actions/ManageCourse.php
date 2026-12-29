@@ -5,6 +5,7 @@ namespace App\Modules\Courses\Actions;
 use App\Models\User;
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
+use App\Modules\Certificates\Models\CertificateDesign;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Courses\Enums\CourseStatus;
 use App\Modules\Courses\Models\Course;
@@ -39,14 +40,25 @@ class ManageCourse
     /**
      * @param  bool|null  $inOrder  whether lessons must be done one after the other; null leaves it
      * @param  bool|null  $givesCertificate  to people who finish from now on; null leaves it
+     * @param  int|false|null  $certificateDesignId  null is the standard design; false leaves it
      *
      * @throws AuthorizationException
+     * @throws ValidationException
      */
-    public function update(Course $course, string $title, ?string $description, ?int $categoryId, User $by, ?bool $inOrder = null, ?bool $givesCertificate = null): void
+    public function update(Course $course, string $title, ?string $description, ?int $categoryId, User $by, ?bool $inOrder = null, ?bool $givesCertificate = null, int|false|null $certificateDesignId = false): void
     {
-        DB::transaction(function () use ($course, $title, $description, $categoryId, $by, $inOrder, $givesCertificate): void {
+        DB::transaction(function () use ($course, $title, $description, $categoryId, $by, $inOrder, $givesCertificate, $certificateDesignId): void {
             $course = $this->locked($course, $by);
             $course->forceFill(['title' => trim($title), 'description' => trim((string) $description) ?: null, 'category_id' => $categoryId, 'lessons_in_order' => $inOrder ?? $course->lessons_in_order, 'gives_certificate' => $givesCertificate ?? $course->gives_certificate]);
+
+            if ($certificateDesignId !== false && $certificateDesignId !== $course->certificate_design_id) {
+                if ($certificateDesignId !== null && CertificateDesign::query()->active()->whereKey($certificateDesignId)->doesntExist()) {
+                    throw ValidationException::withMessages(['design' => 'Choose a design from the list.']);
+                }
+
+                $course->forceFill(['certificate_design_id' => $certificateDesignId]);
+            }
+
             $changed = array_keys($course->getDirty());
 
             if ($changed === []) {

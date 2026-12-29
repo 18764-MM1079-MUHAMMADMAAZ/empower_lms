@@ -2,6 +2,7 @@
 
 namespace App\Modules\Integrations\Marketplace\Services;
 
+use App\Modules\Certificates\Models\CertificateSetting;
 use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
 use App\Modules\Integrations\Marketplace\Enums\WebhookStatus;
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
@@ -65,14 +66,14 @@ class SystemStatus
         ];
     }
 
-    /** @return array<string, string> in words; they are changed on the server */
+    /** @return array<string, string> in words; most are changed on the server */
     public function settings(): array
     {
         return [
             'Address of the LMS' => (string) config('app.url'),
             'Nightly comparison' => '3:30, '.config('marketplace.reconcile.timezone'),
             'Loss of access that stops it' => 'more than '.config('marketplace.reconcile.max_loss_percent').'% of practices or people',
-            'Anyone can check a certificate number' => config('certificates.public_verification') ? 'Yes' : 'No',
+            'Anyone can check a certificate number' => CertificateSetting::current()->public_verification ? 'Yes' : 'No',
             'Email' => in_array(config('mail.default'), ['log', 'array'], true) ? 'Not sent, only written to the log' : 'Sent by '.config('mail.default'),
             'Debug mode' => config('app.debug') ? 'On. It must be off for real users.' : 'Off',
         ];

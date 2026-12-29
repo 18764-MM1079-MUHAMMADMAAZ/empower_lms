@@ -5,24 +5,28 @@ namespace App\Modules\Certificates\Http;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Certificates\Models\Certificate;
+use App\Modules\Certificates\Models\CertificateDesignVersion;
+use App\Modules\Certificates\Models\CertificateSetting;
 use App\Modules\Certificates\Services\CertificateNumber;
+use App\Modules\Certificates\Services\CertificatePdf;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Departments\Services\PeopleAccess;
-use App\Support\PdfDocument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CertificateController extends Controller
 {
     public function __construct(private readonly CompanyContext $context, private readonly PeopleAccess $people) {}
 
-    public function download(Request $request, Certificate $certificate): Response
+    public function download(Request $request, Certificate $certificate, CertificatePdf $pdf): Response
     {
         abort_unless($this->maySee($request->user(), $certificate), 404);
 
-        return response(PdfDocument::make('certificates.'.$certificate->design, ['certificate' => $certificate], 'landscape'), 200, [
+        return response($pdf->make($certificate), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="Certificate '.$certificate->number.'.pdf"',
             'Cache-Control' => 'private, no-store',
@@ -32,7 +36,7 @@ class CertificateController extends Controller
     /** Whether a certificate is real. It works after the learner has lost access to the LMS. */
     public function verify(Request $request, ?string $number = null): View|RedirectResponse
     {
-        if (! config('certificates.public_verification') && $request->user() === null) {
+        if ($request->user() === null && ! CertificateSetting::current()->public_verification) {
             return redirect()->guest(route('login'));
         }
 
@@ -43,6 +47,15 @@ class CertificateController extends Controller
             'typed' => $typed,
             'certificate' => $known === null ? null : Certificate::query()->where('number', $known)->first(),
         ]);
+    }
+
+    /** The picture behind a design, for the page where platform admins edit it. Its route lets only them in. */
+    public function background(CertificateDesignVersion $version): StreamedResponse
+    {
+        $disk = Storage::disk(CertificatePdf::DISK);
+        abort_unless($version->background_path !== null && $disk->exists($version->background_path), 404);
+
+        return $disk->response($version->background_path, headers: ['Content-Type' => $version->background_mime, 'Cache-Control' => 'private, no-store']);
     }
 
     /** One's own, whatever happened to the membership; or that of someone whose records one may see in the open practice. */

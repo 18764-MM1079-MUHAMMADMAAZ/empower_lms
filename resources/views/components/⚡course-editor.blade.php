@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Certificates\Models\CertificateDesign;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Courses\Actions\ChangePrerequisites;
 use App\Modules\Courses\Actions\ManageCourse;
@@ -32,6 +33,8 @@ new class extends Component
 
     public bool $givesCertificate = true;
 
+    public string $design = '';
+
     public string $required = '';
 
     public string $notice = '';
@@ -44,6 +47,7 @@ new class extends Component
         $this->category = (string) $course->category_id;
         $this->inOrder = $course->lessons_in_order;
         $this->givesCertificate = $course->gives_certificate;
+        $this->design = (string) $course->certificate_design_id;
     }
 
     public function save(ManageCourse $manage): void
@@ -54,7 +58,7 @@ new class extends Component
             'description' => ['nullable', 'string', 'max:5000'],
             'category' => ['nullable', Rule::exists('course_categories', 'id')],
         ]);
-        $manage->update($course, $this->title, $this->description, $this->category === '' ? null : (int) $this->category, auth()->user(), $this->inOrder, $this->givesCertificate);
+        $manage->update($course, $this->title, $this->description, $this->category === '' ? null : (int) $this->category, auth()->user(), $this->inOrder, $this->givesCertificate, $this->design === '' ? null : (int) $this->design);
         $this->notice = 'Saved.';
     }
 
@@ -130,6 +134,7 @@ new class extends Component
         return $this->view([
             'course' => $course,
             'categories' => CourseCategory::query()->orderBy('name')->get(),
+            'designs' => CertificateDesign::query()->where(fn (Builder $either) => $either->whereNull('archived_at')->orWhere('id', $course->certificate_design_id))->orderBy('name')->get(),
             'prerequisites' => $course->prerequisites()->orderBy('title')->get(),
             'candidates' => $this->candidates($course)->get(['id', 'title', 'owner_company_id']),
         ]);
@@ -162,6 +167,16 @@ new class extends Component
             </x-ui.field>
             <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="inOrder" class="size-4 accent-navy"> Lessons must be done in their order</label>
             <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="givesCertificate" class="size-4 accent-navy"> People get a certificate when they finish</label>
+            @if ($designs->isNotEmpty())
+                <x-ui.field name="design" label="Certificate design" hint="For certificates from now on. Those already issued keep their look." class="max-w-sm">
+                    <x-ui.select name="design" wire:model="design">
+                        <option value="">Standard</option>
+                        @foreach ($designs as $option)
+                            <option value="{{ $option->id }}">{{ $option->name }}{{ $option->archived_at === null ? '' : ' (archived, gives the standard one)' }}</option>
+                        @endforeach
+                    </x-ui.select>
+                </x-ui.field>
+            @endif
             <div class="flex flex-wrap gap-2">
                 <x-ui.button type="submit">Save</x-ui.button>
                 @if ($course->status === CourseStatus::Published)
