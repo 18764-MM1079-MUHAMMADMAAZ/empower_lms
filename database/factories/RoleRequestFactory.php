@@ -23,7 +23,7 @@ class RoleRequestFactory extends Factory
         return [
             'company_member_id' => CompanyMember::factory(),
             'company_id' => fn (array $request) => CompanyMember::query()->findOrFail($request['company_member_id'])->company_id,
-            'role' => AccessRole::CompanyAdmin,
+            'role' => AccessRole::CompanyAdmin->value,
             'status' => RoleRequestStatus::Pending,
             'reason' => fake()->sentence(),
             'requested_at' => now(),

@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-/** Platform admins keep the rules of Empower, a Company Admin those of the own practice. */
+/** Platform admins keep the rules of Empower, a Practice Admin those of the own practice. */
 class ManageRules
 {
     public function __construct(private readonly CourseAccess $access, private readonly AuditLogger $audit) {}

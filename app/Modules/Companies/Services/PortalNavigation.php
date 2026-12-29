@@ -16,7 +16,7 @@ class PortalNavigation
 {
     private const array PLATFORM = [
         'Platform' => ['platform.overview' => 'Platform overview', 'platform.reports' => 'All reports', 'platform.companies' => 'All companies'],
-        'Global training' => ['platform.courses' => 'Global courses', 'platform.rules' => 'Global course rules', 'platform.categories' => 'Course categories', 'platform.certificates' => 'Certificate designs'],
+        'Global training' => ['platform.courses' => 'Global courses', 'platform.rules' => 'Global course rules', 'platform.categories' => 'Course categories', 'platform.certificates' => 'Certificate designs', 'platform.banners' => 'Banners'],
         'Requests' => ['platform.setups' => 'Account setups', 'platform.approvals' => 'All role requests'],
         'Marketplace' => ['platform.events' => 'Marketplace events', 'platform.reconciliation' => 'Marketplace comparison'],
         'System' => ['platform.import' => 'Data import', 'platform.system' => 'System status', 'platform.audit' => 'Audit log'],

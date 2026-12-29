@@ -18,6 +18,6 @@ new #[Layout('layouts::portal'), Title('All role requests')] class extends Compo
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header title="All role requests" description="Practices normally decide these themselves. Practices without a Company Admin need you." />
+    <x-ui.page-header title="All role requests" description="Practices normally decide these themselves. Practices without a Practice Admin need you." />
     <livewire:role-requests />
 </div>

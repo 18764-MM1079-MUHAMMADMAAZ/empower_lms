@@ -28,9 +28,6 @@ class NavigationTest extends TestCase
         $this->actingAs($this->member($company)->user);
         $this->assertSame($learner, $this->parts('dashboard'));
 
-        $this->actingAs($this->member($company, AccessRole::OfficeManager)->user);
-        $this->assertSame([...$learner, 'menu-practice'], $this->parts('dashboard'));
-
         $this->actingAs($this->member($company, AccessRole::CompanyAdmin)->user);
         $this->assertSame([...$learner, 'menu-practice', 'menu-staff', 'menu-practice-training'], $this->parts('dashboard'));
 

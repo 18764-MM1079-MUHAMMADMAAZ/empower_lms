@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Banners\Models\Banner;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
@@ -26,6 +27,7 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
 
         return $this->view([
             'company' => $company,
+            'banners' => Banner::query()->shown()->inOrder()->get(),
             'access' => $decision->for($user, $company),
             // What can be opened now comes first.
             'groups' => array_filter([
@@ -41,6 +43,8 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
 
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="My training" :description="$company->name" />
+
+    <x-learner-banners :$banners />
 
     @unless ($access->isAllowed())
         <x-ui.alert tone="warning" title="Training is not available right now">{{ $access->message() }}</x-ui.alert>

@@ -198,20 +198,22 @@ class WorkflowTest extends TestCase
         $this->assertSame([AccessRole::CompanyAdmin], $roles($jane));
 
         $ben = $this->inviteAndJoin($jane->user, self::ADMIN + self::BEN);
-        $olga = $this->inviteAndJoin($jane->user, ['sub' => '55', 'name' => 'Olga Office', 'email' => 'olga@practice.test', 'partner_role' => 'Office Manager']);
-        Notification::assertSentTo($jane->user, RoleRequestWaiting::class);
+        $olga = $this->inviteAndJoin($jane->user, ['sub' => '55', 'name' => 'Olga Office', 'email' => 'olga@practice.test', 'partner_role' => 'Office Manager', 'partner_is_admin' => false]);
 
-        // Both wait, and learn meanwhile.
-        foreach ([[$ben, AccessRole::CompanyAdmin], [$olga, AccessRole::OfficeManager]] as [$member, $role]) {
-            $this->assertSame([], $roles($member));
-            $this->actingAs($member->user)->get(route('dashboard'))->assertOk()->assertSee('Privacy');
-            $this->get(route('company.approvals'))->assertForbidden();
+        // The Marketplace knows Ben as an admin too. Olga asks, and learns meanwhile.
+        $this->assertSame([[AccessRole::CompanyAdmin], []], [$roles($ben), $roles($olga)]);
+        $this->actingAs($olga->user)->get(route('dashboard'))->assertOk()->assertSee('Privacy');
+        $this->get(route('company.approvals'))->assertForbidden();
+        Livewire::test('pages::access')->set('reason', 'I run the front desk.')->call('ask')->assertHasNoErrors();
+        Notification::assertSentTo([$jane->user, $ben->user], RoleRequestWaiting::class);
 
-            $request = RoleRequest::query()->where('company_member_id', $member->id)->sole();
-            $this->assertSame($role, $request->role);
-            Livewire::actingAs($jane->user)->test('role-requests', ['companyId' => $jane->company_id])->call('review', $request->id)->call('approve')->assertHasNoErrors();
-            $this->assertSame([$role], $roles($member));
-        }
+        Livewire::actingAs($jane->user)->test('role-requests', ['companyId' => $jane->company_id])->call('review', RoleRequest::query()->sole()->id)->call('approve')->assertHasNoErrors();
+        $this->assertSame([AccessRole::CompanyAdmin], $roles($olga));
+
+        // Ben stops being an admin at the partner: his next sign-in ends the role. Olga keeps hers.
+        $this->signIn(['partner_is_admin' => false] + self::BEN);
+        $this->assertSame([[], [AccessRole::CompanyAdmin]], [$roles($ben), $roles($olga)]);
+        $this->get(route('company.people'))->assertForbidden();
     }
 
     public function test_workflows_d_and_e_subscription_cancellation_and_renewal(): void

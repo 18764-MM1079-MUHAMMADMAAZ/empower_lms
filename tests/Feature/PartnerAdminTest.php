@@ -6,8 +6,10 @@ use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Companies\Models\Invitation;
+use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Identity\Http\MarketplaceSignInController;
 use App\Modules\Roles\Actions\ChangeAccessRole;
+use App\Modules\Roles\Actions\FollowPartnerAdmin;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Models\TrainingRole;
 use App\Modules\Roles\Services\CompanyAccess;
@@ -21,7 +23,7 @@ use Tests\Support\CreatesMembers;
 use Tests\Support\FakeMarketplace;
 use Tests\TestCase;
 
-class FirstAdminTest extends TestCase
+class PartnerAdminTest extends TestCase
 {
     use CreatesMembers, RefreshDatabase;
 
@@ -71,9 +73,11 @@ class FirstAdminTest extends TestCase
     {
         return [
             'talkEHR admin flag' => [['partner_role' => 'Provider', 'partner_is_admin' => true], 'talkehr', true, 'provider'],
-            'Administrator' => [['partner_role' => 'Administrator'], 'talkehr', true, 'admin'],
+            'talkEHR Administrator with the flag' => [['partner_role' => 'Administrator', 'partner_is_admin' => true], 'talkehr', true, 'admin'],
+            'talkEHR Administrator without the flag' => [['partner_role' => 'Administrator', 'partner_is_admin' => false], 'talkehr', false, 'admin'],
             'admin on record' => [['partner_role' => null, 'is_admin_on_record' => true], 'marketplace', true, 'provider'],
             'CareCloud Office Manager' => [['partner_role' => 'OFFICE MANAGER'], 'cch', true, 'office_manager'],
+            'CareCloud Company Manager' => [['partner_role' => 'Company Manager', 'partner_is_admin' => null], 'cch', true, 'admin'],
             'CareCloud Office Manager with other jobs' => [['partner_role' => 'Provider, Office Manager', 'partner_is_admin' => null], 'cch', true, 'provider'],
             'talkEHR Office Manager' => [['partner_role' => 'Office Manager'], 'talkehr', false, 'office_manager'],
             'provider' => [['partner_role' => 'Provider'], 'cch', false, 'provider'],
@@ -84,7 +88,7 @@ class FirstAdminTest extends TestCase
 
     /** @param  array<string, mixed>  $claims */
     #[DataProvider('people')]
-    public function test_the_first_partner_admin_becomes_company_admin(array $claims, string $partner, bool $isAdmin, string $trainingRole): void
+    public function test_who_the_marketplace_reports_as_admin_becomes_practice_admin(array $claims, string $partner, bool $isAdmin, string $trainingRole): void
     {
         $member = $this->join($claims, $partner);
 
@@ -95,43 +99,49 @@ class FirstAdminTest extends TestCase
         $this->assertSame($isAdmin ? 1 : 0, AuditLog::query()->where('action', 'access_role.granted')->whereNull('actor_id')->count());
     }
 
-    public function test_a_later_partner_admin_is_a_learner(): void
+    public function test_a_practice_can_have_several_admins_without_approval(): void
     {
         $first = $this->join(['partner_is_admin' => true]);
-
         $second = $this->joinInvited($first->company, ['sub' => '54', 'partner_is_admin' => true]);
+        $learner = $this->joinInvited($first->company, ['sub' => '55', 'partner_is_admin' => false]);
 
-        $this->assertSame([], $this->roles($second));
-        $this->assertSame([AccessRole::CompanyAdmin], $this->roles($first));
+        $this->assertSame([[AccessRole::CompanyAdmin], [AccessRole::CompanyAdmin], []], [$this->roles($first), $this->roles($second), $this->roles($learner)]);
+        $this->assertDatabaseEmpty('role_requests');
     }
 
-    public function test_the_first_admin_can_arrive_after_other_people(): void
+    /** @param  array<string, mixed>  $claims */
+    private function signInAgain(CompanyMember $member, array $claims): void
     {
-        $provider = $this->join(['partner_role' => 'Provider']);
-
-        $admin = $this->joinInvited($provider->company, ['sub' => '54', 'partner_is_admin' => true]);
-
-        $this->assertSame([[], [AccessRole::CompanyAdmin]], [$this->roles($provider), $this->roles($admin)]);
+        app(FollowPartnerAdmin::class)->handle($member, MarketplaceIdentity::fromClaims($claims + FakeMarketplace::claims()));
     }
 
-    public function test_nobody_inherits_the_role_of_a_removed_admin(): void
+    public function test_the_role_follows_what_the_marketplace_says_later(): void
     {
-        $first = $this->join(['partner_is_admin' => true]);
-        app(ChangeAccessRole::class)->revoke($first, AccessRole::CompanyAdmin, by: null);
+        $member = $this->join(['partner_is_admin' => false]);
 
-        $this->assertSame([], $this->roles($this->joinInvited($first->company, ['sub' => '54', 'partner_is_admin' => true])));
+        $this->signInAgain($member, ['partner_is_admin' => true]);
+        $this->assertSame([AccessRole::CompanyAdmin], $this->roles($member));
+
+        // Nothing said is not a no.
+        $this->signInAgain($member, ['partner_is_admin' => null, 'partner_role' => null]);
+        $this->assertSame([AccessRole::CompanyAdmin], $this->roles($member));
+
+        $this->signInAgain($member, ['partner_is_admin' => false]);
+        $this->assertSame([], $this->roles($member));
+        $this->assertSame(1, AuditLog::query()->where('action', 'access_role.revoked')->whereNull('actor_id')->count());
     }
 
-    public function test_an_admin_appointed_by_a_person_counts_as_the_first(): void
+    public function test_what_an_admin_decided_in_the_lms_stays_until_the_marketplace_changes_its_mind(): void
     {
-        $company = Company::factory()->create(['external_practice_id' => '1011163']);
-        $this->member($company, AccessRole::OfficeManager);
-        $this->assertNull($company->fresh()->initial_admin_assigned_at);
-        $member = $this->member($company);
-        app(ChangeAccessRole::class)->grant($member, AccessRole::CompanyAdmin, $this->platformAdmin());
+        $removed = $this->join(['partner_is_admin' => true]);
+        app(ChangeAccessRole::class)->revoke($removed, AccessRole::CompanyAdmin, $this->platformAdmin());
+        $this->signInAgain($removed, ['partner_is_admin' => true]);
+        $this->assertSame([], $this->roles($removed));
 
-        $this->assertNotNull($company->fresh()->initial_admin_assigned_at);
-        $this->assertSame([], $this->roles($this->joinInvited($company, ['sub' => '54', 'partner_is_admin' => true])));
+        $appointed = $this->joinInvited($removed->company, ['sub' => '54', 'partner_is_admin' => false]);
+        app(ChangeAccessRole::class)->grant($appointed, AccessRole::CompanyAdmin, $this->platformAdmin());
+        $this->signInAgain($appointed, ['sub' => '54', 'partner_is_admin' => false]);
+        $this->assertSame([AccessRole::CompanyAdmin], $this->roles($appointed));
     }
 
     public function test_an_unknown_job_is_shown_for_review(): void

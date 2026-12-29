@@ -299,7 +299,7 @@ class AssignmentRuleTest extends TestCase
     public function test_only_the_owner_manages_rules(): void
     {
         $admin = $this->member($this->company, AccessRole::CompanyAdmin)->user;
-        $manager = $this->member($this->company, AccessRole::OfficeManager)->user;
+        $manager = $this->member($this->company, AccessRole::Learner)->user;
         $global = $this->rule();
         $own = $this->rule(['company_id' => $this->company->id]);
         $manage = app(ManageRules::class);

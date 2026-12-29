@@ -3,7 +3,6 @@
 namespace App\Modules\Integrations\Marketplace\Actions;
 
 use App\Models\User;
-use App\Modules\Approvals\Actions\RequestAccessRole;
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Companies\Enums\CompanyStatus;
@@ -25,7 +24,7 @@ use App\Modules\Integrations\Marketplace\Exceptions\MarketplaceRequestFailed;
 use App\Modules\Integrations\Marketplace\Exceptions\ProvisioningRefused;
 use App\Modules\Integrations\Marketplace\Models\ProvisioningRequest;
 use App\Modules\Integrations\Marketplace\Services\MarketplaceClient;
-use App\Modules\Roles\Actions\AppointFirstAdmin;
+use App\Modules\Roles\Actions\FollowPartnerAdmin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -41,8 +40,7 @@ class ProvisionMember
     public function __construct(
         private readonly MarketplaceClient $marketplace,
         private readonly SyncEntitlement $syncEntitlement,
-        private readonly AppointFirstAdmin $appointFirstAdmin,
-        private readonly RequestAccessRole $requestAccessRole,
+        private readonly FollowPartnerAdmin $followPartnerAdmin,
         private readonly EnrollFromInvitation $enrollFromInvitation,
         private readonly ApplyAssignmentRules $assignmentRules,
         private readonly AuditLogger $audit,
@@ -120,8 +118,8 @@ class ProvisionMember
             $member = $this->join($company, $user, $request, $identity, $member);
 
             // Someone whom their practice had suspended in Moodle stays suspended.
-            if ($member->isActive() && ! $this->appointFirstAdmin->handle($member, $identity)) {
-                $this->requestAccessRole->forNewMember($member, $identity, $request->trainingRole->key);
+            if ($member->isActive()) {
+                $this->followPartnerAdmin->handle($member, $identity);
             }
 
             if ($invitation !== null) {

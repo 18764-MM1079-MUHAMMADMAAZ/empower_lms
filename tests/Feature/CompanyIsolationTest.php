@@ -108,7 +108,7 @@ class CompanyIsolationTest extends TestCase
 
         $this->get(route('company.person', $other))->assertNotFound();
 
-        foreach (['suspend', 'reactivate', 'giveRole', 'saveTrainingRole'] as $action) {
+        foreach (['suspend', 'reactivate', 'makeAdmin', 'removeAdmin', 'saveTrainingRole'] as $action) {
             $this->withSession(['company_id' => $this->lakeside->id]);
             $open = Livewire::test('pages::company.person', ['member' => $other])->assertOk();
             $this->withSession(['company_id' => $this->riverside->id]);
@@ -268,7 +268,7 @@ class CompanyIsolationTest extends TestCase
     {
         $course = Course::factory()->for($this->riverside, 'owner')->create();
 
-        foreach ([null, AccessRole::OfficeManager] as $role) {
+        foreach ([null, AccessRole::Learner] as $role) {
             $this->actingAs($this->member($this->riverside, $role)->user);
 
             $this->get(route('company.courses'))->assertForbidden();
@@ -386,7 +386,7 @@ class CompanyIsolationTest extends TestCase
 
     public function test_only_admins_open_role_requests(): void
     {
-        foreach ([null, AccessRole::OfficeManager] as $role) {
+        foreach ([null, AccessRole::Learner] as $role) {
             $this->actingAs($this->member($this->riverside, $role)->user);
 
             $this->get(route('company.approvals'))->assertForbidden();

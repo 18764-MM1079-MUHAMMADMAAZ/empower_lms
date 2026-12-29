@@ -126,40 +126,39 @@ class ManageMemberTest extends TestCase
         }
     }
 
-    public function test_an_admin_gives_and_removes_a_role(): void
+    public function test_an_admin_gives_and_removes_the_role(): void
     {
-        $this->page($this->admin, $this->learner)->set('role', 'office_manager')->call('giveRole')->assertHasNoErrors()->assertSee('is now Office Manager');
-        $this->assertSame([AccessRole::OfficeManager], $this->roles($this->learner));
+        $this->page($this->admin, $this->learner)->call('makeAdmin')->assertHasNoErrors()->assertSee('is now a Practice Admin');
+        $this->assertSame([AccessRole::CompanyAdmin], $this->roles($this->learner));
 
-        $this->page($this->admin, $this->learner)->call('removeRole', 'office_manager')->assertSee('is no longer Office Manager');
+        $this->page($this->admin, $this->learner)->call('removeAdmin')->assertSee('is a learner now');
         $this->assertSame([], $this->roles($this->learner));
         $this->assertDatabaseHas('audit_logs', ['action' => 'access_role.revoked', 'actor_id' => $this->admin->user_id]);
     }
 
     public function test_only_another_admin_changes_roles(): void
     {
-        $office = $this->member($this->company, AccessRole::OfficeManager);
-        $this->page($office, $this->learner)->assertNotFound();
-        $this->page($this->admin, $this->admin)->assertDontSee('Access roles')->call('removeRole', 'company_admin')->assertForbidden();
+        $this->page($this->member($this->company), $this->learner)->assertNotFound();
+        $this->page($this->admin, $this->admin)->assertDontSee('Role in the practice')->call('removeAdmin')->assertForbidden();
 
         $this->assertSame([[AccessRole::CompanyAdmin], []], [$this->roles($this->admin), $this->roles($this->learner)]);
     }
 
-    public function test_a_role_needs_an_active_person_and_a_page_that_uses_it(): void
+    public function test_the_role_needs_an_active_person(): void
     {
-        $page = $this->page($this->admin, $this->learner)->set('role', 'instructor')->call('giveRole')->assertHasErrors('role');
+        $page = $this->page($this->admin, $this->learner);
         app(SuspendMembership::class)->handle($this->learner, SuspensionReason::MarketplaceInactive);
 
-        $page->set('role', 'office_manager')->call('giveRole')->assertHasErrors('role');
+        $page->call('makeAdmin')->assertHasErrors('request');
 
         $this->assertSame([], $this->roles($this->learner));
     }
 
     public function test_giving_a_requested_role_settles_the_request(): void
     {
-        app(RequestAccessRole::class)->handle($this->learner, AccessRole::CompanyAdmin, 'I run the office.');
+        app(RequestAccessRole::class)->handle($this->learner, 'I run the office.');
 
-        $this->page($this->admin, $this->learner)->set('role', 'company_admin')->call('giveRole')->assertHasNoErrors();
+        $this->page($this->admin, $this->learner)->call('makeAdmin')->assertHasNoErrors();
 
         $this->assertSame(RoleRequestStatus::Approved, RoleRequest::query()->sole()->status);
         $this->assertSame([AccessRole::CompanyAdmin], $this->roles($this->learner));

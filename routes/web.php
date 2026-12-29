@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Banners\Http\BannerController;
 use App\Modules\Certificates\Http\CertificateController;
 use App\Modules\Companies\Http\CompanySwitchController;
 use App\Modules\Companies\Http\InvitationController;
@@ -32,6 +33,7 @@ Route::livewire('/onboarding', 'pages::onboarding')->name('onboarding')->middlew
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/companies', [CompanySwitchController::class, 'choose'])->name('companies.choose');
     Route::get('/lesson-files/{file}', LessonFileController::class)->name('lesson-file')->whereNumber('file');
+    Route::get('/banners/{banner}', BannerController::class)->name('banner')->whereNumber('banner');
     // One's own records, from every practice: they stay when access to a practice has ended.
     Route::get('/report-files/{export}', ReportExportController::class)->name('report-file')->whereNumber('export');
     Route::livewire('/training-history', 'pages::history')->name('history');
@@ -74,6 +76,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/certificates', 'pages::platform.certificates')->name('certificates');
         Route::livewire('/certificates/{design}', 'pages::platform.certificate')->name('certificate')->whereNumber('design');
         Route::get('/certificate-backgrounds/{version}', [CertificateController::class, 'background'])->name('certificate.background')->whereNumber('version');
+        Route::livewire('/banners', 'pages::platform.banners')->name('banners');
         Route::livewire('/marketplace-events', 'pages::platform.events')->name('events');
         Route::livewire('/marketplace-comparison', 'pages::platform.reconciliation')->name('reconciliation');
         Route::livewire('/data-import', 'pages::platform.import')->name('import');

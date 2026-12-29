@@ -16,7 +16,6 @@ use App\Modules\Roles\Models\TrainingRole;
 use App\Modules\Roles\Services\CompanyAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
@@ -25,13 +24,8 @@ use Livewire\Component;
 
 new #[Layout('layouts::portal'), Title('Person')] class extends Component
 {
-    /** A department's managers are appointed on the Groups page. */
-    private const ROLES = [AccessRole::CompanyAdmin, AccessRole::OfficeManager];
-
     #[Locked]
     public int $memberId;
-
-    public string $role = '';
 
     public string $trainingRole = '';
 
@@ -57,24 +51,21 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
             : "Your practice's suspension is lifted, but {$member->user->name} stays suspended for another reason. See below.";
     }
 
-    public function giveRole(ChangeAccessRole $roles, DecideRoleRequest $decide): void
+    public function makeAdmin(ChangeAccessRole $roles, DecideRoleRequest $decide): void
     {
         $member = $this->member();
-        $this->validate(['role' => ['required', Rule::in(array_column(self::ROLES, 'value'))]], ['role.*' => 'Choose a role.']);
-        $role = AccessRole::from($this->role);
 
         if (! $member->isActive()) {
-            $this->addError('role', 'This person is suspended. Reactivate them first.');
+            $this->addError('request', 'This person is suspended. Reactivate them first.');
 
             return;
         }
 
-        $request = RoleRequest::query()->where('company_member_id', $member->id)->where('role', $role)->where('status', RoleRequestStatus::Pending)->first();
+        $request = RoleRequest::query()->where('company_member_id', $member->id)->where('role', AccessRole::CompanyAdmin->value)->where('status', RoleRequestStatus::Pending)->first();
 
         // Giving the role someone is waiting for is the same as approving their request.
-        $request === null ? $roles->grant($member, $role, auth()->user()) : $decide->approve($request, auth()->user());
-        $this->reset('role');
-        $this->notice = "{$member->user->name} is now {$role->label()}.";
+        $request === null ? $roles->grant($member, AccessRole::CompanyAdmin, auth()->user()) : $decide->approve($request, auth()->user());
+        $this->notice = "{$member->user->name} is now a Practice Admin.";
     }
 
     public function saveTrainingRole(ChangeTrainingRole $change): void
@@ -86,12 +77,11 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
         $this->notice = "The training role of {$member->user->name} is {$role->name}. Courses for this role are added by the course rules.";
     }
 
-    public function removeRole(string $role, ChangeAccessRole $roles): void
+    public function removeAdmin(ChangeAccessRole $roles): void
     {
         $member = $this->member();
-        $role = AccessRole::tryFrom($role) ?? abort(404);
-        $roles->revoke($member, $role, auth()->user());
-        $this->notice = "{$member->user->name} is no longer {$role->label()}.";
+        $roles->revoke($member, AccessRole::CompanyAdmin, auth()->user());
+        $this->notice = "{$member->user->name} is a learner now.";
     }
 
     /** Only within the open practice, even for someone who manages several. */
@@ -111,12 +101,11 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
         $notice = $this->notice;
         $member = $this->member();
         $this->notice = $notice;
-        $roles = $access->rolesOf($member);
         $suspensions = $member->suspensions()->with(['starter', 'ender'])->latest('id')->get();
 
         return $this->view([
             'member' => $member,
-            'roles' => $roles,
+            'isAdmin' => in_array(AccessRole::CompanyAdmin, $access->rolesOf($member), true),
             'suspensions' => $suspensions,
             'trainingRoles' => TrainingRole::query()->where(fn ($role) => $role->where('is_active', true)->orWhere('id', $member->training_role_id))->orderBy('name')->get(),
             'canManageMembers' => $access->allows(auth()->user(), $member->company_id, CompanyPermission::ManageMembers),
@@ -125,7 +114,6 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
             'canManage' => $manage->allows($member, auth()->user()),
             'suspendedByPractice' => $suspensions->contains(fn (MembershipSuspension $suspension): bool => $suspension->reason === SuspensionReason::RemovedByCompany && $suspension->ended_at === null),
             'canChangeRoles' => $member->user_id !== auth()->id() && $access->allows(auth()->user(), $member->company_id, CompanyPermission::ManageRoles),
-            'choices' => array_filter(self::ROLES, fn (AccessRole $role): bool => ! in_array($role, $roles, true)),
         ]);
     }
 };
@@ -156,7 +144,7 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
                     </dd>
                 </div>
             @endif
-            <div><dt class="text-empower-subtle">Access</dt><dd class="pt-1">{{ $roles === [] ? 'Learner' : collect($roles)->map->label()->join(', ') }}</dd></div>
+            <div><dt class="text-empower-subtle">Access</dt><dd class="pt-1">{{ ($isAdmin ? AccessRole::CompanyAdmin : AccessRole::Learner)->label() }}</dd></div>
             @if ($groups->isNotEmpty())<div><dt class="text-empower-subtle">Groups</dt><dd class="pt-1">{{ $groups->join(', ') }}</dd></div>@endif
         </dl>
 
@@ -182,35 +170,18 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
         @endif
     </x-ui.card>
 
-    @if ($canChangeRoles && ($roles !== [] || $member->isActive()))
-        <x-ui.card data-tour="roles" title="Access roles">
+    @if ($canChangeRoles && ($isAdmin || $member->isActive()))
+        <x-ui.card data-tour="roles" title="Role in the practice">
             @error('request')
                 <x-ui.alert tone="danger">{{ $message }}</x-ui.alert>
             @enderror
 
-            @if ($roles !== [])
-                <ul class="flex flex-col divide-y divide-empower-border text-sm">
-                    @foreach ($roles as $held)
-                        <li class="flex items-center justify-between gap-4 py-2" wire:key="role-{{ $held->value }}">
-                            {{ $held->label() }}
-                            <x-ui.button variant="ghost" wire:click="removeRole('{{ $held->value }}')" wire:confirm="Remove the {{ $held->label() }} role from {{ $member->user->name }}?">Remove<span class="sr-only"> {{ $held->label() }}</span></x-ui.button>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-
-            @if ($choices !== [] && $member->isActive())
-                <form wire:submit="giveRole" class="flex max-w-lg flex-col gap-4">
-                    <x-ui.field name="role" label="Give a role" hint="A Company Admin can do everything in this practice. An Office Manager sees the training reports of the whole practice." required>
-                        <x-ui.select name="role" wire:model="role">
-                            <option value="">Choose a role</option>
-                            @foreach ($choices as $choice)
-                                <option value="{{ $choice->value }}">{{ $choice->label() }}</option>
-                            @endforeach
-                        </x-ui.select>
-                    </x-ui.field>
-                    <div><x-ui.button type="submit">Give role</x-ui.button></div>
-                </form>
+            @if ($isAdmin)
+                <p class="max-w-prose text-sm">{{ $member->user->name }} is a Practice Admin: they look after people, courses, enrollments and reports of this practice.</p>
+                <div><x-ui.button variant="secondary" wire:click="removeAdmin" wire:confirm="Make {{ $member->user->name }} a learner? They keep their own training.">Make learner</x-ui.button></div>
+            @else
+                <p class="max-w-prose text-sm">{{ $member->user->name }} is a learner and sees only their own training. A Practice Admin looks after people, courses, enrollments and reports of the whole practice.</p>
+                <div><x-ui.button variant="secondary" wire:click="makeAdmin" wire:confirm="Make {{ $member->user->name }} a Practice Admin? They can then manage everything in this practice.">Make Practice Admin</x-ui.button></div>
             @endif
         </x-ui.card>
     @endif

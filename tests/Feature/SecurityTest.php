@@ -68,8 +68,6 @@ class SecurityTest extends TestCase
         $admin = [...$learner, 'company.approvals', 'company.courses', 'company.rules', 'company.bulk-upload', 'company.enrollments', 'company.groups', 'company.invitations', 'company.overview', 'company.people', 'company.reports'];
         $expected = [
             AccessRole::Learner->value => $learner,
-            AccessRole::Instructor->value => $learner,
-            AccessRole::OfficeManager->value => [...$learner, 'company.overview', 'company.reports'],
             AccessRole::CompanyAdmin->value => $admin,
         ];
 

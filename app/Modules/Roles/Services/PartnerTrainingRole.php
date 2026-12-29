@@ -14,7 +14,7 @@ class PartnerTrainingRole
         // The first job we know decides.
         foreach ($identity->partnerJobs() as $job) {
             $role = match ($job) {
-                'admin', 'administrator' => TrainingRoleKey::Admin,
+                'admin', 'administrator', 'company manager' => TrainingRoleKey::Admin,
                 'provider', 'other staff' => TrainingRoleKey::Provider,
                 'n.p/p.a' => TrainingRoleKey::NursePractitioner,
                 'office manager' => TrainingRoleKey::OfficeManager,

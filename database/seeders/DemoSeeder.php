@@ -33,6 +33,7 @@ class DemoSeeder extends Seeder
             $this->createPractices();
         }
 
+        $this->createCareCloudAdmin();
         $this->createPlatformAdmin();
 
         // Riverside has bought training, Lakeside has not.
@@ -40,6 +41,20 @@ class DemoSeeder extends Seeder
             Company::query()->where('slug', 'demo-riverside')->sole(),
             new EntitlementState('order:demo-1', 1, EntitlementStatus::Active, now()->startOfYear(), orderId: 'demo-1', product: 'professional'),
         );
+    }
+
+    /** At CareCloud the Office Manager runs the practice. */
+    private function createCareCloudAdmin(): void
+    {
+        if (ExternalIdentity::query()->where('provider', ExternalIdentity::MARKETPLACE)->where('external_user_id', '900004')->exists()) {
+            return;
+        }
+
+        $user = User::factory()->create(['name' => 'Carla Manager', 'email' => 'carla.manager@demo.test']);
+        ExternalIdentity::factory()->for($user)->create(['external_user_id' => '900004', 'external_email' => $user->email]);
+        $member = CompanyMember::factory()->for(Company::query()->where('slug', 'demo-lakeside')->sole())->for($user)
+            ->create(['training_role_id' => TrainingRole::query()->where('key', TrainingRoleKey::OfficeManager)->value('id'), 'partner_role_raw' => 'Office Manager', 'is_partner_admin' => true]);
+        app(ChangeAccessRole::class)->grant($member, AccessRole::CompanyAdmin, by: null);
     }
 
     private function createPlatformAdmin(): void
@@ -78,7 +93,6 @@ class DemoSeeder extends Seeder
         app(ChangeAccessRole::class)->grant($people[0], AccessRole::CompanyAdmin, by: null);
 
         $clinical = Department::factory()->for($riverside)->create(['name' => 'Clinical']);
-        $clinical->managers()->attach($people[1], ['company_id' => $riverside->id]);
         $clinical->members()->attach($people[2], ['company_id' => $riverside->id]);
     }
 }

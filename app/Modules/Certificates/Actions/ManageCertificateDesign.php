@@ -9,9 +9,9 @@ use App\Modules\Certificates\Data\CertificateLayout;
 use App\Modules\Certificates\Models\CertificateDesign;
 use App\Modules\Certificates\Models\CertificateDesignVersion;
 use App\Modules\Certificates\Models\CertificateSetting;
-use App\Modules\Certificates\Services\BackgroundInspector;
 use App\Modules\Certificates\Services\CertificatePdf;
 use App\Modules\Roles\Services\PlatformAccess;
+use App\Support\PictureInspector;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +25,7 @@ use Throwable;
 /** What platform admins do with certificates. Without a person it is the server console that acts. */
 class ManageCertificateDesign
 {
-    public function __construct(private readonly PlatformAccess $platform, private readonly AuditLogger $audit, private readonly BackgroundInspector $inspector) {}
+    public function __construct(private readonly PlatformAccess $platform, private readonly AuditLogger $audit, private readonly PictureInspector $inspector) {}
 
     /**
      * @throws AuthorizationException
@@ -167,7 +167,7 @@ class ManageCertificateDesign
             return $change(null);
         }
 
-        $kind = $this->inspector->inspect($file);
+        $kind = $this->inspector->inspect($file, 'background');
         $disk = Storage::disk(CertificatePdf::DISK);
         $path = $disk->putFileAs('certificate-backgrounds', $file, Str::random(40).'.'.$kind['extension']);
 

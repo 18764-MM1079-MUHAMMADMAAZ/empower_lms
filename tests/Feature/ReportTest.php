@@ -22,7 +22,6 @@ use App\Modules\Quizzes\Models\Quiz;
 use App\Modules\Quizzes\Models\QuizAttempt;
 use App\Modules\Reports\Data\ReportFilters;
 use App\Modules\Reports\Enums\ReportKind;
-use App\Modules\Reports\Services\ReportAccess;
 use App\Modules\Reports\Services\ReportBuilder;
 use App\Modules\Roles\Enums\AccessRole;
 use Database\Seeders\ReferenceDataSeeder;
@@ -195,7 +194,7 @@ class ReportTest extends TestCase
 
         $this->manager($this->clinic);
         $roles = $this->rows(ReportKind::Roles, $this->admin, $this->company);
-        $this->assertEqualsCanonicalizing([['Company Admin', null], [null, 'Clinical']], array_map(fn (array $row): array => [$row['roles'], $row['manages']], $roles));
+        $this->assertEqualsCanonicalizing([['Practice Admin', null], [null, 'Clinical']], array_map(fn (array $row): array => [$row['roles'], $row['manages']], $roles));
 
         CompanyEntitlement::query()->where('company_id', $this->company->id)->update(['missing_since' => now()]);
         $this->assertSame('No', $this->rows(ReportKind::Packages, $this->admin, $this->company)[0]['gives_access']);
@@ -223,18 +222,6 @@ class ReportTest extends TestCase
 
         $admin = $this->platformAdmin();
         $this->assertSame(['Zoe Stranger'], array_column($this->rows(ReportKind::Enrollments, $admin, null, ['practice' => 'lake']), 'person'));
-    }
-
-    public function test_an_office_manager_sees_reports_and_nothing_else(): void
-    {
-        $office = $this->member($this->company, AccessRole::OfficeManager)->user;
-
-        $this->actingAs($office)->get(route('company.reports'))->assertOk()->assertSee('Bob Ray')->assertDontSee('Zoe Stranger');
-        $this->get(route('company.overview'))->assertOk()->assertSee('Riverside');
-        $this->get(route('company.people'))->assertForbidden();
-        $this->get(route('company.person', $this->ann))->assertNotFound();
-        $this->get(route('company.enrollments'))->assertForbidden();
-        $this->assertNotContains(ReportKind::Companies, app(ReportAccess::class)->kinds($office, $this->company->id));
     }
 
     public function test_the_page_changes_report_and_filters(): void

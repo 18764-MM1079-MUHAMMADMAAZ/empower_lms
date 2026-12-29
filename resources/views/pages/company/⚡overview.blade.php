@@ -73,7 +73,7 @@ new #[Layout('layouts::portal'), Title('Practice overview')] class extends Compo
 
         <x-ui.card data-tour="practice" title="Practice">
             <dl class="flex flex-col gap-3 text-sm">
-                @foreach (['Name' => $company->name, 'Partner' => $company->partner->label(), 'Practice ID' => $company->external_practice_id, 'State' => config("states.{$company->state_code}") ?? 'Not known', 'LMS admins' => $admins->join(', ') ?: 'None yet'] as $name => $value)
+                @foreach (['Name' => $company->name, 'Partner' => $company->partner->label(), 'Practice ID' => $company->external_practice_id, 'State' => config("states.{$company->state_code}") ?? 'Not known', 'Practice admins' => $admins->join(', ') ?: 'None yet'] as $name => $value)
                     <div wire:key="profile-{{ $loop->index }}"><dt class="text-empower-subtle">{{ $name }}</dt><dd class="font-medium break-words">{{ $value }}</dd></div>
                 @endforeach
                 <div>

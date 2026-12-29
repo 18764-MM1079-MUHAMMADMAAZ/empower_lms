@@ -8,7 +8,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(ReferenceDataSeeder::class);
+        $this->call([ReferenceDataSeeder::class, BannerSeeder::class]);
 
         if (app()->isLocal()) {
             $this->call(DemoSeeder::class);

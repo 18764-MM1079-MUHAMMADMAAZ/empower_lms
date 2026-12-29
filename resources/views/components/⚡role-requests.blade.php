@@ -107,7 +107,7 @@ new class extends Component
             @enderror
 
             <dl class="grid gap-4 text-sm sm:grid-cols-2">
-                <div><dt class="text-empower-subtle">Asks for</dt><dd class="pt-1 font-medium">{{ $current->role->label() }}</dd></div>
+                <div><dt class="text-empower-subtle">Asks for</dt><dd class="pt-1 font-medium">{{ $current->roleLabel() }}</dd></div>
                 <div><dt class="text-empower-subtle">Has now</dt><dd class="pt-1">{{ $currentRoles === [] ? 'Learner' : collect($currentRoles)->map->label()->join(', ') }}</dd></div>
                 <div><dt class="text-empower-subtle">Practice</dt><dd class="pt-1">{{ $current->company->name }}</dd></div>
                 <div><dt class="text-empower-subtle">Email</dt><dd class="pt-1">{{ $current->member->user->email }}</dd></div>
@@ -139,7 +139,7 @@ new class extends Component
                     <tr wire:key="pending-{{ $request->id }}">
                         <td>{{ $request->member->user->name }}<span class="block text-xs text-empower-subtle">{{ $request->member->user->email }}</span></td>
                         @if ($companyId === null)<td>{{ $request->company->name }}</td>@endif
-                        <td>{{ $request->role->label() }}</td>
+                        <td>{{ $request->roleLabel() }}</td>
                         <td class="whitespace-nowrap">{{ $request->requested_at->format('M j, Y') }}</td>
                         <td class="text-right"><x-ui.button variant="secondary" wire:click="review({{ $request->id }})">Review</x-ui.button></td>
                     </tr>
@@ -158,7 +158,7 @@ new class extends Component
                     <tr wire:key="history-{{ $request->id }}">
                         <td>{{ $request->member->user->name }}</td>
                         @if ($companyId === null)<td>{{ $request->company->name }}</td>@endif
-                        <td>{{ $request->role->label() }}</td>
+                        <td>{{ $request->roleLabel() }}</td>
                         <td><x-ui.badge :tone="$request->status->tone()">{{ $request->status->label() }}</x-ui.badge>@if ($request->decision?->comments)<span class="block pt-1 text-xs text-empower-subtle">{{ $request->decision->comments }}</span>@endif</td>
                         <td>{{ $request->decision?->approver->name }}<span class="block text-xs text-empower-subtle">{{ $request->decided_at->format('M j, Y') }}</span></td>
                     </tr>

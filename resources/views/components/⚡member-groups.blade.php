@@ -226,7 +226,7 @@ new class extends Component
                             <div><x-ui.button type="submit" variant="secondary">Add manager</x-ui.button></div>
                         </form>
                     @elseif ($managers->isEmpty())
-                        <p>Nobody yet. A Company Admin appoints them.</p>
+                        <p>Nobody yet. A Practice Admin appoints them.</p>
                     @endif
                 </section>
             @endif

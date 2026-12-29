@@ -37,6 +37,7 @@ class CompanyMember extends Model
             'role_source' => TrainingRoleSource::class,
             'joined_at' => 'datetime',
             'has_arrived' => 'boolean',
+            'is_partner_admin' => 'boolean',
         ];
     }
 

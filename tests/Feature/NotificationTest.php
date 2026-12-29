@@ -101,7 +101,7 @@ class NotificationTest extends TestCase
     {
         $admin = $this->member($this->riverside, AccessRole::CompanyAdmin);
         $empower = $this->platformAdmin();
-        $request = app(RequestAccessRole::class)->handle($this->ann, AccessRole::OfficeManager, 'I run the front desk.');
+        $request = app(RequestAccessRole::class)->handle($this->ann, 'I run the front desk.');
         app(DecideRoleRequest::class)->approve($request, $admin->user);
         $empower->notify(new EventNeedsAttention);
 

@@ -159,7 +159,7 @@ new #[Layout('layouts::guest'), Title('Welcome')] class extends Component
             <h1 class="text-[1.375rem] leading-tight font-semibold tracking-tight text-navy">Welcome, {{ $identity->name }}</h1>
 
             @if ($identity->practice === null)
-                <p class="text-sm text-empower-subtle">You are Empower staff, but you do not have access to Empower LMS yet. Ask a platform admin for it, and give them your Marketplace user ID: <strong class="text-empower-text">{{ $identity->subject }}</strong>.</p>
+                <p class="text-sm text-empower-subtle">You are Empower staff, but you do not have access to Empower LMS yet. Ask a Super Admin for it, and give them your Marketplace user ID: <strong class="text-empower-text">{{ $identity->subject }}</strong>.</p>
             @elseif ($request?->status === ProvisioningStatus::Pending)
                 <div class="flex flex-col items-center gap-3 text-center" wire:poll.5s="enterWhenReady" role="status">
                     <x-ui.spinner class="size-6 text-navy" />

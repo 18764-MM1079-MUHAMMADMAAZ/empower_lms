@@ -90,7 +90,7 @@ class DemoSignInTest extends TestCase
 
         $this->get('/')->assertSee('Demo sign-in');
         $this->get('/dev/sign-in')->assertOk()
-            ->assertSeeInOrder(['Sam Super Admin', 'Super admin: manages the whole LMS', 'Alice Admin', 'Demo Riverside Clinic: ', 'Company Admin', 'Peter Provider'])
+            ->assertSeeInOrder(['Sam Super Admin', 'Manages the whole LMS', 'Practice Admins', 'Alice Admin', 'Practice Admin at Demo Riverside Clinic, talkEHR', 'Learner (Provider) at Demo Lakeside Pediatrics, CareCloud', 'Carla Manager', 'Learners', 'Peter Provider'])
             ->assertDontSee('Real Person')
             ->assertDontSee('Nora Nurse');
     }

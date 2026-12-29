@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Approvals\Enums\RoleRequestStatus;
+use App\Modules\Approvals\Models\RoleRequest;
 use App\Modules\Audit\Models\AuditLog;
 use App\Modules\Companies\Actions\SuspendMembership;
 use App\Modules\Companies\Enums\SuspensionReason;
@@ -94,7 +96,7 @@ class AccessRoleTest extends TestCase
 
         $this->assertSame([
             'company_admin' => CompanyPermission::cases(),
-            'department_manager' => [], 'office_manager' => [CompanyPermission::ViewReports], 'instructor' => [], 'learner' => [],
+            'learner' => [],
         ], $allowed);
     }
 
@@ -111,7 +113,7 @@ class AccessRoleTest extends TestCase
     {
         $roles = app(ChangeAccessRole::class);
         $admin = $this->member($this->company, AccessRole::CompanyAdmin);
-        $manager = $this->member($this->company, AccessRole::OfficeManager);
+        $manager = $this->member($this->company, AccessRole::Learner);
         $learner = $this->member($this->company);
         $outsideAdmin = $this->member(Company::factory()->create(), AccessRole::CompanyAdmin);
 
@@ -223,5 +225,22 @@ class AccessRoleTest extends TestCase
 
         $this->assertDatabaseMissing('roles', ['name' => 'company_manager']);
         $this->assertNotNull($other->fresh()->initial_admin_assigned_at);
+    }
+
+    public function test_holders_of_a_former_role_become_learners(): void
+    {
+        $office = $this->member($this->company);
+        $former = DB::table('roles')->insertGetId(['name' => 'office_manager', 'guard_name' => 'web']);
+        DB::table('model_has_roles')->insert(['role_id' => $former, 'model_type' => $office->user->getMorphClass(), 'model_id' => $office->user_id, 'company_id' => $office->company_id]);
+        [$waiting, $decided] = array_map(fn (RoleRequestStatus $status): RoleRequest => RoleRequest::factory()->for($office, 'member')->create(['role' => 'office_manager', 'status' => $status]), [RoleRequestStatus::Pending, RoleRequestStatus::Rejected]);
+
+        $migration = require database_path('migrations/2026_12_29_140000_keep_only_practice_admins_and_learners.php');
+        $migration->down();
+        $migration->up();
+
+        $this->assertDatabaseMissing('roles', ['name' => 'office_manager']);
+        $this->assertDatabaseMissing('model_has_roles', ['model_id' => $office->user_id]);
+        $this->assertSame([RoleRequestStatus::Cancelled, RoleRequestStatus::Rejected], [$waiting->fresh()->status, $decided->fresh()->status]);
+        $this->actingAs($office->user)->get(route('access'))->assertOk()->assertSee('Office Manager');
     }
 }

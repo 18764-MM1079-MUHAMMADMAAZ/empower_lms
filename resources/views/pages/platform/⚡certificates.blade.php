@@ -129,7 +129,7 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
     </x-ui.card>
 
     <x-ui.modal name="design" title="New design" submit="create">
-        <x-ui.field name="name" label="Name" hint="Only platform and practice admins see it." required><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
+        <x-ui.field name="name" label="Name" hint="Only Super Admins and Practice Admins see it." required><x-ui.input name="name" wire:model="name" maxlength="100" /></x-ui.field>
         <x-slot:actions>
             <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'design' })">Cancel</x-ui.button>
             <x-ui.button type="submit">Create design</x-ui.button>

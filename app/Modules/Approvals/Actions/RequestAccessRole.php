@@ -10,43 +10,30 @@ use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
-use App\Modules\Identity\Data\MarketplaceIdentity;
-use App\Modules\Roles\Actions\AppointFirstAdmin;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
-use App\Modules\Roles\Enums\TrainingRoleKey;
 use App\Modules\Roles\Services\CompanyAccess;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use InvalidArgumentException;
 
-/** Asks for a higher access role. The member keeps the access they have until someone approves. */
+/** A learner asks to become Practice Admin. They keep the access they have until someone approves. */
 class RequestAccessRole
 {
-    /** What can be asked for. Other roles are given by a Company Admin. */
-    public const ROLES = [AccessRole::CompanyAdmin, AccessRole::OfficeManager];
-
     public function __construct(
         private readonly CompanyAccess $access,
         private readonly PlatformAccess $platform,
-        private readonly AppointFirstAdmin $firstAdmin,
         private readonly AuditLogger $audit,
     ) {}
 
     /** Null when there is nothing to ask for. Asking twice returns the request that is still waiting. */
-    public function handle(CompanyMember $member, AccessRole $role, string $reason): ?RoleRequest
+    public function handle(CompanyMember $member, string $reason): ?RoleRequest
     {
-        if (! in_array($role, self::ROLES, true)) {
-            throw new InvalidArgumentException('This role cannot be requested.');
-        }
-
-        return DB::transaction(function () use ($member, $role, $reason): ?RoleRequest {
+        return DB::transaction(function () use ($member, $reason): ?RoleRequest {
             $company = Company::query()->lockForUpdate()->findOrFail($member->company_id);
-            $held = $this->access->rolesOf($member);
+            $role = AccessRole::CompanyAdmin->value;
 
-            // A Company Admin can already do everything in the practice.
-            if (in_array($role, $held, true) || in_array(AccessRole::CompanyAdmin, $held, true)) {
+            if (in_array(AccessRole::CompanyAdmin, $this->access->rolesOf($member), true)) {
                 return null;
             }
 
@@ -65,7 +52,7 @@ class RequestAccessRole
                 'requested_at' => now(),
             ]);
             $request->save();
-            $this->audit->record(AuditAction::RoleRequested, $request, $company->id, $member->user, after: ['role' => $role->value]);
+            $this->audit->record(AuditAction::RoleRequested, $request, $company->id, $member->user, after: ['role' => $role]);
 
             $approvers = $this->access->membersWith($company->id, CompanyPermission::ManageRoles)->reject(fn (User $user): bool => $user->id === $member->user_id);
 
@@ -76,15 +63,5 @@ class RequestAccessRole
 
             return $request;
         });
-    }
-
-    /** What a new member's job calls for, when the first-admin rule did not already settle it. */
-    public function forNewMember(CompanyMember $member, MarketplaceIdentity $identity, string $trainingRole): ?RoleRequest
-    {
-        return match (true) {
-            $this->firstAdmin->isAdminAtPartner($identity) => $this->handle($member, AccessRole::CompanyAdmin, 'Sent automatically: '.$identity->practice->partner->label().' reports this person as an admin of the practice.'),
-            $trainingRole === TrainingRoleKey::OfficeManager->value => $this->handle($member, AccessRole::OfficeManager, 'Sent automatically: this person joined as Office Manager.'),
-            default => null,
-        };
     }
 }

@@ -11,6 +11,7 @@ use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Roles\Actions\ChangeAccessRole;
+use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
 use App\Modules\Roles\Services\CompanyAccess;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -76,7 +77,7 @@ class DecideRoleRequest
                     throw ValidationException::withMessages(['request' => 'This person is suspended. Lift the suspension first, or decline the request.']);
                 }
 
-                $this->roles->grant($request->member, $request->role, $by);
+                $this->roles->grant($request->member, AccessRole::from($request->role), $by);
             }
 
             $request->forceFill(['status' => $decision, 'decided_at' => now()])->save();
@@ -91,10 +92,10 @@ class DecideRoleRequest
                 RoleRequestStatus::Approved => AuditAction::RoleRequestApproved,
                 RoleRequestStatus::Rejected => AuditAction::RoleRequestRejected,
                 default => AuditAction::RoleRequestCancelled,
-            }, $request, $request->company_id, $by, after: ['role' => $request->role->value]);
+            }, $request, $request->company_id, $by, after: ['role' => $request->role]);
 
             if ($decision !== RoleRequestStatus::Cancelled) {
-                $request->member->user->notify(new RoleRequestDecided($request->company_id, $request->company->name, $request->role, $decision === RoleRequestStatus::Approved));
+                $request->member->user->notify(new RoleRequestDecided($request->company_id, $request->company->name, $request->roleLabel(), $decision === RoleRequestStatus::Approved));
             }
         });
     }

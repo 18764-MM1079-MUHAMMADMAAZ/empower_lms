@@ -2,22 +2,19 @@
 
 namespace App\Modules\Roles\Enums;
 
-/** Roles inside one company. Every member can follow their own training without needing a role. */
+/**
+ * Roles inside one company. Every member is a learner without needing a role for it. Super Admins
+ * look after all companies and are not listed here (PlatformAdmin).
+ */
 enum AccessRole: string
 {
     case CompanyAdmin = 'company_admin';
-    case DepartmentManager = 'department_manager';
-    case OfficeManager = 'office_manager';
-    case Instructor = 'instructor';
     case Learner = 'learner';
 
     public function label(): string
     {
         return match ($this) {
-            self::CompanyAdmin => 'Company Admin',
-            self::DepartmentManager => 'Department Manager',
-            self::OfficeManager => 'Office Manager',
-            self::Instructor => 'Instructor',
+            self::CompanyAdmin => 'Practice Admin',
             self::Learner => 'Learner',
         };
     }
@@ -32,8 +29,7 @@ enum AccessRole: string
     {
         return match ($this) {
             self::CompanyAdmin => CompanyPermission::cases(),
-            self::OfficeManager => [CompanyPermission::ViewReports],
-            default => [],
+            self::Learner => [],
         };
     }
 }

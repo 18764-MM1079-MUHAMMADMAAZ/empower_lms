@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Identity\Enums\UserStatus;
+use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Services\CompanyAccess;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
@@ -34,12 +35,16 @@ class DemoSignInController extends Controller
             ->map(fn (User $user): array => [
                 'id' => $user->id,
                 'name' => $user->name,
-                'isPlatformAdmin' => $this->platform->isAdmin($user),
+                'group' => match (true) {
+                    $this->platform->isAdmin($user) => 'Super Admin',
+                    $user->memberships->contains($this->isAdmin(...)) => 'Practice Admins',
+                    default => 'Learners',
+                },
                 'places' => $user->memberships->map($this->describe(...))->all(),
             ])
-            ->sortByDesc('isPlatformAdmin');
+            ->groupBy('group');
 
-        return view('dev.sign-in', ['people' => $people]);
+        return view('dev.sign-in', ['groups' => collect(['Super Admin', 'Practice Admins', 'Learners'])->flip()->map(fn (int $order, string $group) => $people->get($group, []))->filter(fn ($group): bool => count($group) > 0)]);
     }
 
     public function signIn(Request $request): RedirectResponse
@@ -66,10 +71,15 @@ class DemoSignInController extends Controller
         return User::query()->where('email', 'like', self::DEMO_EMAILS)->where('status', UserStatus::Active);
     }
 
+    private function isAdmin(CompanyMember $member): bool
+    {
+        return in_array(AccessRole::CompanyAdmin, $this->access->rolesOf($member), true);
+    }
+
     private function describe(CompanyMember $member): string
     {
-        $roles = [$member->trainingRole?->name, ...array_map(fn ($role): string => $role->label(), $this->access->rolesOf($member))];
+        $role = $this->isAdmin($member) ? AccessRole::CompanyAdmin->label() : AccessRole::Learner->label().' ('.$member->trainingRole->name.')';
 
-        return $member->company->name.': '.implode(', ', array_filter($roles));
+        return "{$role} at {$member->company->name}, {$member->company->partner->label()}";
     }
 }

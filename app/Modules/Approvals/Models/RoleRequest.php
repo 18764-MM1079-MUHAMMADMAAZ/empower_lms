@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 /** A member's wish for a higher access role. It gives nothing until someone else approves it. */
 #[UseFactory(RoleRequestFactory::class)]
@@ -26,11 +27,16 @@ class RoleRequest extends Model
     protected function casts(): array
     {
         return [
-            'role' => AccessRole::class,
             'status' => RoleRequestStatus::class,
             'requested_at' => 'datetime',
             'decided_at' => 'datetime',
         ];
+    }
+
+    /** The role is kept as text: old requests can name one that no longer exists. */
+    public function roleLabel(): string
+    {
+        return AccessRole::tryFrom($this->role)?->label() ?? Str::headline($this->role);
     }
 
     /** @return BelongsTo<Company, $this> */

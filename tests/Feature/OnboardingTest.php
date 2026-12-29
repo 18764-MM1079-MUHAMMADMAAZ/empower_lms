@@ -113,7 +113,7 @@ class OnboardingTest extends TestCase
 
     public function test_staff_are_told_how_to_get_access(): void
     {
-        $page = $this->verified(FakeMarketplace::claims('staff'))->assertSee('platform admin')->assertSee('7');
+        $page = $this->verified(FakeMarketplace::claims('staff'))->assertSee('Super Admin')->assertSee('7');
 
         $page->call('confirm')->assertForbidden();
     }

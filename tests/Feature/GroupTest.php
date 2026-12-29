@@ -180,10 +180,10 @@ class GroupTest extends TestCase
     public function test_only_an_admin_appoints_managers_and_nobody_themselves(): void
     {
         $department = $this->department('Clinical');
-        $officeManager = $this->member($this->company, AccessRole::OfficeManager)->user;
+        $learner = $this->member($this->company, AccessRole::Learner)->user;
         $adminMember = $this->company->members()->where('user_id', $this->admin->id)->sole();
 
-        foreach ([[$this->ann->id, $officeManager], [$adminMember->id, $this->admin]] as [$memberId, $by]) {
+        foreach ([[$this->ann->id, $learner], [$adminMember->id, $this->admin]] as [$memberId, $by]) {
             try {
                 $this->groups->appoint($department, $memberId, $by);
                 $this->fail('The appointment was allowed.');
@@ -197,7 +197,7 @@ class GroupTest extends TestCase
         $this->assertSame([$this->ann->id], $department->managers->modelKeys());
 
         $this->expectException(AuthorizationException::class);
-        $this->groups->dismiss($department, $this->ann->id, $officeManager);
+        $this->groups->dismiss($department, $this->ann->id, $learner);
     }
 
     public function test_a_learner_cannot_change_groups(): void

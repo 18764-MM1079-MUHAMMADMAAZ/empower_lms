@@ -55,6 +55,9 @@ enum AuditAction: string
     case MoodleImportStarted = 'moodle_import.started';
     case MoodleExportUploaded = 'moodle_export.uploaded';
     case MoodleExportDeleted = 'moodle_export.deleted';
+    case BannerCreated = 'banner.created';
+    case BannerChanged = 'banner.changed';
+    case BannerDeleted = 'banner.deleted';
     case PlatformAdminGranted = 'platform_admin.granted';
     case PlatformAdminRevoked = 'platform_admin.revoked';
 

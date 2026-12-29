@@ -160,7 +160,7 @@ class CourseContentTest extends TestCase
     {
         $lesson = $this->add(LessonType::Text);
         $globalSection = CourseSection::factory()->create();
-        $manager = $this->member($this->company, AccessRole::OfficeManager)->user;
+        $manager = $this->member($this->company, AccessRole::Learner)->user;
         $stranger = $this->member(Company::factory()->create(), AccessRole::CompanyAdmin)->user;
 
         foreach ([[$this->section, $lesson, $manager], [$this->section, $lesson, $stranger], [$globalSection, Lesson::factory()->for($globalSection, 'section')->create(), $this->admin]] as [$section, $item, $by]) {
@@ -277,7 +277,7 @@ class CourseContentTest extends TestCase
         $url = route('lesson-file', $file);
         $this->get($url)->assertRedirect(route('login'));
 
-        foreach ([$this->member($this->company)->user, $this->member($this->company, AccessRole::OfficeManager)->user, $this->member(Company::factory()->create(), AccessRole::CompanyAdmin)->user, $this->platformAdmin()] as $user) {
+        foreach ([$this->member($this->company)->user, $this->member($this->company, AccessRole::Learner)->user, $this->member(Company::factory()->create(), AccessRole::CompanyAdmin)->user, $this->platformAdmin()] as $user) {
             $this->actingAs($user)->get($url)->assertNotFound();
             $this->app['session']->flush();
         }

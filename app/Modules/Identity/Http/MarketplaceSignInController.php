@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Http;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\Companies\Http\InvitationController;
+use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Identity\Actions\RecordMarketplaceSignIn;
 use App\Modules\Identity\Data\MarketplaceIdentity;
@@ -12,6 +13,7 @@ use App\Modules\Identity\Data\MarketplacePractice;
 use App\Modules\Identity\Enums\SignInFailure;
 use App\Modules\Identity\Exceptions\SignInFailed;
 use App\Modules\Identity\Services\MarketplaceSignIn;
+use App\Modules\Roles\Actions\FollowPartnerAdmin;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -41,7 +43,7 @@ class MarketplaceSignInController extends Controller
         }
     }
 
-    public function callback(Request $request, RecordMarketplaceSignIn $recordSignIn): RedirectResponse|Response
+    public function callback(Request $request, RecordMarketplaceSignIn $recordSignIn, FollowPartnerAdmin $followPartnerAdmin): RedirectResponse|Response
     {
         $state = $request->query('state');
         $code = $request->query('code');
@@ -63,8 +65,11 @@ class MarketplaceSignInController extends Controller
         if ($user !== null) {
             Auth::login($user);
 
-            if ($identity->practice === null || $this->isMember($user, $identity->practice)) {
-                if ($identity->practice !== null) {
+            $member = $identity->practice === null ? null : $this->membership($user, $identity->practice);
+
+            if ($identity->practice === null || $member !== null) {
+                if ($member !== null) {
+                    $followPartnerAdmin->handle($member, $identity);
                     $this->context->openPractice($user, $identity->practice);
                 }
 
@@ -91,10 +96,10 @@ class MarketplaceSignInController extends Controller
     }
 
     /** Suspended members count too: they must not go through onboarding again. People from Moodle go through it once. */
-    private function isMember(User $user, MarketplacePractice $practice): bool
+    private function membership(User $user, MarketplacePractice $practice): ?CompanyMember
     {
         return $user->memberships()->where('has_arrived', true)->whereHas('company', fn (Builder $company) => $company
-            ->where('partner', $practice->partner)->where('external_practice_id', $practice->id))->exists();
+            ->where('partner', $practice->partner)->where('external_practice_id', $practice->id))->first();
     }
 
     public function logout(Request $request): RedirectResponse

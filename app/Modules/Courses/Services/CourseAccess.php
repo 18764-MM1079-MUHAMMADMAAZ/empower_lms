@@ -11,7 +11,7 @@ use App\Modules\Roles\Services\CompanyAccess;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 
-/** Who may change a course: platform admins the global ones, a Company Admin those of the own practice. */
+/** Who may change a course: platform admins the global ones, a Practice Admin those of the own practice. */
 class CourseAccess
 {
     public function __construct(
@@ -28,7 +28,7 @@ class CourseAccess
     }
 
     /**
-     * Who may see the content without learning: platform admins the global courses; a Company Admin
+     * Who may see the content without learning: platform admins the global courses; a Practice Admin
      * those of the open practice, and the global ones that this practice can use now.
      */
     public function canPreview(User $user, Course $course, ?Company $openCompany): bool

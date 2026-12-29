@@ -13,11 +13,8 @@ use App\Modules\Companies\Actions\SuspendMembership;
 use App\Modules\Companies\Enums\SuspensionReason;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
-use App\Modules\Companies\Models\Invitation;
-use App\Modules\Identity\Http\MarketplaceSignInController;
 use App\Modules\Roles\Actions\ChangeAccessRole;
 use App\Modules\Roles\Enums\AccessRole;
-use App\Modules\Roles\Models\TrainingRole;
 use App\Modules\Roles\Services\CompanyAccess;
 use Closure;
 use Database\Seeders\ReferenceDataSeeder;
@@ -28,12 +25,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
-use InvalidArgumentException;
 use Livewire\Livewire;
 use LogicException;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\CreatesMembers;
-use Tests\Support\FakeMarketplace;
 use Tests\TestCase;
 
 class RoleRequestTest extends TestCase
@@ -58,9 +52,9 @@ class RoleRequestTest extends TestCase
         $this->learner = $this->member($this->company);
     }
 
-    private function request(AccessRole $role = AccessRole::CompanyAdmin, ?CompanyMember $member = null): RoleRequest
+    private function request(): RoleRequest
     {
-        return app(RequestAccessRole::class)->handle($member ?? $this->learner, $role, 'I run the front desk.');
+        return app(RequestAccessRole::class)->handle($this->learner, 'I run the front desk.');
     }
 
     /** @return list<AccessRole> */
@@ -87,7 +81,7 @@ class RoleRequestTest extends TestCase
     public function test_someone_asks_and_an_admin_approves(): void
     {
         $this->actingAs($this->learner->user)->get(route('access'))->assertOk()->assertSee('Learner');
-        Livewire::test('pages::access')->set(['role' => 'company_admin', 'reason' => 'I run the front desk.'])->call('ask')
+        Livewire::test('pages::access')->set('reason', 'I run the front desk.')->call('ask')
             ->assertHasNoErrors()->assertSee('Waiting');
         Notification::assertSentTo($this->admin->user, RoleRequestWaiting::class);
         $this->assertSame([], $this->roles());
@@ -109,7 +103,7 @@ class RoleRequestTest extends TestCase
 
     public function test_declining_gives_nothing_and_the_person_can_read_why(): void
     {
-        $request = $this->request(AccessRole::OfficeManager);
+        $request = $this->request();
 
         Livewire::actingAs($this->admin->user)->test('role-requests', ['companyId' => $this->company->id])
             ->call('review', $request->id)->set('comments', 'Not needed')->call('reject')->assertHasNoErrors();
@@ -117,7 +111,7 @@ class RoleRequestTest extends TestCase
         $this->assertSame([], $this->roles());
         Notification::assertSentTo($this->learner->user, fn (RoleRequestDecided $mail): bool => ! $mail->isApproved);
         Livewire::actingAs($this->learner->user)->test('pages::access')->assertSee('Declined')->assertSee('Not needed');
-        $this->assertNotNull($this->request(AccessRole::OfficeManager));
+        $this->assertNotNull($this->request());
     }
 
     public function test_nobody_decides_their_own_request(): void
@@ -135,11 +129,10 @@ class RoleRequestTest extends TestCase
     public function test_only_a_current_admin_of_the_practice_decides(): void
     {
         $request = $this->request();
-        $manager = $this->member($this->company, AccessRole::OfficeManager);
         $elsewhere = $this->member(Company::factory()->create(), AccessRole::CompanyAdmin);
         app(SuspendMembership::class)->handle($this->admin, SuspensionReason::RemovedByCompany);
 
-        foreach ([$manager, $elsewhere, $this->admin, $this->member($this->company)] as $member) {
+        foreach ([$elsewhere, $this->admin, $this->member($this->company)] as $member) {
             $this->assertUndecided($request, AuthorizationException::class, fn (DecideRoleRequest $decide) => $decide->approve($request, $member->user));
             $this->assertUndecided($request, AuthorizationException::class, fn (DecideRoleRequest $decide) => $decide->reject($request, $member->user));
         }
@@ -186,17 +179,13 @@ class RoleRequestTest extends TestCase
         Notification::assertSentTimes(RoleRequestWaiting::class, 1);
     }
 
-    public function test_only_two_roles_can_be_requested_and_never_one_already_held(): void
+    public function test_asking_needs_a_reason_and_is_not_for_admins(): void
     {
-        Livewire::actingAs($this->learner->user)->test('pages::access')
-            ->set(['role' => 'company_manager', 'reason' => 'Because I want it'])->call('ask')->assertHasErrors('role')
-            ->set(['role' => 'company_admin', 'reason' => '   '])->call('ask')->assertHasErrors('reason');
-        Livewire::actingAs($this->admin->user)->test('pages::access')->assertDontSee('Ask for more access');
-        $this->assertNull(app(RequestAccessRole::class)->handle($this->admin, AccessRole::OfficeManager, 'Reason'));
-        $this->assertDatabaseEmpty('role_requests');
+        Livewire::actingAs($this->learner->user)->test('pages::access')->set('reason', '   ')->call('ask')->assertHasErrors('reason');
+        Livewire::actingAs($this->admin->user)->test('pages::access')->assertDontSee('Ask to become Practice Admin');
 
-        $this->expectException(InvalidArgumentException::class);
-        $this->request(AccessRole::Instructor);
+        $this->assertNull(app(RequestAccessRole::class)->handle($this->admin, 'Reason'));
+        $this->assertDatabaseEmpty('role_requests');
     }
 
     public function test_asking_again_and_again_is_limited(): void
@@ -204,10 +193,10 @@ class RoleRequestTest extends TestCase
         $page = Livewire::actingAs($this->learner->user)->test('pages::access');
 
         foreach (range(1, 3) as $ignored) {
-            $page->set(['role' => 'company_admin', 'reason' => 'Please let me'])->call('ask')->assertHasNoErrors()->call('withdraw', RoleRequest::query()->latest('id')->first()->id);
+            $page->set('reason', 'Please let me')->call('ask')->assertHasNoErrors()->call('withdraw', RoleRequest::query()->latest('id')->first()->id);
         }
 
-        $page->set(['role' => 'company_admin', 'reason' => 'Please let me'])->call('ask')->assertHasErrors('role');
+        $page->set('reason', 'Please let me')->call('ask')->assertHasErrors('reason');
     }
 
     public function test_empower_decides_when_the_practice_has_no_active_admin(): void
@@ -240,34 +229,5 @@ class RoleRequestTest extends TestCase
 
         $this->expectException(QueryException::class);
         DB::table('role_request_approvals')->update(['comments' => 'x']);
-    }
-
-    /** @return array<string, array{array<string, mixed>, string, AccessRole|null}> */
-    public static function newMembers(): array
-    {
-        return [
-            'later talkEHR admin' => [['partner_is_admin' => true], 'provider', AccessRole::CompanyAdmin],
-            'talkEHR Office Manager' => [['partner_role' => 'Office Manager'], 'provider', AccessRole::OfficeManager],
-            'admin who is Office Manager' => [['partner_role' => 'Office Manager', 'partner_is_admin' => true], 'provider', AccessRole::CompanyAdmin],
-            'invited as Office Manager' => [['partner_role' => null], 'office_manager', AccessRole::OfficeManager],
-            'provider' => [['partner_role' => 'Provider'], 'office_manager', null],
-        ];
-    }
-
-    /** @param  array<string, mixed>  $claims */
-    #[DataProvider('newMembers')]
-    public function test_joining_asks_for_the_role_the_job_calls_for(array $claims, string $invitedAs, ?AccessRole $expected): void
-    {
-        $marketplace = new FakeMarketplace;
-        $marketplace->practices['talkehr/1011163'] = FakeMarketplace::practiceExample();
-        Invitation::factory()->for($this->company)->for(TrainingRole::query()->where('key', $invitedAs)->sole())->create(['external_user_id' => '53']);
-        session([MarketplaceSignInController::PENDING_IDENTITY => $claims + FakeMarketplace::claims(), MarketplaceSignInController::PENDING_SINCE => now()->getTimestamp()]);
-
-        Livewire::test('pages::onboarding')->call('confirm')->assertRedirect(route('dashboard'));
-
-        $member = CompanyMember::query()->latest('id')->first();
-        $this->assertSame([], $this->roles($member));
-        $this->assertSame($expected, RoleRequest::query()->where('company_member_id', $member->id)->first()?->role);
-        Notification::assertSentTimes(RoleRequestWaiting::class, $expected === null ? 0 : 1);
     }
 }

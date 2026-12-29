@@ -10,7 +10,6 @@ use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Services\CompanyAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
@@ -21,8 +20,6 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
 {
     #[Locked]
     public int $companyId;
-
-    public string $role = '';
 
     public string $reason = '';
 
@@ -35,19 +32,16 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
     {
         $member = $this->member();
         $this->reason = trim($this->reason);
-        $this->validate([
-            'role' => ['required', Rule::in(array_column(RequestAccessRole::ROLES, 'value'))],
-            'reason' => ['required', 'string', 'min:5', 'max:500'],
-        ], ['role.*' => 'Choose a role.']);
+        $this->validate(['reason' => ['required', 'string', 'min:5', 'max:500']]);
 
         if (! RateLimiter::attempt('role-request:'.$member->id, 3, fn (): bool => true, 86400)) {
-            $this->addError('role', 'You have asked several times today. Please try again tomorrow.');
+            $this->addError('reason', 'You have asked several times today. Please try again tomorrow.');
 
             return;
         }
 
-        $ask->handle($member, AccessRole::from($this->role), $this->reason);
-        $this->reset('role', 'reason');
+        $ask->handle($member, $this->reason);
+        $this->reset('reason');
     }
 
     public function withdraw(int $requestId, DecideRoleRequest $decide): void
@@ -66,15 +60,14 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
     public function render(CompanyAccess $access): View
     {
         $member = $this->member();
-        $held = $access->rolesOf($member);
+        $isAdmin = in_array(AccessRole::CompanyAdmin, $access->rolesOf($member), true);
         $requests = RoleRequest::query()->with('decision')->where('company_member_id', $member->id)->latest('id')->limit(20)->get();
-        $waiting = $requests->where('status', RoleRequestStatus::Pending)->pluck('role')->all();
 
         return $this->view([
             'member' => $member,
-            'held' => $held,
+            'isAdmin' => $isAdmin,
             'requests' => $requests,
-            'choices' => in_array(AccessRole::CompanyAdmin, $held, true) ? [] : array_filter(RequestAccessRole::ROLES, fn (AccessRole $role): bool => ! in_array($role, [...$held, ...$waiting], true)),
+            'canAsk' => ! $isAdmin && $requests->doesntContain('status', RoleRequestStatus::Pending),
         ]);
     }
 };
@@ -85,7 +78,7 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
 
     <x-ui.card data-tour="current" title="What you have now">
         <dl class="grid gap-4 text-sm sm:grid-cols-2">
-            <div><dt class="text-empower-subtle">Access</dt><dd class="pt-1 font-medium">{{ $held === [] ? 'Learner' : collect($held)->map->label()->join(', ') }}</dd></div>
+            <div><dt class="text-empower-subtle">Access</dt><dd class="pt-1 font-medium">{{ ($isAdmin ? AccessRole::CompanyAdmin : AccessRole::Learner)->label() }}</dd></div>
             <div><dt class="text-empower-subtle">Training role</dt><dd class="pt-1">{{ $member->trainingRole->name }}</dd></div>
         </dl>
     </x-ui.card>
@@ -100,7 +93,7 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
                 <x-slot:head><th scope="col">Role</th><th scope="col">Asked on</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Action</span></th></x-slot:head>
                 @foreach ($requests as $request)
                     <tr wire:key="request-{{ $request->id }}">
-                        <td>{{ $request->role->label() }}</td>
+                        <td>{{ $request->roleLabel() }}</td>
                         <td class="whitespace-nowrap">{{ $request->requested_at->format('M j, Y') }}</td>
                         <td><x-ui.badge :tone="$request->status->tone()">{{ $request->status->label() }}</x-ui.badge>@if ($request->decision?->comments)<span class="block pt-1 text-xs text-empower-subtle">{{ $request->decision->comments }}</span>@endif</td>
                         <td class="text-right">
@@ -114,18 +107,10 @@ new #[Layout('layouts::portal'), Title('My access')] class extends Component
         </section>
     @endif
 
-    @if ($choices !== [])
-        <x-ui.card data-tour="new" title="Ask for more access">
-            <p class="text-sm text-empower-subtle">A Company Admin of your practice decides. If there is none, Empower does. Your training goes on as before.</p>
+    @if ($canAsk)
+        <x-ui.card data-tour="new" title="Ask to become Practice Admin">
+            <p class="text-sm text-empower-subtle">A Practice Admin looks after people, courses and reports of the practice. A Practice Admin of your practice decides; if there is none, Empower does. Your training goes on as before.</p>
             <form wire:submit="ask" class="flex max-w-lg flex-col gap-4">
-                <x-ui.field name="role" label="Role" required>
-                    <x-ui.select name="role" wire:model="role">
-                        <option value="">Choose a role</option>
-                        @foreach ($choices as $choice)
-                            <option value="{{ $choice->value }}">{{ $choice->label() }}</option>
-                        @endforeach
-                    </x-ui.select>
-                </x-ui.field>
                 <x-ui.field name="reason" label="Why do you need it?" required><x-ui.textarea name="reason" rows="3" maxlength="500" wire:model="reason" /></x-ui.field>
                 <div><x-ui.button type="submit">Send request</x-ui.button></div>
             </form>

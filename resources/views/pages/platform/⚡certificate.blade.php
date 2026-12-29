@@ -4,7 +4,7 @@ use App\Modules\Certificates\Actions\ManageCertificateDesign;
 use App\Modules\Certificates\Data\CertificateLayout;
 use App\Modules\Certificates\Models\CertificateDesign;
 use App\Modules\Certificates\Models\CertificateDesignVersion;
-use App\Modules\Certificates\Services\BackgroundInspector;
+use App\Support\PictureInspector;
 use App\Modules\Certificates\Services\CertificatePdf;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
@@ -61,7 +61,7 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
     }
 
     /** Shows what is on the screen, also when it is not saved yet. */
-    public function preview(CertificatePdf $pdf, BackgroundInspector $inspector): StreamedResponse
+    public function preview(CertificatePdf $pdf, PictureInspector $inspector): StreamedResponse
     {
         $this->design();
         $layout = $this->layout();
@@ -69,7 +69,7 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
 
         [$picture, $mime] = match (true) {
             $this->withoutBackground => [null, null],
-            $this->background !== null => [$this->background->get(), $inspector->inspect($this->background)['mime']],
+            $this->background !== null => [$this->background->get(), $inspector->inspect($this->background, 'background')['mime']],
             $version->background_path !== null => [Storage::disk(CertificatePdf::DISK)->get($version->background_path), $version->background_mime],
             default => [null, null],
         };
@@ -80,7 +80,7 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
         }, 'Certificate preview.pdf', ['Content-Type' => 'application/pdf']);
     }
 
-    public function updatedBackground(BackgroundInspector $inspector): void
+    public function updatedBackground(PictureInspector $inspector): void
     {
         $this->design();
 
@@ -89,7 +89,7 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
         }
 
         try {
-            $inspector->inspect($this->background);
+            $inspector->inspect($this->background, 'background');
             $this->withoutBackground = false;
         } catch (Throwable $e) {
             $this->reset('background');
@@ -291,7 +291,7 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
                 </div>
                 <label class="flex flex-col gap-1.5 text-sm font-medium">Background picture
                     <input type="file" x-ref="file" wire:model="background" x-on:change="choosePicture($event)" accept="image/jpeg,image/png" class="{{ $control }} font-normal">
-                    <span class="text-xs font-normal text-empower-subtle">JPG or PNG, up to {{ BackgroundInspector::MAX_MEGABYTES }} MB. It is stretched over the whole page: logos, borders and signatures belong in it.</span>
+                    <span class="text-xs font-normal text-empower-subtle">JPG or PNG, up to {{ PictureInspector::MAX_MEGABYTES }} MB. It is stretched over the whole page: logos, borders and signatures belong in it.</span>
                 </label>
                 <div x-show="picture"><x-ui.button variant="ghost" x-on:click="clearPicture()">Remove picture</x-ui.button></div>
             </section>

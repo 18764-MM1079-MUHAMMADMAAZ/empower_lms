@@ -446,7 +446,7 @@ class BulkUploadTest extends TestCase
 
     public function test_only_managers_can_upload(): void
     {
-        foreach ([null, AccessRole::OfficeManager, AccessRole::Instructor] as $role) {
+        foreach ([null, AccessRole::Learner] as $role) {
             $user = $this->member($this->company, $role)->user;
             $this->actingAs($user)->get(route('company.bulk-upload'))->assertForbidden();
 
