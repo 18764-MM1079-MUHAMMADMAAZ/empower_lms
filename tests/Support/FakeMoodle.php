@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Modules\Integrations\Moodle\Data\ExportFormat;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
@@ -11,45 +12,6 @@ use Illuminate\Support\Facades\File;
 /** A small Moodle with IOMAD: its tables in memory and a data folder of its own. */
 class FakeMoodle
 {
-    /** Columns that hold text; all others hold numbers. */
-    private const array TABLES = [
-        'company' => ['name*', 'code*', 'suspended'],
-        'company_users' => ['companyid', 'userid', 'departmentid', 'suspended', 'managertype'],
-        'department' => ['name*', 'company', 'parent'],
-        'user' => ['username*', 'idnumber*', 'firstname*', 'lastname*', 'email*', 'deleted', 'suspended', 'timecreated'],
-        'course_categories' => ['name*'],
-        'course' => ['fullname*', 'summary*', 'visible', 'category'],
-        'course_sections' => ['course', 'section', 'name*', 'sequence*', 'visible'],
-        'modules' => ['name*'],
-        'course_modules' => ['course', 'module', 'instance', 'section', 'visible', 'deletioninprogress'],
-        'context' => ['contextlevel', 'instanceid'],
-        'files' => ['contenthash*', 'contextid', 'component*', 'filearea*', 'filepath*', 'filename*', 'filesize', 'mimetype*', 'sortorder'],
-        'resource' => ['name*'],
-        'scorm' => ['name*'],
-        'label' => ['name*'],
-        'quiz' => ['course', 'name*', 'timelimit', 'attempts', 'grade', 'sumgrades', 'shuffleanswers'],
-        'grade_items' => ['itemtype*', 'itemmodule*', 'iteminstance', 'gradepass'],
-        'quiz_slots' => ['quizid', 'slot'],
-        'question_references' => ['component*', 'questionarea*', 'itemid', 'questionbankentryid', 'version'],
-        'question_versions' => ['questionbankentryid', 'version', 'questionid', 'status*'],
-        'question' => ['qtype*', 'questiontext*'],
-        'question_answers' => ['question', 'answer*', 'fraction'],
-        'qtype_multichoice_options' => ['questionid', 'single'],
-        'quiz_attempts' => ['quiz', 'userid', 'attempt', 'uniqueid', 'preview', 'state*', 'timestart', 'timefinish', 'sumgrades'],
-        'question_attempts' => ['questionusageid', 'slot', 'questionid'],
-        'question_attempt_steps' => ['questionattemptid', 'sequencenumber'],
-        'question_attempt_step_data' => ['attemptstepid', 'name*', 'value*'],
-        'customcert' => ['course', 'templateid', 'name*'],
-        'customcert_templates' => ['name*'],
-        'customcert_pages' => ['templateid', 'width', 'height', 'sequence'],
-        'customcert_elements' => ['pageid', 'element*', 'data*', 'posx', 'posy', 'font*', 'fontsize', 'colour*', 'width', 'refpoint', 'alignment*', 'sequence'],
-        'customcert_issues' => ['userid', 'customcertid', 'code*', 'timecreated'],
-        'enrol' => ['courseid', 'status'],
-        'user_enrolments' => ['enrolid', 'userid', 'status'],
-        'local_iomad_track' => ['courseid', 'coursename*', 'userid', 'companyid', 'timecompleted', 'timeenrolled', 'timestarted', 'modifiedtime', 'finalscore'],
-        'course_modules_completion' => ['coursemoduleid', 'userid', 'completionstate', 'timemodified'],
-    ];
-
     public readonly string $folder;
 
     public function __construct()
@@ -61,7 +23,7 @@ class FakeMoodle
         config(['moodle.data_path' => $this->folder, 'database.connections.moodle' => ['driver' => 'sqlite', 'database' => $this->folder.'/moodle.sqlite', 'prefix' => 'mdl_']]);
         DB::purge('moodle');
 
-        foreach (self::TABLES as $name => $columns) {
+        foreach (ExportFormat::TABLES as $name => $columns) {
             $this->connection()->getSchemaBuilder()->create($name, function (Blueprint $table) use ($columns): void {
                 $table->id();
 

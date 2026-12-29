@@ -19,7 +19,7 @@ class PortalNavigation
         'Global training' => ['platform.courses' => 'Global courses', 'platform.rules' => 'Global course rules', 'platform.categories' => 'Course categories', 'platform.certificates' => 'Certificate designs'],
         'Requests' => ['platform.setups' => 'Account setups', 'platform.approvals' => 'All role requests'],
         'Marketplace' => ['platform.events' => 'Marketplace events', 'platform.reconciliation' => 'Marketplace comparison'],
-        'System' => ['platform.system' => 'System status', 'platform.audit' => 'Audit log'],
+        'System' => ['platform.import' => 'Data import', 'platform.system' => 'System status', 'platform.audit' => 'Audit log'],
     ];
 
     /** Pages without a link of their own, and the link they belong to. */

@@ -52,6 +52,9 @@ enum AuditAction: string
     case RuleCreated = 'assignment_rule.created';
     case RuleTurned = 'assignment_rule.turned';
     case RulesApplied = 'assignment_rule.applied';
+    case MoodleImportStarted = 'moodle_import.started';
+    case MoodleExportUploaded = 'moodle_export.uploaded';
+    case MoodleExportDeleted = 'moodle_export.deleted';
     case PlatformAdminGranted = 'platform_admin.granted';
     case PlatformAdminRevoked = 'platform_admin.revoked';
 

@@ -33,6 +33,12 @@ class MoodleSource
         }
     }
 
+    /** @param  string  $sql  one of ours; "{x}" is the table x with Moodle's prefix */
+    public function number(string $sql): int
+    {
+        return (int) $this->connection()->scalar(preg_replace_callback('/\{(\w+)\}/', fn (array $match): string => $this->connection()->getTablePrefix().$match[1], $sql));
+    }
+
     public function close(): void
     {
         $this->connection()->disconnect();

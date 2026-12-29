@@ -22,6 +22,7 @@
         'events' => 'M13 2 4 14h7l-1 8 9-12h-7z',
         'reconciliation' => 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
         'audit' => 'M6 2h9l5 5v15H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM14 2v6h6M9 13h7M9 17h7',
+        'import' => 'M12 3v12M7 10l5 5 5-5M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3',
         'system' => 'M2 12h4l3 8 6-16 3 8h4',
     ][Str::afterLast($route, '.')] ?? 'M12 12h.01';
 @endphp

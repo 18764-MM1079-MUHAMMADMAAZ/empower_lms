@@ -6,6 +6,7 @@ use App\Modules\Companies\Http\InvitationController;
 use App\Modules\Courses\Http\LessonFileController;
 use App\Modules\Identity\Http\DemoSignInController;
 use App\Modules\Identity\Http\MarketplaceSignInController;
+use App\Modules\Integrations\Moodle\Http\ExportToolController;
 use App\Modules\Reports\Http\ReportExportController;
 use Illuminate\Support\Facades\Route;
 
@@ -75,6 +76,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::get('/certificate-backgrounds/{version}', [CertificateController::class, 'background'])->name('certificate.background')->whereNumber('version');
         Route::livewire('/marketplace-events', 'pages::platform.events')->name('events');
         Route::livewire('/marketplace-comparison', 'pages::platform.reconciliation')->name('reconciliation');
+        Route::livewire('/data-import', 'pages::platform.import')->name('import');
+        Route::get('/data-import/export-tool', ExportToolController::class)->name('import.tool');
         Route::livewire('/system', 'pages::platform.system')->name('system');
         Route::livewire('/audit-log', 'pages::platform.audit')->name('audit');
         Route::livewire('/account-setups', 'pages::platform.setups')->name('setups');

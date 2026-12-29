@@ -79,6 +79,8 @@ return [
             'prefix' => env('MOODLE_DB_PREFIX', 'mdl_'),
             'strict' => true,
             'engine' => null,
+            // Seconds to wait for a Moodle that does not answer.
+            'options' => [PDO::ATTR_TIMEOUT => 10],
         ],
 
         'mariadb' => [

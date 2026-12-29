@@ -60,6 +60,7 @@ class TourGuide
         'platform.reconciliation' => [['header', 'Marketplace comparison', 'Every night the LMS checks who has access against the Marketplace, and repairs what was missed.'], ['actions', 'Start it yourself', 'Look first without changing anything, or compare and repair at once.']],
         'platform.approvals' => [['requests', 'Role requests', 'Practices decide these themselves. Those without a Company Admin need you.']],
         'platform.audit' => [['filters', 'Search', 'Narrow the log down by practice, person, action or date.'], ['table', 'Audit log', 'Who changed what, and when. Nothing in it can be changed.']],
+        'platform.import' => [['sources', 'Two ways', 'Read the live Moodle directly, or upload a file that was exported on the Moodle server.'], ['run', 'Trial run first', 'It shows what would come over and changes nothing. Only then can you import.'], ['history', 'Earlier runs', 'What each run did, and what to look at.'], ['help', 'Help', 'What comes over, how to make an export, and what to do when something fails.']],
         'platform.system' => [['connection', 'Marketplace', 'Whether the connection is set up and when it last worked.'], ['work', 'Background work', 'If something waits here for long, a queue worker or the scheduler has stopped.']],
     ];
 

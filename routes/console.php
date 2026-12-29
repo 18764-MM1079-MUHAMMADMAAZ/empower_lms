@@ -5,6 +5,8 @@ use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
 use App\Modules\Integrations\Marketplace\Models\WebhookEvent;
 use App\Modules\Integrations\Marketplace\Services\MarketplaceClient;
 use App\Modules\Integrations\Marketplace\Services\SystemStatus;
+use App\Modules\Integrations\Moodle\Models\MoodleExportFile;
+use App\Modules\Integrations\Moodle\Services\ExportReader;
 use App\Modules\Learning\Jobs\FinishDoneCourses;
 use App\Modules\Notifications\Models\StoredNotification;
 use App\Modules\Quizzes\Jobs\CloseOverdueAttempts;
@@ -29,4 +31,5 @@ foreach (['03:30' => '', '04:30' => ' --if-broken-off'] as $time => $option) {
         ->when(fn (): bool => app(MarketplaceClient::class)->isConfigured())->withoutOverlapping(60)->onOneServer();
 }
 
-Schedule::command('model:prune', ['--model' => [IntegrationLog::class, WebhookEvent::class, ReportExport::class, StoredNotification::class]])->daily()->onOneServer();
+Schedule::command('model:prune', ['--model' => [IntegrationLog::class, WebhookEvent::class, ReportExport::class, StoredNotification::class, MoodleExportFile::class]])->daily()->onOneServer();
+Schedule::call(fn () => app(ExportReader::class)->sweep())->name('sweep-moodle-work')->daily();

@@ -4,8 +4,9 @@ namespace App\Modules\Integrations\Moodle\Actions;
 
 use App\Modules\Integrations\Moodle\Data\ImportReport;
 use App\Modules\Integrations\Moodle\Services\ImportedRecords;
+use App\Modules\Integrations\Moodle\Services\ImportLock;
 use App\Modules\Integrations\Moodle\Services\MoodleSource;
-use Illuminate\Support\Facades\Cache;
+use Closure;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
@@ -16,26 +17,27 @@ use Throwable;
  */
 class ImportMoodle
 {
-    private const string LOCK = 'moodle-import';
-
     public function __construct(
         private readonly MoodleSource $moodle,
         private readonly ImportedRecords $records,
         private readonly ImportPeople $people,
         private readonly ImportCourses $courses,
         private readonly ImportTraining $training,
+        private readonly ImportLock $lock,
     ) {}
 
-    /** @throws Throwable */
-    public function handle(bool $isTrial): ImportReport
+    /**
+     * @param  Closure(string, array<string, int>): void|null  $progress  hears about each step, and every few seconds about the numbers
+     *
+     * @throws Throwable
+     */
+    public function handle(bool $isTrial, ?Closure $progress = null): ImportReport
     {
-        $lock = Cache::lock(self::LOCK, 3600);
-
-        if (! $lock->get()) {
+        if (! $this->lock->get()) {
             throw new RuntimeException('Another import is running.');
         }
 
-        $report = new ImportReport;
+        $report = new ImportReport($progress);
         $this->records->forget();
 
         try {
@@ -43,9 +45,13 @@ class ImportMoodle
             DB::beginTransaction();
 
             try {
+                $report->step('Practices and people');
                 $this->people->handle($report);
+                $report->step('Courses, lessons and quizzes');
                 $this->courses->handle($report, storesFiles: ! $isTrial);
+                $report->step('Training, quiz attempts and certificates');
                 $this->training->handle($report);
+                $report->step('Finishing');
                 $isTrial ? DB::rollBack() : DB::commit();
             } catch (Throwable $e) {
                 DB::rollBack();
@@ -55,7 +61,7 @@ class ImportMoodle
             }
         } finally {
             $this->moodle->close();
-            $lock->release();
+            $this->lock->release();
         }
 
         return $report;
