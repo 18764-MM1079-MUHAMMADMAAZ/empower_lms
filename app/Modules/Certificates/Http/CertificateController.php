@@ -11,6 +11,7 @@ use App\Modules\Certificates\Services\CertificateNumber;
 use App\Modules\Certificates\Services\CertificatePdf;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Departments\Services\PeopleAccess;
+use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -20,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CertificateController extends Controller
 {
-    public function __construct(private readonly CompanyContext $context, private readonly PeopleAccess $people) {}
+    public function __construct(private readonly CompanyContext $context, private readonly PeopleAccess $people, private readonly PlatformAccess $platform) {}
 
     public function download(Request $request, Certificate $certificate, CertificatePdf $pdf): Response
     {
@@ -59,10 +60,11 @@ class CertificateController extends Controller
         return $disk->response($version->background_path, headers: ['Content-Type' => $version->background_mime, 'Cache-Control' => 'private, no-store']);
     }
 
-    /** One's own, whatever happened to the membership; or that of someone whose records one may see in the open practice. */
+    /** One's own, whatever happened to the membership; that of someone in one's reports of the open practice; or any for platform admins. */
     private function maySee(User $user, Certificate $certificate): bool
     {
         return $certificate->user_id === $user->id
-            || ($this->context->current()?->id === $certificate->company_id && $this->people->visible($user, $certificate->company_id)->where('user_id', $certificate->user_id)->exists());
+            || ($this->context->current()?->id === $certificate->company_id && $this->people->reportable($user, $certificate->company_id)->where('user_id', $certificate->user_id)->exists())
+            || $this->platform->isAdmin($user);
     }
 }

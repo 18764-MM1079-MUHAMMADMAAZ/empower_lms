@@ -27,6 +27,16 @@ enum ExportFormat: string
         };
     }
 
+    /** Up to this many rows a file takes a second or two, as measured, so nobody has to wait for a queue worker. */
+    public function rowsAtOnce(): int
+    {
+        return match ($this) {
+            self::Excel => 1_000,
+            self::Csv => 5_000,
+            self::Pdf => 100,
+        };
+    }
+
     public function mime(): string
     {
         return match ($this) {

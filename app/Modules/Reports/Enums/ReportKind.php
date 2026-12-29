@@ -6,6 +6,8 @@ enum ReportKind: string
 {
     case People = 'people';
     case Departments = 'departments';
+    case Overview = 'overview';
+    case Courses = 'courses';
     case Enrollments = 'enrollments';
     case Finished = 'finished';
     case Unfinished = 'unfinished';
@@ -23,6 +25,8 @@ enum ReportKind: string
         return match ($this) {
             self::People => 'People',
             self::Departments => 'Departments',
+            self::Overview => 'Completion overview',
+            self::Courses => 'Completion by course',
             self::Enrollments => 'Course enrollments',
             self::Finished => 'Finished courses',
             self::Unfinished => 'Unfinished courses',
@@ -37,30 +41,50 @@ enum ReportKind: string
         };
     }
 
+    /** What the report is about in one line, where its name does not say it. */
+    public function description(): ?string
+    {
+        return match ($this) {
+            self::Overview => 'Every active person and every course at one glance.',
+            self::Courses => 'How far the active people are with each course.',
+            default => null,
+        };
+    }
+
+    /** The heading above it in the list of reports. */
+    public function group(): string
+    {
+        return match (true) {
+            $this->isForPlatform() => 'Platform',
+            $this->isAboutCourses() => 'Training',
+            default => 'People and practice',
+        };
+    }
+
     /** Which date the date filter is about, or null when the report has none. */
     public function dateLabel(): ?string
     {
         return match ($this) {
             self::People => 'Joined',
-            self::Enrollments, self::Unfinished => 'Enrolled',
+            self::Enrollments, self::Unfinished, self::Courses => 'Enrolled',
             self::Finished, self::Certificates => 'Finished',
             self::QuizResults => 'Handed in',
             self::Suspensions => 'Suspended',
             self::Packages => 'Starts',
             self::FailedSetups => 'Asked',
             self::IntegrationErrors => 'Happened',
-            self::Departments, self::Roles, self::Companies => null,
+            self::Departments, self::Overview, self::Roles, self::Companies => null,
         };
     }
 
     public function isAboutPeople(): bool
     {
-        return in_array($this, [self::People, self::Enrollments, self::Finished, self::Unfinished, self::QuizResults, self::Certificates, self::Roles, self::Suspensions], true);
+        return in_array($this, [self::People, self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::QuizResults, self::Certificates, self::Roles, self::Suspensions], true);
     }
 
     public function isAboutCourses(): bool
     {
-        return in_array($this, [self::Enrollments, self::Finished, self::Unfinished, self::QuizResults, self::Certificates], true);
+        return in_array($this, [self::Overview, self::Courses, self::Enrollments, self::Finished, self::Unfinished, self::QuizResults, self::Certificates], true);
     }
 
     /** Only for the people who run the whole LMS. */

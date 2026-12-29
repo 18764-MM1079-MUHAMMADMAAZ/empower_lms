@@ -63,7 +63,9 @@ class ReportFile
      */
     private function widths(array $columns): array
     {
-        $shares = array_map(fn (array $column): float => $column[0] === 'Email' ? 2.6 : ($column[1] === 'text' ? 1.8 : 1.0), $columns);
+        $shares = array_map(fn (array $column): float => $column[0] === 'Email' ? 2.6 : match ($column[1]) {
+            'text' => 1.8, 'state' => 1.3, default => 1.0
+        }, $columns);
 
         return array_map(fn (float $share): float => round(100 * $share / array_sum($shares), 2), $shares);
     }

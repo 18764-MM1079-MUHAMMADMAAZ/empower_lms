@@ -7,11 +7,14 @@ use App\Modules\Companies\Actions\SuspendMembership;
 use App\Modules\Companies\Enums\SuspensionReason;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
+use App\Modules\Courses\Models\Course;
 use App\Modules\Departments\Models\Department;
+use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
 use App\Modules\Reports\Enums\ExportStatus;
 use App\Modules\Reports\Jobs\BuildExport;
 use App\Modules\Reports\Models\ReportExport;
+use App\Modules\Reports\Services\ReportFile;
 use App\Modules\Roles\Actions\ChangeAccessRole;
 use App\Modules\Roles\Enums\AccessRole;
 use Database\Seeders\ReferenceDataSeeder;
@@ -57,6 +60,45 @@ class ReportExportTest extends TestCase
     private function download(): string
     {
         return $this->get(route('report-file', ReportExport::query()->latest('id')->firstOrFail()))->assertOk()->streamedContent();
+    }
+
+    public function test_the_completion_reports_become_files_with_all_their_rows(): void
+    {
+        foreach (['Safety', 'Privacy'] as $title) {
+            Enrollment::factory()->for($this->admin, 'member')->for(Course::factory()->create(['title' => $title]))->create();
+        }
+
+        $this->export('csv', 'overview')->assertHasNoErrors();
+        $this->assertStringContainsString("Person,Email,Department,Finished,Privacy,Safety\n", $csv = $this->download());
+        $this->assertStringContainsString('"0 of 2","Not started","Not started"', $csv);
+
+        $this->export('csv', 'courses')->assertHasNoErrors();
+        $this->assertStringContainsString("Privacy,0%,0,0,1,1\nSafety,0%,0,0,1,1", $this->download());
+        $this->assertSame([2, 3], [ReportExport::query()->latest('id')->first()->rows, ReportExport::query()->oldest('id')->first()->rows]);
+
+        $this->export('pdf', 'overview')->assertHasNoErrors();
+        $this->assertStringStartsWith('%PDF', $this->download());
+    }
+
+    public function test_a_small_file_downloads_at_once_and_a_large_one_waits_for_the_worker(): void
+    {
+        $page = $this->export('pdf')->assertHasNoErrors()->assertDontSee('Being made');
+        $this->assertStringContainsString('report-file', str_replace('report-files', 'report-file', json_encode($page->effects['xjs'])));
+        $this->assertSame(0, $this->admin->user->notifications()->count());
+
+        Queue::fake();
+        IntegrationLog::query()->insert(array_fill(0, 101, ['correlation_id' => (string) Str::uuid(), 'direction' => 'outgoing', 'operation' => 'x', 'attempt' => 1, 'http_status' => 500, 'duration_ms' => 1, 'error_code' => 'server_error', 'created_at' => now()]));
+        $page = Livewire::actingAs($this->platformAdmin())->test('reports')->set('report', 'integration_errors')->call('export', 'pdf')->assertSee(['Your file is large', 'Being made']);
+        $this->assertArrayNotHasKey('xjs', $page->effects);
+        Queue::assertPushed(BuildExport::class, fn (BuildExport $job): bool => ! $job->isAtOnce && $job->connection === null);
+    }
+
+    public function test_a_small_file_that_fails_says_so(): void
+    {
+        $this->mock(ReportFile::class)->shouldReceive('write')->andThrow(new RuntimeException('secret path'));
+
+        $this->export('csv')->assertHasErrors('export')->assertSee('The file could not be made')->assertDontSee('secret path');
+        $this->assertSame(ExportStatus::Failed, ReportExport::query()->sole()->status);
     }
 
     public function test_a_csv_file_has_the_report_and_no_formulas(): void

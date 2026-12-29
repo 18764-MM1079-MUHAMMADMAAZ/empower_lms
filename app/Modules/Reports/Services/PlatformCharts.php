@@ -32,6 +32,8 @@ class PlatformCharts
 
     private const int LATELY_DAYS = 30;
 
+    public function __construct(private readonly TrendCounter $trends) {}
+
     /** @return array{steps: list<array{short: string, long: string}>, trends: array{enrolled: Trend, finished: Trend}} */
     public function activity(Period $period): array
     {
@@ -40,8 +42,8 @@ class PlatformCharts
         return [
             'steps' => array_map(fn (CarbonImmutable $step): array => $period->describe($step, $now), $period->steps($now)),
             'trends' => [
-                'enrolled' => $this->trend('Enrolled', $this->enrollments(), 'enrolled_at', $period, $now),
-                'finished' => $this->trend('Finished', $this->enrollments()->where('status', EnrollmentStatus::Completed), 'completed_at', $period, $now),
+                'enrolled' => $this->trends->count('Enrolled', $this->enrollments(), 'enrolled_at', $period, $now),
+                'finished' => $this->trends->count('Finished', $this->enrollments()->where('status', EnrollmentStatus::Completed), 'completed_at', $period, $now),
             ],
         ];
     }
@@ -135,22 +137,6 @@ class PlatformCharts
     private function enrollments(): Builder
     {
         return Enrollment::query()->where('enrollments.status', '!=', EnrollmentStatus::Withdrawn);
-    }
-
-    /** @param  Builder<covariant \Illuminate\Database\Eloquent\Model>  $records */
-    private function trend(string $name, Builder $records, string $column, Period $period, CarbonImmutable $now): Trend
-    {
-        $steps = $period->steps($now);
-        $before = $records->clone()->where($column, '>=', $period->before($steps[0])->utc())->where($column, '<', $period->before($now)->utc())->count();
-        $records->where($column, '>=', $steps[0]->utc())->where($column, '<=', $now->utc());
-
-        // The database knows only UTC, so it is told where each step begins and ends.
-        foreach ($steps as $index => $step) {
-            $end = $steps[$index + 1] ?? $now->addSecond();
-            $records->selectRaw("sum({$column} >= ? and {$column} < ?) as step_{$index}", [$step->utc(), $end->utc()]);
-        }
-
-        return new Trend($name, array_map(intval(...), array_values((array) $records->toBase()->first())), $before);
     }
 
     /**

@@ -15,6 +15,7 @@ use App\Modules\Reports\Services\ReportBuilder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class RequestExport
 {
@@ -23,6 +24,8 @@ class RequestExport
     public function __construct(private readonly ReportBuilder $reports, private readonly AuditLogger $audit) {}
 
     /**
+     * A small file is ready when this returns; a queue worker makes a large one.
+     *
      * @param  int|null  $companyId  null for all companies; from the open practice, never from the browser
      *
      * @throws AuthorizationException
@@ -30,7 +33,7 @@ class RequestExport
      */
     public function handle(ReportKind $kind, User $reader, ?int $companyId, ReportFilters $filters, ExportFormat $format): ReportExport
     {
-        $rows = $this->reports->query($kind, $reader, $companyId, $filters)->count();
+        $rows = $this->reports->query($kind, $reader, $companyId, $filters)->getCountForPagination();
 
         if ($rows === 0) {
             $this->refuse('There is nothing to export.');
@@ -40,7 +43,8 @@ class RequestExport
             $this->refuse($format->label().' files hold at most '.number_format($format->maxRows()).' rows. Use the filters'.($rows <= ExportFormat::Csv->maxRows() ? ' or choose CSV.' : '.'));
         }
 
-        return DB::transaction(function () use ($kind, $reader, $companyId, $filters, $format): ReportExport {
+        $isSmall = $rows <= $format->rowsAtOnce();
+        $export = DB::transaction(function () use ($isSmall, $kind, $reader, $companyId, $filters, $format): ReportExport {
             User::query()->lockForUpdate()->findOrFail($reader->id);
 
             if (ReportExport::query()->where('user_id', $reader->id)->where('status', ExportStatus::Waiting)->where('created_at', '>', now()->subHour())->count() >= self::AT_ONCE) {
@@ -50,10 +54,24 @@ class RequestExport
             $export = (new ReportExport)->forceFill(['user_id' => $reader->id, 'company_id' => $companyId, 'kind' => $kind, 'format' => $format, 'filters' => $filters->toArray(), 'status' => ExportStatus::Waiting]);
             $export->save();
             $this->audit->record(AuditAction::ReportExported, $export, $companyId, $reader, after: ['report' => $kind->value, 'format' => $format->value, 'filters' => $filters->toArray()]);
-            BuildExport::dispatch($export->id);
+
+            if (! $isSmall) {
+                BuildExport::dispatch($export->id);
+            }
 
             return $export;
         });
+
+        if ($isSmall) {
+            try {
+                dispatch_sync((new BuildExport($export->id))->atOnce());
+            } catch (Throwable $e) {
+                report($e);
+                $this->refuse('The file could not be made. Please try again.');
+            }
+        }
+
+        return $export->refresh();
     }
 
     private function refuse(string $message): never

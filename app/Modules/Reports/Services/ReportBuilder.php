@@ -7,11 +7,13 @@ use App\Modules\Certificates\Models\Certificate;
 use App\Modules\Companies\Enums\CompanyStatus;
 use App\Modules\Companies\Enums\MembershipStatus;
 use App\Modules\Companies\Enums\SuspensionReason;
+use App\Modules\Courses\Models\Course;
 use App\Modules\Departments\Enums\DepartmentStatus;
 use App\Modules\Departments\Services\DepartmentTree;
 use App\Modules\Departments\Services\PeopleAccess;
 use App\Modules\Enrollments\Enums\AssignmentSource;
 use App\Modules\Enrollments\Enums\EnrollmentStatus;
+use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Entitlements\Enums\EntitlementStatus;
 use App\Modules\Entitlements\Models\CompanyEntitlement;
 use App\Modules\Identity\Enums\MarketplacePartner;
@@ -19,6 +21,7 @@ use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
 use App\Modules\Learning\Data\Progress;
 use App\Modules\Reports\Data\ReportFilters;
 use App\Modules\Reports\Enums\ReportKind;
+use App\Modules\Reports\Enums\TrainingState;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
 use App\Modules\Roles\Services\CompanyAccess;
@@ -27,8 +30,10 @@ use BackedEnum;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Database\Query\Builder as BuilderContract;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -38,6 +43,12 @@ use Illuminate\Support\Str;
  */
 class ReportBuilder
 {
+    /** The best attempt; for training that was finished in Moodle, its final score. */
+    private const string SCORE = 'coalesce((select max(a.score_percent) from quiz_attempts as a where a.enrollment_id = e.id), e.imported_score) as score';
+
+    /** Whether the enrollment "e" was begun: a lesson was opened. */
+    private const string IS_STARTED = 'exists (select 1 from lesson_progress as g where g.enrollment_id = e.id)';
+
     public function __construct(
         private readonly ReportAccess $reports,
         private readonly CompanyAccess $access,
@@ -61,6 +72,8 @@ class ReportBuilder
         [$query, $date] = match ($kind) {
             ReportKind::People => $this->people(),
             ReportKind::Departments => $this->departments($reader, $companyId),
+            ReportKind::Overview => $this->overview(),
+            ReportKind::Courses => $this->courseCounts(),
             ReportKind::Enrollments => $this->enrollments('e.enrolled_at'),
             ReportKind::Finished => $this->finished(),
             ReportKind::Unfinished => $this->unfinished(),
@@ -86,7 +99,8 @@ class ReportBuilder
         }
 
         return $query
-            ->when($kind->isAboutCourses() && $filters->courseId !== null, fn (Builder $q) => $q->where('e.course_id', $filters->courseId))
+            // In the overview the courses are columns, see courseColumns().
+            ->when($kind->isAboutCourses() && $kind !== ReportKind::Overview && $filters->courseId !== null, fn (Builder $q) => $q->where('e.course_id', $filters->courseId))
             ->when($companyId === null && $filters->practice !== '' && ! in_array($kind, [ReportKind::FailedSetups, ReportKind::IntegrationErrors], true), fn (Builder $q) => $q->where('c.name', 'like', $this->term($filters->practice)))
             ->when($date !== null && $filters->from !== null, fn (Builder $q) => $q->where($date, '>=', LocalTime::startOf($filters->from)))
             ->when($date !== null && $filters->until !== null, fn (Builder $q) => $q->where($date, '<', LocalTime::endOf($filters->until)));
@@ -131,9 +145,10 @@ class ReportBuilder
     }
 
     /**
-     * @return array<string, array{string, string}> title and type by column; the type is text, number, percent, date, time or an enum
+     * @param  array<int, string>  $courses  for the overview, from courseColumns()
+     * @return array<string, array{string, string}> title and type by column; the type is text, number, percent, share, date, time, state or an enum
      */
-    public function columns(ReportKind $kind, bool $isForAllCompanies): array
+    public function columns(ReportKind $kind, bool $isForAllCompanies, array $courses = []): array
     {
         $person = ['person' => ['Person', 'text'], 'email' => ['Email', 'text']];
         $company = $isForAllCompanies ? ['company' => ['Practice', 'text']] : [];
@@ -142,11 +157,13 @@ class ReportBuilder
         $columns = match ($kind) {
             ReportKind::People => [...$person, ...$company, 'role' => ['Training role', 'text'], 'status' => ['Status', MembershipStatus::class], 'joined' => ['Joined', 'date'], 'last_sign_in' => ['Last sign-in', 'date'], 'open_courses' => ['Open courses', 'number'], 'finished_courses' => ['Finished courses', 'number']],
             ReportKind::Departments => ['department' => ['Department', 'text'], 'parent' => ['Part of', 'text'], ...$company, 'people' => ['People', 'number'], 'open_courses' => ['Open courses', 'number'], 'finished_courses' => ['Finished courses', 'number'], 'percent' => ['Finished', 'percent']],
+            ReportKind::Overview => [...$person, ...$company, 'department' => ['Department', 'text'], 'done' => ['Finished', 'share'], ...collect($courses)->mapWithKeys(fn (string $title, int $id): array => ["course_{$id}" => [$title, 'state']])],
+            ReportKind::Courses => [...$course, 'percent' => ['Completion', 'percent'], 'finished' => ['Finished', 'number'], 'started' => ['In progress', 'number'], 'waiting' => ['Not started', 'number'], 'total' => ['Enrolled', 'number']],
             ReportKind::Enrollments => [...$person, ...$company, ...$course, 'source' => ['Enrolled by', AssignmentSource::class], 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'status' => ['Status', EnrollmentStatus::class]],
             ReportKind::Finished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'finished' => ['Finished', 'date'], 'score' => ['Quiz score', 'percent'], 'certificate' => ['Certificate', 'text']],
             ReportKind::Unfinished => [...$person, ...$company, ...$course, 'enrolled' => ['Enrolled', 'date'], 'days' => ['Days open', 'number'], 'percent' => ['Progress', 'percent'], 'status' => ['Status', EnrollmentStatus::class]],
             ReportKind::QuizResults => [...$person, ...$company, ...$course, 'quiz' => ['Quiz', 'text'], 'attempt' => ['Attempt', 'number'], 'handed_in' => ['Handed in', 'time'], 'score' => ['Score', 'percent'], 'needed' => ['Needed', 'percent'], 'result' => ['Result', 'text'], 'leaves' => ['Times left', 'number'], 'away' => ['Time away', 'text']],
-            ReportKind::Certificates => ['number' => ['Number', 'text'], 'person' => ['Name on it', 'text'], 'email' => ['Email', 'text'], ...$company, ...$course, 'finished' => ['Finished', 'date'], 'issued' => ['Issued', 'date']],
+            ReportKind::Certificates => ['number' => ['Number', 'text'], 'person' => ['Name on it', 'text'], 'email' => ['Email', 'text'], ...$company, 'department' => ['Department', 'text'], ...$course, 'status' => ['Course status', EnrollmentStatus::class], 'finished' => ['Finished', 'date'], 'issued' => ['Issued', 'date'], 'score' => ['Quiz score', 'percent']],
             ReportKind::Roles => [...$person, ...$company, 'training_role' => ['Training role', 'text'], 'roles' => ['Roles', 'text'], 'manages' => ['Manages departments', 'text'], 'status' => ['Status', MembershipStatus::class]],
             ReportKind::Suspensions => [...$person, ...$company, 'reason' => ['Reason', SuspensionReason::class], 'started' => ['Since', 'time'], 'started_by' => ['By', 'text'], 'ended' => ['Ended', 'time'], 'ended_by' => ['Ended by', 'text']],
             ReportKind::Packages => [...$company, 'package' => ['Package', 'text'], 'reference' => ['Marketplace ID', 'text'], 'status' => ['Status', EntitlementStatus::class], 'gives_access' => ['Gives access now', 'text'], 'starts' => ['Starts', 'date'], 'ends' => ['Ends', 'date'], 'confirmed' => ['Last confirmed', 'time']],
@@ -171,6 +188,15 @@ class ReportBuilder
             $values['percent'] = Progress::of(
                 ['required' => (int) $row->required_lessons, 'lessons' => (int) $row->lessons], ['required' => (int) $row->required_done, 'lessons' => (int) $row->lessons_done], isFinished: false,
             )->percent();
+        } elseif ($kind === ReportKind::Overview) {
+            $states = array_intersect_key($this->states($row), $this->coursesIn($columns));
+            $values['done'] = $states === [] ? null : count(array_filter($states, fn (array $state): bool => $state['state'] === TrainingState::Finished)).' of '.count($states);
+
+            foreach ($states as $courseId => ['state' => $state, 'finished' => $finished]) {
+                $values["course_{$courseId}"] = trim($state->label().' '.$this->value($finished, 'date'));
+            }
+        } elseif ($kind === ReportKind::Courses) {
+            $values['percent'] = intdiv(100 * (int) $row->finished, (int) $row->total);
         } elseif (isset($columns['percent'])) {
             $total = $row->finished_courses + $row->open_courses;
             $values['percent'] = $total === 0 ? null : intdiv(100 * $row->finished_courses, $total);
@@ -179,6 +205,64 @@ class ReportBuilder
         }
 
         return collect($columns)->map(fn (array $column, string $name): string|int|null => $this->value($values[$name] ?? null, $column[1]))->all();
+    }
+
+    /**
+     * The courses a reader finds in a report: for the filter, and as columns of the overview.
+     *
+     * @return Collection<int, string> titles by ID
+     */
+    public function courses(User $reader, ?int $companyId): Collection
+    {
+        return Course::query()->when($companyId !== null, fn (EloquentBuilder $course) => $course->whereIn('id', Enrollment::query()->select('course_id')->where('company_id', $companyId)
+            ->whereIn('company_member_id', $this->people->reportable($reader, (int) $companyId)->select('company_members.id'))))
+            ->orderBy('title')->orderBy('id')->pluck('title', 'id');
+    }
+
+    /**
+     * Over all practices only the courses of Empower are columns: those of single practices would be empty for everyone else.
+     *
+     * @return array<int, string> titles by ID; empty for the reports that have no such columns
+     */
+    public function courseColumns(ReportKind $kind, User $reader, ?int $companyId, ReportFilters $filters): array
+    {
+        if ($kind !== ReportKind::Overview) {
+            return [];
+        }
+
+        return $this->courses($reader, $companyId)
+            ->when($filters->courseId !== null, fn (Collection $courses) => $courses->only($filters->courseId))
+            ->when($companyId === null && $filters->courseId === null, fn (Collection $courses) => $courses
+                ->only(Course::query()->whereNull('owner_company_id')->whereIn('id', Enrollment::query()->select('course_id'))->pluck('id')))->all();
+    }
+
+    /** @return array<int, array{state: TrainingState, finished: ?string}> of a row of the overview, by course; without an entry the person is not enrolled */
+    public function states(object $row): array
+    {
+        // Someone can take a course again: the latest time comes last and counts.
+        return collect(json_decode($row->training ?? '[]'))->sortBy(fn (array $entry): int => $entry[1])
+            ->mapWithKeys(fn (array $entry): array => [$entry[0] => ['state' => TrainingState::from($entry[2]), 'finished' => $entry[3]]])->all();
+    }
+
+    /**
+     * How many enrollments a query() of the report by course has in all.
+     *
+     * @return array{total: int, finished: int, started: int, waiting: int}
+     */
+    public function totals(Builder $query): array
+    {
+        $totals = DB::query()->fromSub($query->clone()->reorder(), 'r')->selectRaw('sum(total) as total, sum(finished) as finished, sum(started) as started, sum(waiting) as waiting')->first();
+
+        return array_map(intval(...), (array) $totals);
+    }
+
+    /**
+     * @param  array<string, array{string, string}>  $columns
+     * @return array<int, true>
+     */
+    private function coursesIn(array $columns): array
+    {
+        return collect($columns)->filter(fn (array $column): bool => $column[1] === 'state')->mapWithKeys(fn (array $column, string $name): array => [(int) Str::after($name, '_') => true])->all();
     }
 
     private function value(mixed $value, string $type): string|int|null
@@ -235,6 +319,36 @@ class ReportBuilder
             ->orderBy('d.name')->orderBy('d.id'), null];
     }
 
+    /** The names of the departments of the member in the row of the outer query. */
+    private function departmentNames(): Builder
+    {
+        return DB::table('department_members as x')->join('departments as d', 'd.id', '=', 'x.department_id')->whereColumn('x.company_member_id', 'm.id')
+            ->where('d.status', DepartmentStatus::Active)->selectRaw("group_concat(d.name order by d.name separator ', ')");
+    }
+
+    /** @return array{Builder, null} */
+    private function overview(): array
+    {
+        $training = DB::table('enrollments as e')->whereColumn('e.company_member_id', 'm.id')->where('e.status', '!=', EnrollmentStatus::Withdrawn)
+            ->selectRaw("json_arrayagg(json_array(e.course_id, e.cycle, case when e.status = 'completed' then 'finished' when ".self::IS_STARTED." then 'progress' else 'new' end, e.completed_at))");
+
+        return [$this->members()->where('m.membership_status', MembershipStatus::Active)
+            ->select(['m.id as row_id', 'u.name as person', 'u.email', 'c.name as company'])
+            ->selectSub($this->departmentNames(), 'department')->selectSub($training, 'training')
+            ->orderBy('u.name')->orderBy('m.id'), null];
+    }
+
+    /** @return array{Builder, string} */
+    private function courseCounts(): array
+    {
+        [$query, $date] = $this->enrollments('e.enrolled_at');
+
+        return [$query->reorder()->where('m.membership_status', MembershipStatus::Active)->where('e.status', '!=', EnrollmentStatus::Withdrawn)
+            ->groupBy('k.id', 'k.title')->select(['k.id as row_id', 'k.title as course'])
+            ->selectRaw("count(*) as total, sum(e.status = 'completed') as finished, sum(e.status <> 'completed' and ".self::IS_STARTED.") as started, sum(e.status <> 'completed' and not ".self::IS_STARTED.') as waiting')
+            ->orderBy('k.title')->orderBy('k.id'), $date];
+    }
+
     /** @return array{Builder, string} */
     private function enrollments(string $date): array
     {
@@ -250,8 +364,7 @@ class ReportBuilder
         [$query, $date] = $this->enrollments('e.completed_at');
 
         return [$query->where('e.status', EnrollmentStatus::Completed)->leftJoin('certificates as z', 'z.enrollment_id', '=', 'e.id')->addSelect('z.number as certificate')
-            // The best attempt; for training that was finished in Moodle, its final score.
-            ->selectRaw('coalesce((select max(a.score_percent) from quiz_attempts as a where a.enrollment_id = e.id), e.imported_score) as score'), $date];
+            ->selectRaw(self::SCORE), $date];
     }
 
     /** @return array{Builder, string} */
@@ -285,7 +398,8 @@ class ReportBuilder
     {
         return [DB::table((new Certificate)->getTable().' as z')->join('enrollments as e', 'e.id', '=', 'z.enrollment_id')->join('company_members as m', 'm.id', '=', 'e.company_member_id')
             ->join('users as u', 'u.id', '=', 'm.user_id')->join('companies as c', 'c.id', '=', 'z.company_id')
-            ->select(['z.id as row_id', 'z.number', 'z.learner_name as person', 'u.email', 'z.company_name as company', 'z.course_title as course', 'z.completed_at as finished', 'z.issued_at as issued'])
+            ->select(['z.id as row_id', 'z.number', 'z.learner_name as person', 'u.email', 'z.company_name as company', 'z.course_title as course', 'e.status', 'z.completed_at as finished', 'z.issued_at as issued'])
+            ->selectSub($this->departmentNames(), 'department')->selectRaw(self::SCORE)
             ->orderByDesc('z.completed_at')->orderByDesc('z.id'), 'z.completed_at'];
     }
 

@@ -22,6 +22,9 @@ class BuildExport implements ShouldQueue
 
     public int $timeout = 180;
 
+    /** The person is waiting for it on the page and needs no notice. */
+    public bool $isAtOnce = false;
+
     /** Up to this many rows are in the order of the page; more are read in blocks, by ID. */
     private const int IN_ORDER = 10_000;
 
@@ -39,9 +42,10 @@ class BuildExport implements ShouldQueue
         }
 
         $departments = $access->departments($export->user, $export->company_id);
-        $query = $reports->query($export->kind, $export->user, $export->company_id, ReportFilters::of($export->filters));
-        $columns = $reports->columns($export->kind, $export->company_id === null);
-        $total = $query->count();
+        $filters = ReportFilters::of($export->filters);
+        $query = $reports->query($export->kind, $export->user, $export->company_id, $filters);
+        $columns = $reports->columns($export->kind, $export->company_id === null, $reports->courseColumns($export->kind, $export->user, $export->company_id, $filters));
+        $total = $query->getCountForPagination();
         $source = $total <= self::IN_ORDER ? $query->limit(self::IN_ORDER)->get()->lazy()
             : $query->reorder()->lazyById(1000, $reports->idColumn($query), 'row_id')->take($export->format->maxRows());
 
@@ -55,7 +59,17 @@ class BuildExport implements ShouldQueue
         })());
 
         $export->forceFill(['status' => ExportStatus::Ready, 'rows' => $rows, 'department_ids' => $departments, 'path' => $path])->save();
-        $export->user->notify(new ExportDone($export));
+
+        if (! $this->isAtOnce) {
+            $export->user->notify(new ExportDone($export));
+        }
+    }
+
+    public function atOnce(): self
+    {
+        $this->isAtOnce = true;
+
+        return $this;
     }
 
     public function failed(?Throwable $e): void
@@ -64,7 +78,10 @@ class BuildExport implements ShouldQueue
 
         if ($export !== null) {
             $export->forceFill(['status' => ExportStatus::Failed])->save();
-            $export->user->notify(new ExportDone($export));
+
+            if (! $this->isAtOnce) {
+                $export->user->notify(new ExportDone($export));
+            }
         }
     }
 }

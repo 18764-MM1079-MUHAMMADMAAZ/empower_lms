@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Certificates\Actions\IssueCertificate;
+use App\Modules\Certificates\Models\Certificate;
 use App\Modules\Companies\Actions\SuspendMembership;
 use App\Modules\Companies\Enums\SuspensionReason;
 use App\Modules\Companies\Models\Company;
@@ -13,6 +14,7 @@ use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Models\CourseSection;
 use App\Modules\Courses\Models\Lesson;
 use App\Modules\Departments\Models\Department;
+use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Entitlements\Models\CompanyEntitlement;
 use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
@@ -111,9 +113,10 @@ class ReportTest extends TestCase
     private function rows(ReportKind $kind, User $reader, ?Company $company, array $filters = []): array
     {
         $reports = app(ReportBuilder::class);
-        $columns = $reports->columns($kind, $company === null);
+        $filters = ReportFilters::of($filters);
+        $columns = $reports->columns($kind, $company === null, $reports->courseColumns($kind, $reader, $company?->id, $filters));
 
-        return $reports->query($kind, $reader, $company?->id, ReportFilters::of($filters))->get()->map(fn (object $row): array => $reports->row($kind, $row, $columns))->all();
+        return $reports->query($kind, $reader, $company?->id, $filters)->get()->map(fn (object $row): array => $reports->row($kind, $row, $columns))->all();
     }
 
     /** @return array<string, array{ReportKind}> */
@@ -170,6 +173,12 @@ class ReportTest extends TestCase
         (new ProvisioningRequest)->forceFill(['external_user_id' => '9', 'partner' => 'talkehr', 'external_practice_id' => '7', 'claims' => ['name' => 'Fay Failed', 'email' => 'fay@lake.test', 'practice' => ['name' => 'Riverside Lakeside']], 'training_role_id' => $this->ann->training_role_id, 'role_source' => 'user', 'status' => ProvisioningStatus::Failed, 'attempts' => 5, 'last_error' => 'server_error'])->save();
         IntegrationLog::query()->create(['correlation_id' => (string) Str::uuid(), 'direction' => 'outgoing', 'operation' => 'Riverside Lakeside', 'attempt' => 1, 'http_status' => 500, 'duration_ms' => 100, 'error_code' => 'server_error']);
 
+        if ($kind === ReportKind::Courses) {
+            $this->assertSame([['course' => 'HIPAA Privacy', 'percent' => '66%', 'finished' => 2, 'started' => 1, 'waiting' => 0, 'total' => 3]], $this->rows($kind, $this->platformAdmin(), null));
+
+            return;
+        }
+
         $rows = json_encode($this->rows($kind, $this->platformAdmin(), null));
         $this->assertStringContainsString($kind === ReportKind::Unfinished ? 'Bob' : 'Lakeside', $rows);
         $this->assertStringContainsString('Riverside', $rows);
@@ -222,6 +231,82 @@ class ReportTest extends TestCase
 
         $admin = $this->platformAdmin();
         $this->assertSame(['Zoe Stranger'], array_column($this->rows(ReportKind::Enrollments, $admin, null, ['practice' => 'lake']), 'person'));
+    }
+
+    public function test_the_overview_shows_every_active_person_with_every_course(): void
+    {
+        $osha = Course::factory()->create(['title' => 'OSHA']);
+        Enrollment::factory()->for($this->ann, 'member')->for($osha)->create();
+        // Ann takes the first course again. What was withdrawn does not count.
+        $again = Enrollment::factory()->for($this->ann, 'member')->for($this->course)->create(['cycle' => 2]);
+        Enrollment::factory()->for($this->bob, 'member')->for($osha)->create(['status' => EnrollmentStatus::Withdrawn, 'withdrawn_at' => now()]);
+        [$privacy, $safety] = ["course_{$this->course->id}", "course_{$osha->id}"];
+
+        $rows = collect($this->rows(ReportKind::Overview, $this->admin, $this->company))->keyBy('person');
+        $this->assertSame(['Adam Admin', 'Ann Lee', 'Bob Ray'], $rows->keys()->all());
+        $this->assertSame(['Clinical', '0 of 2', 'Not started', 'Not started'], [$rows['Ann Lee']['department'], $rows['Ann Lee']['done'], $rows['Ann Lee'][$privacy], $rows['Ann Lee'][$safety]]);
+        $this->assertSame(['0 of 1', 'In progress', null], [$rows['Bob Ray']['done'], $rows['Bob Ray'][$privacy], $rows['Bob Ray'][$safety]]);
+        $this->assertSame([null, null], [$rows['Adam Admin']['done'], $rows['Adam Admin'][$privacy]]);
+
+        $again->delete();
+        $ann = $this->rows(ReportKind::Overview, $this->admin, $this->company, ['person' => 'ann', 'courseId' => $this->course->id]);
+        $this->assertSame([['person' => 'Ann Lee', 'email' => 'ann@clinic.test', 'department' => 'Clinical', 'done' => '1 of 1', $privacy => 'Finished 2026-06-01']], $ann);
+    }
+
+    public function test_the_overview_of_all_practices_leaves_out_courses_of_single_practices(): void
+    {
+        $own = Course::factory()->for($this->company, 'owner')->create(['title' => 'Riverside only']);
+        Enrollment::factory()->for($this->bob, 'member')->for($own)->create();
+        $titles = fn (User $reader, ?Company $company, array $filters = []): array => array_values(app(ReportBuilder::class)->courseColumns(ReportKind::Overview, $reader, $company?->id, ReportFilters::of($filters)));
+
+        $this->assertSame(['HIPAA Privacy', 'Riverside only'], $titles($this->admin, $this->company));
+        $this->assertSame(['HIPAA Privacy'], $titles($this->platformAdmin(), null));
+        $this->assertSame(['Riverside only'], $titles($this->platformAdmin(), null, ['courseId' => $own->id]));
+        $this->assertSame([], $titles($this->stranger->user, $this->other, ['courseId' => $own->id]));
+    }
+
+    public function test_courses_are_counted_by_how_far_people_are(): void
+    {
+        Enrollment::factory()->for($this->member($this->company), 'member')->for($this->course)->create(['enrolled_at' => '2026-06-08']);
+        $row = fn (array $filters = []): array => array_values($this->rows(ReportKind::Courses, $this->admin, $this->company, $filters)[0] ?? []);
+
+        $this->assertSame(['HIPAA Privacy', '33%', 1, 1, 1, 3], $row());
+        $this->assertSame(['HIPAA Privacy', '0%', 0, 1, 1, 2], $row(['from' => '2026-06-01']));
+        $this->assertSame(['HIPAA Privacy', '100%', 1, 0, 0, 1], $row(['departmentId' => (string) $this->clinic->id]));
+
+        app(SuspendMembership::class)->handle($this->bob, SuspensionReason::RemovedByCompany);
+        $this->assertSame(['HIPAA Privacy', '50%', 1, 0, 1, 2], $row());
+    }
+
+    public function test_a_course_opens_its_people_and_its_months(): void
+    {
+        $page = Livewire::actingAs($this->admin)->test('reports', ['companyId' => $this->company->id])->set('report', 'courses')
+            ->assertSee(['How far the active people are', 'HIPAA Privacy', '50%'])->call('showMonths', $this->course->id)->assertDispatched('open-modal', name: 'months');
+
+        // Only their own practice, although Zoe of another one did the same course.
+        $months = $page->viewData('months');
+        $this->assertSame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], $months['finished']->values);
+        $this->assertSame([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1], array_replace($months['enrolled']->values, [9 => 0, 10 => $months['enrolled']->values[9] + $months['enrolled']->values[10]]));
+        $page->set('from', '2026-06-05')->assertViewHas('months', fn (array $still): bool => $still['finished']->total() === 1);
+
+        $page->set('from', '')->call('openCourse', $this->course->id)->assertSet('report', 'enrollments')->assertSee(['Ann Lee', 'Bob Ray'])->assertDontSee('Zoe');
+        $page->set('report', 'overview')->assertSee(['What the marks mean', 'Finished Jun 1, 2026', route('company.person', $this->ann)]);
+    }
+
+    public function test_certificates_are_shown_with_department_and_score_and_can_be_downloaded(): void
+    {
+        $row = $this->rows(ReportKind::Certificates, $this->admin, $this->company)[0];
+        $this->assertSame(['Clinical', 'Finished', '100%'], [$row['department'], $row['status'], $row['score']]);
+
+        $own = Certificate::query()->where('company_id', $this->company->id)->sole();
+        $other = Certificate::query()->where('company_id', $this->other->id)->sole();
+        Livewire::actingAs($this->admin)->test('reports', ['companyId' => $this->company->id])->set('report', 'certificates')->assertSee(route('certificate.download', $own))->assertDontSee(route('certificate.download', $other));
+
+        $this->withSession(['company_id' => $this->company->id])->get(route('certificate.download', $own))->assertOk();
+        $this->get(route('certificate.download', $other))->assertNotFound();
+
+        // Platform admins see all certificates in their report, and open them too.
+        $this->actingAs($this->platformAdmin())->get(route('certificate.download', $other))->assertOk();
     }
 
     public function test_the_page_changes_report_and_filters(): void
