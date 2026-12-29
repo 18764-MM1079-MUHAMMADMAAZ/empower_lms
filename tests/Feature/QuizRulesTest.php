@@ -12,16 +12,19 @@ use App\Modules\Courses\Models\Lesson;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Entitlements\Models\CompanyEntitlement;
 use App\Modules\Quizzes\Actions\AllowExtraAttempt;
+use App\Modules\Quizzes\Actions\ChangeQuizSettings;
 use App\Modules\Quizzes\Enums\LeaveKind;
 use App\Modules\Quizzes\Models\Quiz;
 use App\Modules\Quizzes\Models\QuizAttempt;
 use App\Modules\Quizzes\Models\QuizLeave;
+use App\Modules\Quizzes\Models\QuizSetting;
 use App\Modules\Quizzes\Services\QuizWriter;
 use App\Modules\Reports\Data\ReportFilters;
 use App\Modules\Reports\Enums\ReportKind;
 use App\Modules\Reports\Services\ReportBuilder;
 use App\Modules\Roles\Enums\AccessRole;
 use Database\Seeders\ReferenceDataSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Features\SupportTesting\Testable;
@@ -278,6 +281,50 @@ class QuizRulesTest extends TestCase
     public static function badRules(): array
     {
         return ['switch' => [['full_screen' => 'maybe']], 'times' => [['max_leaves' => '101']], 'hours' => [['retry_wait_hours' => '-1']]];
+    }
+
+    public function test_a_super_admin_sets_the_limit_for_all_quizzes(): void
+    {
+        [$quiz, $own, $unwatched] = [$this->quiz(), Quiz::factory()->create(['max_leaves' => 3]), Quiz::factory()->create(['watch_leaving' => false])];
+        $this->page()->call('start');
+        $limits = fn (): array => [$quiz->fresh()->max_leaves, $own->fresh()->max_leaves, $unwatched->fresh()->max_leaves];
+        $page = Livewire::actingAs($this->platformAdmin())->test('pages::platform.courses')->assertSet('maxLeaves', '5');
+
+        foreach (['0', '101', 'many'] as $bad) {
+            $page->set('maxLeaves', $bad)->call('saveQuizRules')->assertHasErrors('maxLeaves');
+        }
+        $this->assertSame([null, 3, null], $limits());
+
+        $page->set('maxLeaves', '4')->call('saveQuizRules')->assertHasNoErrors()->assertSee('handed in after leaving 4 times')->call('saveQuizRules');
+        $this->assertSame([4, 4, null], $limits());
+        $this->assertNull(QuizAttempt::query()->sole()->rule('max_leaves'));
+        $this->assertDatabaseCount('quiz_settings', 1);
+        $this->assertSame(1, QuizSetting::query()->toBase()->from('audit_logs')->where('action', 'quiz_settings.changed')->count());
+
+        $page->set('maxLeaves', '')->call('saveQuizRules')->assertSee('only gives a warning');
+        $this->assertSame([null, null, null], $limits());
+    }
+
+    public function test_only_super_admins_set_the_limit_for_all_quizzes(): void
+    {
+        $page = Livewire::actingAs($this->platformAdmin())->test('pages::platform.courses');
+        $this->actingAs($this->member($this->company, AccessRole::CompanyAdmin)->user);
+        $page->set('maxLeaves', '1')->assertNotFound();
+
+        $this->expectException(AuthorizationException::class);
+        app(ChangeQuizSettings::class)->handle('1', auth()->user());
+    }
+
+    public function test_new_and_imported_quizzes_start_with_the_limit_of_all(): void
+    {
+        $writer = app(QuizWriter::class);
+        $imported = ['pass_percent' => '80', 'questions' => [['type' => 'true_false', 'text' => 'New?', 'one' => '0']]];
+        $this->assertSame(['5', 5], [$writer->form(null)['max_leaves'], $writer->check($imported)['settings']['max_leaves']]);
+
+        app(ChangeQuizSettings::class)->handle('7', $this->platformAdmin());
+        $this->assertSame(['7', 7], [$writer->form(null)['max_leaves'], $writer->check($imported)['settings']['max_leaves']]);
+        // An editor can still choose to only warn.
+        $this->assertNull($writer->check(['max_leaves' => ''] + $imported)['settings']['max_leaves']);
     }
 
     public function test_a_limit_without_watching_is_not_kept(): void

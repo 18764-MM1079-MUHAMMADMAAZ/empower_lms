@@ -6,6 +6,7 @@ use App\Modules\Courses\Models\Lesson;
 use App\Modules\Quizzes\Enums\QuestionType;
 use App\Modules\Quizzes\Models\Quiz;
 use App\Modules\Quizzes\Models\QuizQuestion;
+use App\Modules\Quizzes\Models\QuizSetting;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -35,7 +36,7 @@ class QuizWriter
     public function form(?Quiz $quiz): array
     {
         if ($quiz === null) {
-            return ['pass_percent' => '80', 'max_attempts' => '', 'time_limit_minutes' => '', 'questions_per_attempt' => '', 'shuffle' => true, ...self::SWITCHES, 'max_leaves' => '', 'retry_wait_hours' => '', 'questions' => [$this->emptyQuestion()]];
+            return ['pass_percent' => '80', 'max_attempts' => '', 'time_limit_minutes' => '', 'questions_per_attempt' => '', 'shuffle' => true, ...self::SWITCHES, 'max_leaves' => (string) QuizSetting::current()->max_leaves, 'retry_wait_hours' => '', 'questions' => [$this->emptyQuestion()]];
         }
 
         return [
@@ -63,7 +64,8 @@ class QuizWriter
      */
     public function check(array $form): array
     {
-        $form += self::SWITCHES;
+        // An import says nothing about these.
+        $form += [...self::SWITCHES, 'max_leaves' => QuizSetting::current()->max_leaves];
         $trueFalse = fn (mixed $type): bool => $type === QuestionType::TrueFalse->value;
 
         foreach (is_array($form['questions'] ?? null) ? $form['questions'] : [] as $index => $question) {

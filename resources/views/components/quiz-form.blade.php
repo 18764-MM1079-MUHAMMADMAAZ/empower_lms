@@ -31,7 +31,7 @@
             @endforeach
         </div>
         <div class="grid items-start gap-4 sm:grid-cols-2">
-            <x-ui.field name="quiz.max_leaves" label="Hand in after leaving this many times" hint="Empty: only warn. A call or a pop-up can count as leaving too."><x-ui.input name="quiz.max_leaves" type="number" min="1" max="100" wire:model="quiz.max_leaves" /></x-ui.field>
+            <x-ui.field name="quiz.max_leaves" label="Hand in after leaving this many times" hint="For this quiz only. Empty: only warn. A call or a pop-up can count as leaving too."><x-ui.input name="quiz.max_leaves" type="number" min="1" max="100" wire:model="quiz.max_leaves" /></x-ui.field>
             <x-ui.field name="quiz.retry_wait_hours" label="Hours to wait before the next attempt" hint="Empty: at once. An attempt you allow needs no waiting."><x-ui.input name="quiz.retry_wait_hours" type="number" min="1" max="720" wire:model="quiz.retry_wait_hours" /></x-ui.field>
         </div>
     </fieldset>

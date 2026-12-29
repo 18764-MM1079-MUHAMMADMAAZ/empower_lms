@@ -4,6 +4,8 @@ use App\Modules\Courses\Actions\DeleteCourse;
 use App\Modules\Courses\Actions\ManageCourse;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Enrollments\Models\Enrollment;
+use App\Modules\Quizzes\Actions\ChangeQuizSettings;
+use App\Modules\Quizzes\Models\QuizSetting;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\SortsTable;
 use Illuminate\Contracts\View\View;
@@ -22,7 +24,14 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
 
     public string $title = '';
 
+    public string $maxLeaves = '';
+
     public string $notice = '';
+
+    public function mount(): void
+    {
+        $this->maxLeaves = (string) QuizSetting::current()->max_leaves;
+    }
 
     public function updatedSearch(): void
     {
@@ -39,6 +48,16 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
     {
         $this->validate(['title' => ['required', 'string', 'max:255']]);
         $this->redirectRoute('platform.course', $manage->create(null, $this->title, auth()->user()), navigate: true);
+    }
+
+    public function saveQuizRules(ChangeQuizSettings $change): void
+    {
+        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        $this->resetErrorBag();
+        $this->notice = '';
+        $change->handle($this->maxLeaves, auth()->user());
+        $this->notice = $this->maxLeaves === '' ? 'Leaving a quiz now only gives a warning, in all quizzes.' : 'All quizzes are now handed in after leaving '.trans_choice('{1} once|[2,*] :count times', (int) $this->maxLeaves).'.';
+        $this->dispatch('close-modal', name: 'quiz-rules');
     }
 
     public function delete(int $courseId, DeleteCourse $delete): void
@@ -64,7 +83,10 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
 
 <div class="flex flex-col gap-6">
     <x-ui.page-header title="Global courses" description="Courses that Empower offers to practices.">
-        <x-slot:actions><x-ui.button x-data x-on:click="$dispatch('open-modal', { name: 'course' })">New course</x-ui.button></x-slot:actions>
+        <x-slot:actions>
+            <x-ui.button variant="secondary" x-data x-on:click="$dispatch('open-modal', { name: 'quiz-rules' })">Quiz rules</x-ui.button>
+            <x-ui.button x-data x-on:click="$dispatch('open-modal', { name: 'course' })">New course</x-ui.button>
+        </x-slot:actions>
     </x-ui.page-header>
 
     <x-ui.toolbar data-tour="search">
@@ -96,6 +118,15 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
         </x-ui.table>
         {{ $courses->links() }}
     @endif
+
+    <x-ui.modal name="quiz-rules" title="Rules for all quizzes" submit="saveQuizRules">
+        <x-ui.field name="maxLeaves" label="Hand in after leaving this many times" hint="Empty: only warn. A call or a pop-up can count as leaving too."><x-ui.input name="maxLeaves" type="number" min="1" max="100" wire:model="maxLeaves" /></x-ui.field>
+        <p class="text-empower-subtle">Saving sets this for every quiz, also those of practices, and replaces a number that was set for a single quiz. New quizzes start with it. Someone who is taking a quiz right now keeps the rule they started with.</p>
+        <x-slot:actions>
+            <x-ui.button variant="secondary" x-on:click="$dispatch('close-modal', { name: 'quiz-rules' })">Cancel</x-ui.button>
+            <x-ui.button type="submit">Save for all quizzes</x-ui.button>
+        </x-slot:actions>
+    </x-ui.modal>
 
     <x-ui.modal name="course" title="New course" submit="create">
         <x-ui.field name="title" label="Title" hint="It starts as a draft that no practice sees." required><x-ui.input name="title" wire:model="title" maxlength="255" /></x-ui.field>
