@@ -377,25 +377,14 @@ new class extends Component
         @endif
 
         @unless ($isPassed)
-            <ul class="flex flex-col gap-1 text-sm">
-                <li>{{ trans_choice('{1} 1 question|[2,*] :count questions', $quiz->questions_per_attempt === null ? $quiz->questions_count : min($quiz->questions_per_attempt, $quiz->questions_count)) }}</li>
-                <li>They come one at a time. {{ $quiz->no_going_back ? 'You cannot go back to a question.' : 'You can skip one and answer it at the end.' }}</li>
-                <li>You need {{ $quiz->pass_percent }}% to pass. You see the result after you hand in.</li>
-                <li>The questions and answers cannot be copied or printed.</li>
-                @if ($quiz->watch_leaving)<li>Stay on the page. Your practice sees how often and how long you leave it for another tab, window or app.@if ($quiz->max_leaves !== null) After {{ trans_choice('{1} 1 time|[2,*] :count times', $quiz->max_leaves) }} the quiz is handed in as it is.@endif</li>@endif
-                @if ($quiz->full_screen)<li>The quiz opens in full screen, if your device can do that.</li>@endif
-                @if ($quiz->one_device)<li>You can take it on only one device at a time.</li>@endif
-                @if ($quiz->retry_wait_hours !== null)<li>If you do not pass, you can try again after {{ trans_choice('{1} 1 hour|[2,*] :count hours', $quiz->retry_wait_hours) }}.</li>@endif
-                @if ($quiz->time_limit_minutes !== null)<li>You have {{ trans_choice('{1} 1 minute|[2,*] :count minutes', $quiz->time_limit_minutes) }}. The time runs on when you leave the page.</li>@endif
-                <li>{{ $left === null ? 'You can try as often as you like.' : 'Attempts left: '.$left }}</li>
-            </ul>
             @if ($left === 0)
-                <p class="text-sm">You have no attempts left. Your practice can allow another one.</p>
+                <x-ui.alert title="You have no attempts left">Your practice can allow another one.</x-ui.alert>
             @elseif ($opensAt !== null)
-                <p class="text-sm font-medium">You can try again {{ $opensAt->diffForHumans() }}.</p>
+                <x-ui.alert title="You can try again {{ $opensAt->diffForHumans() }}">Use the time to go through the lessons once more.</x-ui.alert>
             @else
+                <x-quiz-intro :$quiz :$left />
                 @if ($quiz->needs_statement)
-                    <div class="flex flex-col gap-1">
+                    <div class="flex flex-col gap-1 border-t border-empower-border pt-5">
                         <x-ui.choice wire:model="hasPromised" title="I will answer this quiz on my own" text="Without help from other people, notes, websites or AI tools." />
                         <x-ui.error name="hasPromised" class="pl-7" />
                     </div>

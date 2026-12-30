@@ -81,7 +81,7 @@ class QuizTest extends TestCase
     public function test_a_learner_passes_a_quiz_and_with_it_the_course(): void
     {
         $this->quiz();
-        $this->get(route('training.lesson', [$this->enrollment, $this->lesson]))->assertOk()->assertSee('Start the quiz')->assertSee('3 questions')->assertDontSee('Mark as done');
+        $this->get(route('training.lesson', [$this->enrollment, $this->lesson]))->assertOk()->assertSee('Start the quiz')->assertSeeInOrder(['Questions', '3', 'Time', 'No limit', 'Needed to pass', '80%'])->assertDontSee('Mark as done');
 
         $this->page()->call('start')->assertSee('Colour of the sky?')->set('answers.1', '2')->set('answers.2', ['2', '3'])->set('answers.3', '1')
             ->call('handIn')->assertDispatched('quiz-handed-in')->assertDispatched('course-passed')->assertSee('You passed this quiz')->assertSee('100%');
@@ -191,7 +191,7 @@ class QuizTest extends TestCase
     public function test_attempts_run_out_until_a_manager_allows_another(): void
     {
         $quiz = $this->quiz(['max_attempts' => 2]);
-        $this->page()->assertSee('Attempts left: 2')->call('start')->call('handIn')->assertSee('Attempts left: 1')->call('start')->call('handIn')->assertSee('no attempts left')->assertDontSee('Try again')->call('start')->assertHasErrors('quiz');
+        $this->page()->assertSee('Attempts left')->assertViewHas('left', 2)->call('start')->call('handIn')->assertSee('Attempts left')->assertViewHas('left', 1)->call('start')->call('handIn')->assertSee('You have no attempts left')->assertDontSee('Try again')->call('start')->assertHasErrors('quiz');
         $this->assertDatabaseCount('quiz_attempts', 2);
 
         $manager = $this->member($this->company, AccessRole::CompanyAdmin)->user;
@@ -201,7 +201,7 @@ class QuizTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'quiz.attempt_allowed', 'actor_id' => $manager->id]);
 
         $this->actingAs($this->ann->user);
-        $this->page()->assertSee('Attempts left: 1')->call('start')->assertSee('Colour of the sky?');
+        $this->page()->assertSee('Attempts left')->assertViewHas('left', 1)->call('start')->assertSee('Colour of the sky?');
     }
 
     public function test_only_a_manager_of_the_practice_allows_another_attempt(): void

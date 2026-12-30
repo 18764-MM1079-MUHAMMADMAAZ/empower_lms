@@ -83,7 +83,7 @@ class QuizRulesTest extends TestCase
         $quiz = $this->quiz()->fresh();
         $this->assertSame([true, true, null, false, false, false, false, false, null], [$quiz->watch_leaving, $quiz->show_name, $quiz->max_leaves, $quiz->full_screen, $quiz->no_going_back, $quiz->one_device, $quiz->needs_statement, $quiz->new_questions_first, $quiz->retry_wait_hours]);
 
-        $this->page()->assertSee('Your practice sees how often')->call('start')->assertSee('Ann Lee ·')->assertSeeHtml('quizGuard(');
+        $this->page()->assertSee('Your practice can see how often')->call('start')->assertSee('Ann Lee ·')->assertSeeHtml('quizGuard(');
     }
 
     public function test_leaving_is_recorded_once_with_its_time(): void
@@ -119,7 +119,7 @@ class QuizRulesTest extends TestCase
     public function test_after_the_allowed_number_the_quiz_is_handed_in(): void
     {
         $this->quiz(['max_leaves' => 2]);
-        $page = $this->page()->assertSee('After 2 times')->call('start')->set('answers.1', '1')->call('left', 'tab')->assertSee('At 2, the quiz is handed in')->call('returned')
+        $page = $this->page()->assertSee('If you leave twice')->call('start')->set('answers.1', '1')->call('left', 'tab')->assertSee('At 2, the quiz is handed in')->call('returned')
             ->call('left', 'tab')->assertDispatched('quiz-handed-in')->assertSee(['Not passed yet', '33%', 'you left the quiz too often']);
 
         $attempt = QuizAttempt::query()->sole();
@@ -133,7 +133,7 @@ class QuizRulesTest extends TestCase
     public function test_nothing_is_recorded_when_nobody_watches(): void
     {
         $this->quiz(['watch_leaving' => false, 'show_name' => false]);
-        $this->page()->assertDontSee('Your practice sees')->call('start')->assertDontSee('Ann Lee ·')->call('left', 'tab')->call('returned');
+        $this->page()->assertDontSee('Your practice can see')->call('start')->assertDontSee('Ann Lee ·')->call('left', 'tab')->call('returned');
         $this->page()->call('resumed');
         $this->assertDatabaseEmpty('quiz_leaves');
     }
