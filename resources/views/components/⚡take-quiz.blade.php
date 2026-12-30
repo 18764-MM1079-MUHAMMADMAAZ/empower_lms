@@ -2,6 +2,8 @@
 
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Services\CompanyContext;
+use App\Modules\Enrollments\Enums\EnrollmentStatus;
+use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Enrollments\Services\CourseEntry;
 use App\Modules\Quizzes\Actions\TakeQuiz;
 use App\Modules\Quizzes\Enums\LeaveKind;
@@ -153,6 +155,11 @@ new class extends Component
         if (! $attempt->isOpen()) {
             $this->answers = [];
             $this->dispatch('quiz-handed-in');
+
+            // Confetti, only now and not each time the page is opened: resources/js/confetti.js.
+            if ($attempt->passed && Enrollment::query()->whereKey($attempt->enrollment_id)->where('status', EnrollmentStatus::Completed)->exists()) {
+                $this->dispatch('course-passed');
+            }
         }
     }
 

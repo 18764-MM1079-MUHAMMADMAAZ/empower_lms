@@ -84,12 +84,23 @@ class QuizTest extends TestCase
         $this->get(route('training.lesson', [$this->enrollment, $this->lesson]))->assertOk()->assertSee('Start the quiz')->assertSee('3 questions')->assertDontSee('Mark as done');
 
         $this->page()->call('start')->assertSee('Colour of the sky?')->set('answers.1', '2')->set('answers.2', ['2', '3'])->set('answers.3', '1')
-            ->call('handIn')->assertDispatched('quiz-handed-in')->assertSee('You passed this quiz')->assertSee('100%');
+            ->call('handIn')->assertDispatched('quiz-handed-in')->assertDispatched('course-passed')->assertSee('You passed this quiz')->assertSee('100%');
 
         $attempt = QuizAttempt::query()->sole();
         $this->assertSame([1, 3, 100, true], [$attempt->number, $attempt->correct, $attempt->score_percent, $attempt->passed]);
         $this->assertSame(EnrollmentStatus::Completed, $this->enrollment->fresh()->status);
-        $this->page()->assertDontSee('Try again')->call('start')->assertHasErrors('quiz');
+        $this->page()->assertNotDispatched('course-passed')->assertDontSee('Try again')->call('start')->assertHasErrors('quiz');
+    }
+
+    public function test_confetti_needs_a_passed_quiz_and_a_completed_course(): void
+    {
+        $this->quiz();
+        $this->page()->call('start')->call('handIn')->assertDispatched('quiz-handed-in')->assertNotDispatched('course-passed');
+
+        // The quiz is passed, but another lesson is still open.
+        Lesson::factory()->for(CourseSection::factory()->for($this->course), 'section')->create();
+        $this->page()->call('start')->set('answers.1', '2')->set('answers.2', ['2', '3'])->set('answers.3', '1')
+            ->call('handIn')->assertSee('You passed this quiz')->assertNotDispatched('course-passed');
     }
 
     public function test_questions_come_one_at_a_time_and_skipped_ones_at_the_end(): void
