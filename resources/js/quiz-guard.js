@@ -3,6 +3,9 @@
 document.addEventListener('alpine:init', () => window.Alpine.data('quizGuard', ({ watches, needsFullScreen, isResumed }) => ({
     // Why the question is covered: begin, page, tab, window or full_screen. Null shows it.
     reason: null,
+    // The browser did not open full screen when asked.
+    isRefused: false,
+    title: document.title,
     isAway: false,
     timer: null,
     listeners: null,
@@ -34,6 +37,7 @@ document.addEventListener('alpine:init', () => window.Alpine.data('quizGuard', (
     destroy() {
         clearTimeout(this.timer);
         this.listeners.abort();
+        document.title = this.title;
 
         if (needsFullScreen && document.fullscreenElement !== null) {
             document.exitFullscreen().catch(() => {});
@@ -56,6 +60,7 @@ document.addEventListener('alpine:init', () => window.Alpine.data('quizGuard', (
         if (document.fullscreenElement === null) {
             this.leave('full_screen');
         } else if (this.reason === 'begin') {
+            clearTimeout(this.timer);
             this.reason = null;
         }
     },
@@ -66,6 +71,8 @@ document.addEventListener('alpine:init', () => window.Alpine.data('quizGuard', (
         if (! this.isAway) {
             this.isAway = true;
             this.reason = kind;
+            // Seen in the taskbar and on the tab while the quiz is minimized or behind another window.
+            document.title = 'Come back to your quiz';
             this.$wire.left(kind);
             this.$nextTick(() => this.$refs.goOn?.focus());
         }
@@ -74,15 +81,26 @@ document.addEventListener('alpine:init', () => window.Alpine.data('quizGuard', (
     back() {
         if (this.isAway) {
             this.isAway = false;
+            document.title = this.title;
             this.$wire.returned();
         }
     },
 
     async goOn() {
+        this.isRefused = false;
+
         if (needsFullScreen && document.fullscreenElement === null) {
             await document.documentElement.requestFullscreen().catch(() => {});
+            this.isRefused = document.fullscreenElement === null;
         }
 
+        // The question stays covered until the quiz fills the screen.
+        if (this.isRefused) {
+            return;
+        }
+
+        // Changing to full screen can take the focus for a moment, which is not leaving.
+        clearTimeout(this.timer);
         this.back();
         this.reason = null;
     },

@@ -26,7 +26,7 @@
                 @foreach ([
                     'watch_leaving' => ['Warn and record when someone leaves the quiz', 'Another tab, window or app covers the question. Practice Admins see how often and how long.'],
                     'show_name' => ['Show the learner\'s name across the questions', 'Faint, so that a screenshot tells who took it.'],
-                    'full_screen' => ['Take it in full screen', 'Leaving full screen covers the question. Devices that cannot do it, such as iPhones, go on without.'],
+                    'full_screen' => ['Take it in full screen', 'No other window can be read next to the quiz. Leaving full screen covers the question. Devices that cannot do it, such as iPhones, go on without.'],
                     'no_going_back' => ['No going back', 'A question is closed once someone goes on. Skipped ones cannot be answered later.'],
                     'one_device' => ['Only on one device at a time', 'Going on elsewhere closes it on the first device.'],
                     'needs_statement' => ['Ask for a promise before the start', '"I will answer on my own, without help."'],

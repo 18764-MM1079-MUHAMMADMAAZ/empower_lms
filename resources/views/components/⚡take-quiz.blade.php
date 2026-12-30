@@ -288,14 +288,16 @@ new class extends Component
         @php([$watches, $fullScreen, $noGoingBack, $maxLeaves] = [(bool) $open->rule('watch_leaving'), (bool) $open->rule('full_screen'), (bool) $open->rule('no_going_back'), $open->rule('max_leaves')])
         <div wire:key="guard-{{ $attemptId }}" wire:ignore.self x-data="quizGuard({{ Js::from(['watches' => $watches, 'needsFullScreen' => $fullScreen, 'isResumed' => $isResumed]) }})">
         <div x-cloak x-show="reason !== null" role="alert" class="flex flex-col items-start gap-4 rounded-lg border border-warning-mark bg-page p-5">
+            @if ($leaves > 0 && $maxLeaves !== null)<div x-show="reason !== 'begin'"><x-ui.badge tone="warning">Warning {{ $leaves }} of {{ $maxLeaves }}</x-ui.badge></div>@endif
             <div class="flex flex-col gap-1">
                 <p class="text-lg font-semibold text-navy" x-text="{ begin: 'This quiz is taken in full screen', full_screen: 'You left full screen' }[reason] ?? 'You left the quiz'"></p>
                 <p x-show="reason === 'begin'" class="text-sm">Stay in full screen until you have handed in.</p>
                 <div x-show="reason !== 'begin'" class="flex flex-col gap-1 text-sm">
-                    <p>Stay on this page until you have handed in. Your practice can see how often you leave{{ $secondsLeft === null ? '' : ', and the time runs on' }}.</p>
+                    <p>{{ $fullScreen ? 'Keep the quiz in full screen' : 'Stay on this page' }} until you have handed in. Your practice can see how often you leave{{ $secondsLeft === null ? '' : ', and the time runs on' }}.</p>
                     @if ($leaves > 0)<p class="font-medium">You have left {{ trans_choice('{1} once|[2,*] :count times', $leaves) }}.@if ($maxLeaves !== null) At {{ $maxLeaves }}, the quiz is handed in as it is.@endif</p>@endif
                 </div>
             </div>
+            <p x-show="isRefused" class="text-sm font-medium">Your browser did not open full screen. Try again, or open the quiz in another browser. Your answers so far are kept.</p>
             <x-ui.button x-ref="goOn" x-on:click="goOn()">Go on with the quiz</x-ui.button>
         </div>
         <div x-show="reason === null">

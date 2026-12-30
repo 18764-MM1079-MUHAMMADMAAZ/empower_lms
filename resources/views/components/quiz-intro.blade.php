@@ -17,7 +17,7 @@
         $quiz->time_limit_minutes === null ? null : ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2', 'The timer does not pause', 'It keeps running if you leave the page. When the time is up, your answers are handed in.'],
         ['M4 20V10M10 20V4M16 20v-7M22 20H2', 'Your result comes at the end', 'You see your score as soon as you hand in.'],
         ['M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4', 'The questions are protected', 'Questions and answers cannot be copied or printed.'],
-        $quiz->full_screen ? ['M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 'Full screen', 'The quiz opens in full screen, if your device can do that.'] : null,
+        $quiz->full_screen ? ['M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5', 'Full screen', 'The quiz opens in full screen, if your device can do that. Closing or minimizing it counts as leaving.'] : null,
         $quiz->one_device ? ['M3 4h18v12H3zM8 20h8M12 16v4', 'One device', 'You can take the quiz on only one device at a time.'] : null,
         $quiz->retry_wait_hours === null || $left === 1 ? null : ['M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5', 'If you do not pass', 'You can try again after '.trans_choice('{1} 1 hour|[2,*] :count hours', $quiz->retry_wait_hours).'.'],
     ]);

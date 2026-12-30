@@ -23,7 +23,7 @@ class QuizWriter
     public const int MAX_OPTIONS = 10;
 
     /** The rules that can be switched on and off, with what a new quiz has. Imported quizzes get the same. */
-    public const array SWITCHES = ['watch_leaving' => true, 'full_screen' => false, 'show_name' => true, 'no_going_back' => false, 'one_device' => false, 'needs_statement' => false, 'new_questions_first' => false];
+    public const array SWITCHES = ['watch_leaving' => true, 'full_screen' => true, 'show_name' => true, 'no_going_back' => false, 'one_device' => false, 'needs_statement' => false, 'new_questions_first' => false];
 
     /** @return array{type: string, text: string, options: list<string>, one: string, many: list<string>} */
     public function emptyQuestion(): array

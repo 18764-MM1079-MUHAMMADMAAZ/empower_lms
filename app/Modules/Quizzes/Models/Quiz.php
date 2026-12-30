@@ -20,7 +20,7 @@ class Quiz extends Model
     /** What an attempt keeps from the quiz when it begins, so that a change does not reach it. */
     public const array RULES = ['watch_leaving', 'max_leaves', 'full_screen', 'show_name', 'no_going_back', 'one_device'];
 
-    protected $attributes = ['watch_leaving' => true, 'full_screen' => false, 'show_name' => true, 'no_going_back' => false, 'one_device' => false, 'needs_statement' => false, 'new_questions_first' => false];
+    protected $attributes = ['watch_leaving' => true, 'full_screen' => true, 'show_name' => true, 'no_going_back' => false, 'one_device' => false, 'needs_statement' => false, 'new_questions_first' => false];
 
     /**
      * @return array<string, string>

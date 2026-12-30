@@ -81,7 +81,7 @@ class QuizRulesTest extends TestCase
     public function test_a_quiz_warns_records_and_shows_the_name_unless_told_otherwise(): void
     {
         $quiz = $this->quiz()->fresh();
-        $this->assertSame([true, true, null, false, false, false, false, false, null], [$quiz->watch_leaving, $quiz->show_name, $quiz->max_leaves, $quiz->full_screen, $quiz->no_going_back, $quiz->one_device, $quiz->needs_statement, $quiz->new_questions_first, $quiz->retry_wait_hours]);
+        $this->assertSame([true, true, null, true, false, false, false, false, null], [$quiz->watch_leaving, $quiz->show_name, $quiz->max_leaves, $quiz->full_screen, $quiz->no_going_back, $quiz->one_device, $quiz->needs_statement, $quiz->new_questions_first, $quiz->retry_wait_hours]);
 
         $this->page()->assertSee('Your practice can see how often')->call('start')->assertSee('Ann Lee ·')->assertSeeHtml('quizGuard(');
     }
@@ -119,7 +119,7 @@ class QuizRulesTest extends TestCase
     public function test_after_the_allowed_number_the_quiz_is_handed_in(): void
     {
         $this->quiz(['max_leaves' => 2]);
-        $page = $this->page()->assertSee('If you leave twice')->call('start')->set('answers.1', '1')->call('left', 'tab')->assertSee('At 2, the quiz is handed in')->call('returned')
+        $page = $this->page()->assertSee('If you leave twice')->call('start')->set('answers.1', '1')->call('left', 'tab')->assertSee(['Warning 1 of 2', 'At 2, the quiz is handed in'])->call('returned')
             ->call('left', 'tab')->assertDispatched('quiz-handed-in')->assertSee(['Not passed yet', '33%', 'you left the quiz too often']);
 
         $attempt = QuizAttempt::query()->sole();
@@ -136,6 +136,16 @@ class QuizRulesTest extends TestCase
         $this->page()->assertDontSee('Your practice can see')->call('start')->assertDontSee('Ann Lee ·')->call('left', 'tab')->call('returned');
         $this->page()->call('resumed');
         $this->assertDatabaseEmpty('quiz_leaves');
+    }
+
+    public function test_new_and_imported_quizzes_are_taken_in_full_screen_unless_it_is_turned_off(): void
+    {
+        $writer = app(QuizWriter::class);
+        $this->assertTrue($writer->form(null)['full_screen']);
+        $form = $writer->form($this->quiz());
+        $this->assertTrue($writer->check(array_diff_key($form, ['full_screen' => true]))['settings']['full_screen']);
+        $this->assertFalse($writer->check(['full_screen' => false] + $form)['settings']['full_screen']);
+        $this->page()->assertSee('minimizing it counts as leaving')->call('start')->assertSee('Keep the quiz in full screen');
     }
 
     public function test_leaving_full_screen_counts_also_without_watching_tabs(): void
@@ -285,7 +295,7 @@ class QuizRulesTest extends TestCase
 
     public function test_a_super_admin_sets_the_limit_for_all_quizzes(): void
     {
-        [$quiz, $own, $unwatched] = [$this->quiz(), Quiz::factory()->create(['max_leaves' => 3]), Quiz::factory()->create(['watch_leaving' => false])];
+        [$quiz, $own, $unwatched] = [$this->quiz(), Quiz::factory()->create(['max_leaves' => 3]), Quiz::factory()->create(['watch_leaving' => false, 'full_screen' => false])];
         $this->page()->call('start');
         $limits = fn (): array => [$quiz->fresh()->max_leaves, $own->fresh()->max_leaves, $unwatched->fresh()->max_leaves];
         $page = Livewire::actingAs($this->platformAdmin())->test('pages::platform.courses')->assertSet('maxLeaves', '5');
@@ -330,6 +340,6 @@ class QuizRulesTest extends TestCase
     public function test_a_limit_without_watching_is_not_kept(): void
     {
         $writer = app(QuizWriter::class);
-        $this->assertNull($writer->check(['watch_leaving' => false, 'max_leaves' => '2'] + $writer->form($this->quiz()))['settings']['max_leaves']);
+        $this->assertNull($writer->check(['watch_leaving' => false, 'full_screen' => false, 'max_leaves' => '2'] + $writer->form($this->quiz()))['settings']['max_leaves']);
     }
 }
