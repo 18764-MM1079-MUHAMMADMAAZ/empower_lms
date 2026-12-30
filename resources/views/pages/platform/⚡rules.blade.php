@@ -2,6 +2,7 @@
 
 use App\Modules\Companies\Enums\CompanyStatus;
 use App\Modules\Companies\Models\Company;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -12,7 +13,7 @@ new #[Layout('layouts::portal'), Title('Global course rules')] class extends Com
 {
     public function render(PlatformAccess $platform): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Rules), 404);
 
         return $this->view(['withoutState' => Company::query()->where('status', CompanyStatus::Active)->whereNull('state_code')->count()]);
     }

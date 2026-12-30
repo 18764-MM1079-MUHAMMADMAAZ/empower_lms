@@ -8,6 +8,7 @@ use App\Modules\Integrations\Marketplace\Enums\WebhookStatus;
 use App\Modules\Integrations\Marketplace\Exceptions\MarketplaceRequestFailed;
 use App\Modules\Integrations\Marketplace\Models\WebhookEvent;
 use App\Modules\Integrations\Marketplace\Notifications\EventNeedsAttention;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -50,6 +51,6 @@ class ProcessWebhookEvent implements ShouldQueue
         }
 
         $event->forceFill(['status' => WebhookStatus::Failed, 'last_error' => ApplyWebhookEvent::describe($e)])->save();
-        Notification::send(app(PlatformAccess::class)->admins(), new EventNeedsAttention);
+        Notification::send(app(PlatformAccess::class)->peopleWith(PlatformPermission::Events), new EventNeedsAttention);
     }
 }

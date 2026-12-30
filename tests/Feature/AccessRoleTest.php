@@ -153,18 +153,17 @@ class AccessRoleTest extends TestCase
         $this->get(route('platform.overview'))->assertOk()->assertSee(route('platform.companies'));
     }
 
-    public function test_platform_admins_are_changed_by_other_platform_admins(): void
+    public function test_a_platform_admin_is_removed_only_by_another_one(): void
     {
         $platform = app(ChangePlatformAdmin::class);
         [$first, $second] = [$this->platformAdmin(), $this->platformAdmin()];
-        $user = User::factory()->create();
 
-        $this->assertRefused(fn () => $platform->grant($user, $user));
         $this->assertRefused(fn () => $platform->revoke($first, $first));
+        $this->assertRefused(fn () => $platform->revoke($first, User::factory()->create()));
 
         $platform->revoke($second, $first);
         $this->assertFalse(app(PlatformAccess::class)->isAdmin($second));
-        $platform->grant($second, $first);
+        $platform->grant($second);
         $this->assertTrue(app(PlatformAccess::class)->isAdmin($second));
     }
 

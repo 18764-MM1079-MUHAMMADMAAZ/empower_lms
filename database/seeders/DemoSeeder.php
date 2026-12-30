@@ -13,7 +13,9 @@ use App\Modules\Identity\Enums\MarketplacePartner;
 use App\Modules\Identity\Models\ExternalIdentity;
 use App\Modules\Roles\Actions\ChangeAccessRole;
 use App\Modules\Roles\Actions\ChangePlatformAdmin;
+use App\Modules\Roles\Actions\ManageSubAdmin;
 use App\Modules\Roles\Enums\AccessRole;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Enums\TrainingRoleKey;
 use App\Modules\Roles\Models\TrainingRole;
 use Illuminate\Database\Seeder;
@@ -64,7 +66,21 @@ class DemoSeeder extends Seeder
                 ->for(User::factory()->create(['name' => 'Sam Super Admin', 'email' => 'sam.super.admin@demo.test']))
                 ->create(['external_user_id' => '900009', 'external_email' => 'sam.super.admin@demo.test', 'is_staff' => true]);
 
-        app(ChangePlatformAdmin::class)->grant($identity->user, by: null);
+        app(ChangePlatformAdmin::class)->grant($identity->user);
+        $this->createSubAdmin($identity->user);
+    }
+
+    /** Looks after the courses and nothing else. */
+    private function createSubAdmin(User $superAdmin): void
+    {
+        if (ExternalIdentity::query()->where('provider', ExternalIdentity::MARKETPLACE)->where('external_user_id', '900010')->exists()) {
+            return;
+        }
+
+        $user = User::factory()->create(['name' => 'Tina Training', 'email' => 'tina.training@demo.test']);
+        ExternalIdentity::factory()->for($user)->create(['external_user_id' => '900010', 'external_email' => $user->email, 'is_staff' => true]);
+        $pages = [PlatformPermission::Reports, PlatformPermission::Courses, PlatformPermission::Paths, PlatformPermission::Categories];
+        app(ManageSubAdmin::class)->add($user, array_column($pages, 'value'), $superAdmin);
     }
 
     private function createPractices(): void

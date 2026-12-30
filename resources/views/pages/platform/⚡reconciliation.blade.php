@@ -4,6 +4,7 @@ use App\Modules\Integrations\Marketplace\Actions\StartReconciliation;
 use App\Modules\Integrations\Marketplace\Enums\ReconciliationStatus;
 use App\Modules\Integrations\Marketplace\Models\ReconciliationRun;
 use App\Modules\Integrations\Marketplace\Services\MarketplaceClient;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -53,7 +54,7 @@ new #[Layout('layouts::portal'), Title('Marketplace comparison')] class extends 
 
     public function render(PlatformAccess $platform, StartReconciliation $start, MarketplaceClient $marketplace): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Reconciliation), 404);
 
         $runs = ReconciliationRun::query()->with('starter:id,name')->withCount(['items', 'items as open_count' => fn ($item) => $item->where('is_unresolved', true)])->latest('id')->paginate(10, pageName: 'runs');
         $this->askedAfter = $this->askedAfter !== null && ReconciliationRun::query()->where('id', '>', $this->askedAfter)->exists() ? null : $this->askedAfter;

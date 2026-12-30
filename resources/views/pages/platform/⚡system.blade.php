@@ -2,6 +2,7 @@
 
 use App\Modules\Integrations\Marketplace\Models\IntegrationLog;
 use App\Modules\Integrations\Marketplace\Services\SystemStatus;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -15,9 +16,12 @@ new #[Layout('layouts::portal'), Title('System status')] class extends Component
 
     public function render(PlatformAccess $platform, SystemStatus $system): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::System), 404);
 
         return $this->view([
+            'seesEvents' => $platform->allows(auth()->user(), PlatformPermission::Events),
+            'seesSetups' => $platform->allows(auth()->user(), PlatformPermission::Setups),
+            'seesComparison' => $platform->allows(auth()->user(), PlatformPermission::Reconciliation),
             'connections' => $system->connections(),
             'day' => $system->calls(now()->subDay()->toImmutable()),
             'week' => $system->calls(now()->subWeek()->toImmutable()),
@@ -44,9 +48,9 @@ new #[Layout('layouts::portal'), Title('System status')] class extends Component
                             <dd><x-ui.badge :tone="$missing === [] ? 'success' : 'warning'">{{ $missing === [] ? 'Set up' : 'Not set up' }}</x-ui.badge></dd>
                         </div>
                     @endforeach
-                    <div class="flex justify-between gap-2"><dt>Failed events</dt><dd><a href="{{ route('platform.events', ['status' => 'failed']) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['events'] }}</a></dd></div>
-                    <div class="flex justify-between gap-2"><dt>Failed account setups</dt><dd><a href="{{ route('platform.setups') }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['setups'] }}</a></dd></div>
-                    <div class="flex justify-between gap-2"><dt>Last comparison</dt><dd><a href="{{ route('platform.reconciliation') }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $attention['run'] === null ? 'None yet' : $attention['run']->started_at->local()->format('M j, H:i').', '.$attention['run']->status->label() }}</a></dd></div>
+                    <div class="flex justify-between gap-2"><dt>Failed events</dt><dd><x-platform-link :href="$seesEvents ? route('platform.events', ['status' => 'failed']) : null" class="font-medium">{{ $attention['events'] }}</x-platform-link></dd></div>
+                    <div class="flex justify-between gap-2"><dt>Failed account setups</dt><dd><x-platform-link :href="$seesSetups ? route('platform.setups') : null" class="font-medium">{{ $attention['setups'] }}</x-platform-link></dd></div>
+                    <div class="flex justify-between gap-2"><dt>Last comparison</dt><dd><x-platform-link :href="$seesComparison ? route('platform.reconciliation') : null" class="font-medium">{{ $attention['run'] === null ? 'None yet' : $attention['run']->started_at->local()->format('M j, H:i').', '.$attention['run']->status->label() }}</x-platform-link></dd></div>
                 </dl>
             </x-ui.card>
 

@@ -9,6 +9,7 @@ use App\Modules\Companies\Models\JoinRequest;
 use App\Modules\Companies\Notifications\SomeoneAsksToJoin;
 use App\Modules\Identity\Data\MarketplaceIdentity;
 use App\Modules\Roles\Enums\CompanyPermission;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Enums\TrainingRoleKey;
 use App\Modules\Roles\Models\TrainingRole;
 use App\Modules\Roles\Services\CompanyAccess;
@@ -53,7 +54,7 @@ class AskToJoin
             // A practice can be without a manager; then Empower decides.
             $managers->isNotEmpty()
                 ? Notification::send($managers, new SomeoneAsksToJoin($company->name, 'company.invitations', $company->id))
-                : Notification::send($this->platform->admins(), new SomeoneAsksToJoin($company->name, 'platform.setups'));
+                : Notification::send($this->platform->peopleWith(PlatformPermission::Setups), new SomeoneAsksToJoin($company->name, 'platform.setups'));
 
             return $request;
         });

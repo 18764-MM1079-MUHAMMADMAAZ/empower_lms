@@ -13,6 +13,7 @@ use App\Modules\Certificates\Models\CertificateSetting;
 use App\Modules\Certificates\Services\CertificatePdf;
 use App\Modules\Integrations\Moodle\Enums\MoodleRecordKind;
 use App\Modules\Integrations\Moodle\Models\MoodleRecord;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\PictureInspector;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -260,7 +261,7 @@ class ManageCertificateDesign
 
     private function authorize(?User $by): void
     {
-        if ($by !== null && ! $this->platform->isAdmin($by)) {
+        if ($by !== null && ! $this->platform->allows($by, PlatformPermission::Certificates)) {
             throw new AuthorizationException;
         }
     }

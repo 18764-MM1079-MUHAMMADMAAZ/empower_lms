@@ -9,7 +9,9 @@ use App\Modules\Companies\Enums\JoinRequestStatus;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\JoinRequest;
 use App\Modules\Roles\Enums\CompanyPermission;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\CompanyAccess;
+use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +21,7 @@ class DecideJoinRequest
 {
     public function __construct(
         private readonly CompanyAccess $access,
+        private readonly PlatformAccess $platform,
         private readonly InviteMember $invite,
         private readonly AuditLogger $audit,
     ) {}
@@ -40,7 +43,7 @@ class DecideJoinRequest
 
     private function decide(JoinRequest $request, User $by, JoinRequestStatus $decision): void
     {
-        if (! $this->access->allows($by, $request->company_id, CompanyPermission::ManageMembers)) {
+        if (! $this->access->allows($by, $request->company_id, CompanyPermission::ManageMembers) && ! $this->platform->allows($by, PlatformPermission::Setups)) {
             throw new AuthorizationException;
         }
 

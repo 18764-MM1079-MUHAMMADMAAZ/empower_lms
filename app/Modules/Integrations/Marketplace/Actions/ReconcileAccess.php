@@ -16,6 +16,7 @@ use App\Modules\Integrations\Marketplace\Models\ReconciliationRun;
 use App\Modules\Integrations\Marketplace\Notifications\ReconciliationNeedsAttention;
 use App\Modules\Integrations\Marketplace\Services\MarketplaceClient;
 use App\Modules\Integrations\Marketplace\Services\ReconciliationPlanner;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -91,7 +92,7 @@ class ReconcileAccess
         $run->forceFill(['status' => $status, 'finished_at' => now()])->save();
 
         if (! $isDryRun && $status !== ReconciliationStatus::Completed) {
-            Notification::send($this->platform->admins(), new ReconciliationNeedsAttention($status));
+            Notification::send($this->platform->peopleWith(PlatformPermission::Reconciliation), new ReconciliationNeedsAttention($status));
         }
 
         return $run;

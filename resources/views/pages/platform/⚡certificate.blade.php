@@ -6,6 +6,7 @@ use App\Modules\Certificates\Models\CertificateDesign;
 use App\Modules\Certificates\Models\CertificateDesignVersion;
 use App\Support\PictureInspector;
 use App\Modules\Certificates\Services\CertificatePdf;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Storage;
@@ -127,14 +128,14 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
     {
         $this->notice = '';
         $this->resetErrorBag();
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Certificates), 404);
 
         return CertificateDesign::query()->findOrFail($this->designId);
     }
 
     public function render(): View
     {
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Certificates), 404);
 
         return $this->view(['design' => CertificateDesign::query()->findOrFail($this->designId), 'backgroundUrl' => $this->backgroundUrl()]);
     }

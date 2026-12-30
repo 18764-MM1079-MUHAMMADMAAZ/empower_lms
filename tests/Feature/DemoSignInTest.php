@@ -90,9 +90,18 @@ class DemoSignInTest extends TestCase
 
         $this->get('/')->assertSee('Demo sign-in');
         $this->get('/dev/sign-in')->assertOk()
-            ->assertSeeInOrder(['Sam Super Admin', 'Manages the whole LMS', 'Practice Admins', 'Alice Admin', 'Practice Admin at Demo Riverside Clinic, talkEHR', 'Learner (Provider) at Demo Lakeside Pediatrics, CareCloud', 'Carla Manager', 'Learners', 'Peter Provider'])
+            ->assertSeeInOrder(['Sam Super Admin', 'Manages the whole LMS', 'Sub-admins', 'Tina Training', 'May open: All reports, Global courses', 'Practice Admins', 'Alice Admin', 'Practice Admin at Demo Riverside Clinic, talkEHR', 'Learner (Provider) at Demo Lakeside Pediatrics, CareCloud', 'Carla Manager', 'Learners', 'Peter Provider'])
             ->assertDontSee('Real Person')
             ->assertDontSee('Nora Nurse');
+    }
+
+    public function test_the_sub_admin_opens_only_the_chosen_pages(): void
+    {
+        $this->startIn('local');
+
+        $this->signInAs($this->demo('Tina Training'))->assertRedirect(route('platform.reports'));
+        $this->get(route('platform.courses'))->assertOk();
+        $this->get(route('platform.companies'))->assertNotFound();
     }
 
     public function test_the_super_admin_opens_the_platform_pages(): void
@@ -135,7 +144,8 @@ class DemoSignInTest extends TestCase
         $this->seed(DemoSeeder::class);
         $this->assertDatabaseCount('platform_admins', 1);
         $this->assertTrue(app(PlatformAccess::class)->isAdmin($this->demo('Sam Super Admin')));
-        $this->assertSame(1, ExternalIdentity::query()->where('is_staff', true)->count());
+        $this->assertSame(['Sam Super Admin', 'Tina Training'], ExternalIdentity::query()->with('user')->where('is_staff', true)->orderBy('id')->get()->pluck('user.name')->all());
+        $this->assertFalse(app(PlatformAccess::class)->isAdmin($this->demo('Tina Training')));
 
         $this->app['env'] = 'production';
         $this->expectException(RuntimeException::class);

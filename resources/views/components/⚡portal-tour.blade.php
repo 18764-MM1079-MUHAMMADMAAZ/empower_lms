@@ -20,7 +20,7 @@ new class extends Component
     public function render(TourGuide $guide): View
     {
         return $this->view([
-            'steps' => $guide->steps($this->route),
+            'steps' => $guide->steps(auth()->user(), $this->route),
             'isSeen' => $guide->isSeen(auth()->user(), Portal::ofRoute($this->route)),
             'opensByItself' => $guide->opensByItself(auth()->user(), $this->route),
         ]);

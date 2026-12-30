@@ -8,6 +8,7 @@ use App\Modules\Integrations\Moodle\Models\MoodleExportFile;
 use App\Modules\Integrations\Moodle\Models\MoodleImport;
 use App\Modules\Integrations\Moodle\Services\ImportProgress;
 use App\Modules\Integrations\Moodle\Services\MoodleCheck;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -93,7 +94,7 @@ new #[Layout('layouts::portal'), Title('Data import')] class extends Component
 
     private function authorizeAdmin(): void
     {
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Import), 404);
     }
 
     public function render(RunImport $runner, StartImport $start, MoodleCheck $check, ImportProgress $progress): View

@@ -9,6 +9,7 @@ use App\Modules\Courses\Enums\CourseStatus;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Models\CourseCategory;
 use App\Modules\Courses\Services\CourseAccess;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -147,7 +148,7 @@ new class extends Component
             abort_unless(app(CompanyContext::class)->current()?->id === $this->companyId, 419);
         }
 
-        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId), 404);
+        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId, PlatformPermission::Courses), 404);
 
         return Course::query()->with('owner')->where('owner_company_id', $this->companyId)->findOrFail($this->courseId);
     }

@@ -8,6 +8,7 @@ use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Courses\Services\CourseAccess;
 use App\Modules\Policies\Models\Policy;
 use App\Modules\Policies\Models\PolicyVersion;
+use App\Modules\Roles\Enums\PlatformPermission;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -38,7 +39,7 @@ class PolicyFileController extends Controller
 
     private function manages(User $user, Policy $policy): bool
     {
-        return ($policy->owner_company_id === null || $policy->owner_company_id === $this->context->current()?->id) && $this->access->canManage($user, $policy->owner_company_id);
+        return ($policy->owner_company_id === null || $policy->owner_company_id === $this->context->current()?->id) && $this->access->canManage($user, $policy->owner_company_id, PlatformPermission::Policies);
     }
 
     private function send(?string $path, ?string $name): BinaryFileResponse

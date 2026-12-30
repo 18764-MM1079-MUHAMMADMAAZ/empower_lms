@@ -11,6 +11,7 @@ use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Learning\Actions\FinishCourse;
 use App\Modules\Learning\Actions\RecordLesson;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\TrainingSessions\Enums\BookingState;
 use App\Modules\TrainingSessions\Models\SessionBooking;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -32,7 +33,7 @@ class MarkAttendance
             Company::query()->sharedLock()->findOrFail($booking->enrollment()->value('company_id'));
             $enrollment = Enrollment::query()->with(['course', 'member.user', 'company'])->lockForUpdate()->findOrFail($booking->enrollment_id);
             $booking = SessionBooking::query()->with('session.lesson')->lockForUpdate()->findOrFail($booking->id);
-            $this->access->authorize($by, $booking->session->company_id);
+            $this->access->authorize($by, $booking->session->company_id, PlatformPermission::Sessions);
 
             if ($booking->session->cancelled_at !== null || ! $booking->session->hasStarted()) {
                 throw ValidationException::withMessages(['people' => $booking->session->cancelled_at !== null ? 'This session is cancelled.' : 'You can note who came once the session has begun.']);

@@ -14,6 +14,7 @@ use App\Modules\Enrollments\Enums\RuleEffect;
 use App\Modules\Enrollments\Jobs\ApplyAllRules;
 use App\Modules\Enrollments\Jobs\ApplyCompanyRules;
 use App\Modules\Enrollments\Models\CourseAssignmentRule;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Models\TrainingRole;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,7 +39,7 @@ class ManageRules
      */
     public function draft(?int $companyId, array $conditions, array $courseIds, User $by): array
     {
-        $this->access->authorize($by, $companyId);
+        $this->access->authorize($by, $companyId, PlatformPermission::Rules);
 
         if ($companyId === null && $conditions['effect'] === RuleEffect::Exclude) {
             throw ValidationException::withMessages(['ruleEffect' => 'Only a practice can leave out a course.']);
@@ -85,7 +86,7 @@ class ManageRules
     {
         DB::transaction(function () use ($rule, $isOn, $by): void {
             $rule = CourseAssignmentRule::query()->lockForUpdate()->findOrFail($rule->id);
-            $this->access->authorize($by, $rule->company_id);
+            $this->access->authorize($by, $rule->company_id, PlatformPermission::Rules);
 
             if ($rule->is_active === $isOn) {
                 return;

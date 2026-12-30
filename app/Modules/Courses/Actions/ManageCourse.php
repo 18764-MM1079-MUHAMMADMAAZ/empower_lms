@@ -11,6 +11,7 @@ use App\Modules\Courses\Data\CourseDates;
 use App\Modules\Courses\Enums\CourseStatus;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Services\CourseAccess;
+use App\Modules\Roles\Enums\PlatformPermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -27,7 +28,7 @@ class ManageCourse
      */
     public function create(?Company $owner, string $title, User $by): Course
     {
-        $this->access->authorize($by, $owner?->id);
+        $this->access->authorize($by, $owner?->id, PlatformPermission::Courses);
 
         return DB::transaction(function () use ($owner, $title, $by): Course {
             $course = (new Course)->forceFill(['owner_company_id' => $owner?->id, 'title' => trim($title)]);
@@ -106,7 +107,7 @@ class ManageCourse
     private function locked(Course $course, User $by): Course
     {
         $course = Course::query()->lockForUpdate()->findOrFail($course->id);
-        $this->access->authorize($by, $course->owner_company_id);
+        $this->access->authorize($by, $course->owner_company_id, PlatformPermission::Courses);
 
         return $course;
     }

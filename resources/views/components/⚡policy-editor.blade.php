@@ -6,6 +6,7 @@ use App\Modules\Courses\Enums\LessonType;
 use App\Modules\Courses\Services\CourseAccess;
 use App\Modules\Policies\Actions\ManagePolicy;
 use App\Modules\Policies\Models\Policy;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
@@ -99,7 +100,7 @@ new class extends Component
             abort_unless(app(CompanyContext::class)->current()?->id === $this->companyId, 419);
         }
 
-        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId), 404);
+        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId, PlatformPermission::Policies), 404);
     }
 
     public function render(): View

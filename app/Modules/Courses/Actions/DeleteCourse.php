@@ -16,6 +16,7 @@ use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Integrations\Moodle\Enums\MoodleRecordKind;
 use App\Modules\Integrations\Moodle\Models\MoodleRecord;
 use App\Modules\Quizzes\Models\Quiz;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Scorm\Models\ScormPackage;
 use App\Modules\Scorm\Services\PackageFiles;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -58,7 +59,7 @@ class DeleteCourse
                 throw new InvalidArgumentException('Only global courses can be deleted.');
             }
 
-            $this->access->authorize($by, null);
+            $this->access->authorize($by, null, PlatformPermission::Courses);
             $obstacle = $this->obstacle($course);
 
             if ($obstacle !== null) {

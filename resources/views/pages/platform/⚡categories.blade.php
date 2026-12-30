@@ -3,6 +3,7 @@
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Courses\Models\CourseCategory;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -96,7 +97,7 @@ new #[Layout('layouts::portal'), Title('Course categories')] class extends Compo
 
     private function authorizeAdmin(): void
     {
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Categories), 404);
     }
 
     public function render(): View

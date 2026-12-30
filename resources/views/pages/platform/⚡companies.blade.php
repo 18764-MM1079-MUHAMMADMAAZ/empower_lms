@@ -3,6 +3,7 @@
 use App\Modules\Companies\Enums\CompanyStatus;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Courses\Services\PracticeCourses;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\SortsTable;
 use Illuminate\Contracts\View\View;
@@ -38,7 +39,7 @@ new #[Layout('layouts::portal'), Title('All companies')] class extends Component
 
     public function render(PlatformAccess $platform, PracticeCourses $practiceCourses): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Companies), 404);
 
         $term = '%'.addcslashes(trim($this->search), '%_\\').'%';
 
@@ -57,7 +58,7 @@ new #[Layout('layouts::portal'), Title('All companies')] class extends Component
 
         $companies = $this->sorted($companies, 'id')->paginate(25);
 
-        return $this->view(['companies' => $companies, 'courses' => $practiceCourses->counts($companies->getCollection()->pluck('id')), 'sorting' => $this->sorting()]);
+        return $this->view(['seesReports' => $platform->allows(auth()->user(), PlatformPermission::Reports), 'companies' => $companies, 'courses' => $practiceCourses->counts($companies->getCollection()->pluck('id')), 'sorting' => $this->sorting()]);
     }
 };
 ?>
@@ -89,7 +90,7 @@ new #[Layout('layouts::portal'), Title('All companies')] class extends Component
                         <td>{{ $company->external_practice_id }}</td>
                     @endif
                     <td>{{ $company->state_code ?? '–' }}</td>
-                    <td class="num">@if ($company->members_count > 0)<a href="{{ route('platform.reports', ['practice' => $company->name]) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ number_format($company->members_count) }}<span class="sr-only"> people of {{ $company->name }}</span></a>@else 0 @endif</td>
+                    <td class="num">@if ($company->members_count > 0)<x-platform-link :href="$seesReports ? route('platform.reports', ['practice' => $company->name]) : null" class="font-medium">{{ number_format($company->members_count) }}<span class="sr-only"> people of {{ $company->name }}</span></x-platform-link>@else 0 @endif</td>
                     <td class="num">{{ $courses[$company->id] }}</td>
                     <td><x-ui.badge :tone="$company->has_training ? 'success' : 'neutral'">{{ $company->has_training ? 'Active' : 'None' }}</x-ui.badge></td>
                     <td><x-ui.badge :tone="$company->status === CompanyStatus::Active ? 'success' : 'danger'">{{ $company->status === CompanyStatus::Active ? 'Active' : 'Suspended' }}</x-ui.badge></td>

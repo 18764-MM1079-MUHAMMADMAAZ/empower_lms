@@ -18,6 +18,7 @@ use App\Modules\Courses\Services\LessonFileInspector;
 use App\Modules\Courses\Services\LessonText;
 use App\Modules\Learning\Jobs\FinishDoneCourses;
 use App\Modules\Quizzes\Services\QuizWriter;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Scorm\Models\ScormPackage;
 use App\Modules\Scorm\Services\PackageFiles;
 use App\Modules\TrainingSessions\Models\TrainingSession;
@@ -103,7 +104,7 @@ class ManageContent
     public function saveLesson(CourseSection $section, ?Lesson $lesson, LessonDraft $draft, User $by): Lesson
     {
         // Before looking at the upload: only an editor may have files examined and stored.
-        $this->access->authorize($by, $section->course()->firstOrFail()->owner_company_id);
+        $this->access->authorize($by, $section->course()->firstOrFail()->owner_company_id, PlatformPermission::Courses);
         $type = $lesson?->type ?? $draft->type;
         $content = $this->content($type, $draft);
         $quiz = $type === LessonType::Quiz ? $this->quizzes->check($draft->quiz ?? []) : null;
@@ -209,7 +210,7 @@ class ManageContent
     {
         return DB::transaction(function () use ($courseId, $by, $change): mixed {
             $course = Course::query()->lockForUpdate()->findOrFail($courseId);
-            $this->access->authorize($by, $course->owner_company_id);
+            $this->access->authorize($by, $course->owner_company_id, PlatformPermission::Courses);
 
             return $change($course);
         });

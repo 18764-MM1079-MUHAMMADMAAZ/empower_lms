@@ -20,6 +20,9 @@
                                     @if ($title === 'Super Admin')
                                         <p class="text-empower-subtle">Manages the whole LMS</p>
                                     @endif
+                                    @if ($person['pages'] !== [])
+                                        <p class="text-empower-subtle">May open: {{ implode(', ', $person['pages']) }}</p>
+                                    @endif
                                     @foreach ($person['places'] as $place)
                                         <p class="text-empower-subtle">{{ $place }}</p>
                                     @endforeach

@@ -8,7 +8,9 @@ use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Identity\Models\ExternalIdentity;
 use App\Modules\Roles\Actions\ChangeAccessRole;
 use App\Modules\Roles\Actions\ChangePlatformAdmin;
+use App\Modules\Roles\Actions\ManageSubAdmin;
 use App\Modules\Roles\Enums\AccessRole;
+use App\Modules\Roles\Enums\PlatformPermission;
 
 /** Needs ReferenceDataSeeder. */
 trait CreatesMembers
@@ -28,7 +30,16 @@ trait CreatesMembers
     {
         $user = User::factory()->create();
         ExternalIdentity::factory()->for($user)->create(['is_staff' => $isStaff]);
-        app(ChangePlatformAdmin::class)->grant($user, by: null);
+        app(ChangePlatformAdmin::class)->grant($user);
+
+        return $user;
+    }
+
+    protected function subAdmin(PlatformPermission ...$permissions): User
+    {
+        $user = User::factory()->create();
+        ExternalIdentity::factory()->for($user)->create(['is_staff' => true]);
+        app(ManageSubAdmin::class)->add($user, array_column($permissions, 'value'), $this->platformAdmin());
 
         return $user;
     }

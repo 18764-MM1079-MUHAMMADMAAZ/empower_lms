@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Identity\Enums\UserStatus;
 use App\Modules\Roles\Enums\AccessRole;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\CompanyAccess;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
@@ -37,14 +38,16 @@ class DemoSignInController extends Controller
                 'name' => $user->name,
                 'group' => match (true) {
                     $this->platform->isAdmin($user) => 'Super Admin',
+                    $this->platform->home($user) !== null => 'Sub-admins',
                     $user->memberships->contains($this->isAdmin(...)) => 'Practice Admins',
                     default => 'Learners',
                 },
                 'places' => $user->memberships->map($this->describe(...))->all(),
+                'pages' => array_map(fn (PlatformPermission $permission): string => $permission->label(), $this->platform->isAdmin($user) ? [] : $this->platform->permissions($user)),
             ])
             ->groupBy('group');
 
-        return view('dev.sign-in', ['groups' => collect(['Super Admin', 'Practice Admins', 'Learners'])->flip()->map(fn (int $order, string $group) => $people->get($group, []))->filter(fn ($group): bool => count($group) > 0)]);
+        return view('dev.sign-in', ['groups' => collect(['Super Admin', 'Sub-admins', 'Practice Admins', 'Learners'])->flip()->map(fn (int $order, string $group) => $people->get($group, []))->filter(fn ($group): bool => count($group) > 0)]);
     }
 
     public function signIn(Request $request): RedirectResponse
@@ -57,7 +60,7 @@ class DemoSignInController extends Controller
         $request->session()->invalidate();
         Auth::login($user);
 
-        return redirect()->route($this->platform->isAdmin($user) ? 'platform.overview' : 'dashboard');
+        return redirect()->route($this->platform->home($user) ?? 'dashboard');
     }
 
     private function ensureLocal(Request $request): void

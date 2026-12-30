@@ -7,6 +7,7 @@ use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Quizzes\Models\Quiz;
 use App\Modules\Quizzes\Models\QuizSetting;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +28,7 @@ class ChangeQuizSettings
      */
     public function handle(string $maxLeaves, User $by): void
     {
-        if (! $this->platform->isAdmin($by)) {
+        if (! $this->platform->allows($by, PlatformPermission::Courses)) {
             throw new AuthorizationException;
         }
 

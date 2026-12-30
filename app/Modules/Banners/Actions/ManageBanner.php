@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Banners\Models\Banner;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\PictureInspector;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -160,7 +161,7 @@ class ManageBanner
 
     private function authorize(?User $by): void
     {
-        if ($by !== null && ! $this->platform->isAdmin($by)) {
+        if ($by !== null && ! $this->platform->allows($by, PlatformPermission::Banners)) {
             throw new AuthorizationException;
         }
     }

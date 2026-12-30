@@ -8,6 +8,7 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Integrations\Marketplace\Enums\WebhookStatus;
 use App\Modules\Integrations\Marketplace\Jobs\ProcessWebhookEvent;
 use App\Modules\Integrations\Marketplace\Models\WebhookEvent;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ class RetryWebhookEvent
     /** @throws AuthorizationException */
     public function handle(WebhookEvent $event, User $by): void
     {
-        if (! $this->platform->isAdmin($by)) {
+        if (! $this->platform->allows($by, PlatformPermission::Events)) {
             throw new AuthorizationException;
         }
 

@@ -105,6 +105,9 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::livewire('/certificates/{design}', 'pages::platform.certificate')->name('certificate')->whereNumber('design');
         Route::get('/certificate-backgrounds/{version}', [CertificateController::class, 'background'])->name('certificate.background')->whereNumber('version');
         Route::livewire('/banners', 'pages::platform.banners')->name('banners');
+        Route::livewire('/sub-admins', 'pages::platform.sub-admins')->name('sub-admins');
+        Route::livewire('/sub-admins/new', 'pages::platform.sub-admin')->name('sub-admin.new');
+        Route::livewire('/sub-admins/{subAdmin}', 'pages::platform.sub-admin')->name('sub-admin')->whereNumber('subAdmin');
         Route::livewire('/roles', 'pages::platform.roles')->name('roles');
         Route::livewire('/roles/{role}', 'pages::platform.role')->name('role');
         Route::livewire('/permissions', 'pages::platform.permissions')->name('permissions');

@@ -6,6 +6,7 @@ use App\Modules\Courses\Models\Course;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Quizzes\Actions\ChangeQuizSettings;
 use App\Modules\Quizzes\Models\QuizSetting;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\SortsTable;
 use Illuminate\Contracts\View\View;
@@ -52,7 +53,7 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
 
     public function saveQuizRules(ChangeQuizSettings $change): void
     {
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Courses), 404);
         $this->resetErrorBag();
         $this->notice = '';
         $change->handle($this->maxLeaves, auth()->user());
@@ -62,7 +63,7 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
 
     public function delete(int $courseId, DeleteCourse $delete): void
     {
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Courses), 404);
         $this->resetErrorBag();
         $this->notice = '';
         $course = Course::query()->whereNull('owner_company_id')->findOrFail($courseId);
@@ -72,7 +73,7 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
 
     public function render(PlatformAccess $platform): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Courses), 404);
 
         $courses = Course::query()->with('category')->addSelect(['courses.*', 'is_used' => Enrollment::query()->selectRaw('1')->whereColumn('course_id', 'courses.id')->limit(1)])->whereNull('owner_company_id')->where('title', 'like', '%'.addcslashes(trim($this->search), '%_\\').'%');
 

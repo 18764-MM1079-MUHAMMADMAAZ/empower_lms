@@ -10,6 +10,7 @@ use App\Modules\Integrations\Moodle\Notifications\ImportEnded;
 use App\Modules\Integrations\Moodle\Services\ExportReader;
 use App\Modules\Integrations\Moodle\Services\ImportLock;
 use App\Modules\Integrations\Moodle\Services\ImportProgress;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Support\Str;
 use PDOException;
@@ -64,7 +65,7 @@ class RunImport
     private function run(MoodleImport $import): array
     {
         try {
-            if (! $this->platform->isAdmin($import->starter)) {
+            if (! $this->platform->allows($import->starter, PlatformPermission::Import)) {
                 throw new RuntimeException('Whoever started this is no longer a platform admin.');
             }
 

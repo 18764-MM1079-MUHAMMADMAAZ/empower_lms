@@ -4,6 +4,8 @@ use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Services\CourseAccess;
 use App\Modules\Feedback\Models\CourseFeedback;
+use App\Modules\Roles\Enums\PlatformPermission;
+use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -20,12 +22,13 @@ new class extends Component
     public function render(CourseAccess $access): View
     {
         abort_if($this->companyId !== null && app(CompanyContext::class)->current()?->id !== $this->companyId, 419);
-        abort_unless($access->canManage(auth()->user(), $this->companyId), 404);
+        abort_unless($access->canManage(auth()->user(), $this->companyId, PlatformPermission::Courses), 404);
         $course = Course::query()->where('owner_company_id', $this->companyId)->findOrFail($this->courseId);
         $feedback = CourseFeedback::query()->where('course_id', $course->id);
 
         return $this->view([
             'asks' => $course->asks_feedback,
+            'seesReports' => $this->companyId !== null || app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Reports),
             'totals' => $feedback->clone()->toBase()->selectRaw('count(*) as answers, avg(usefulness) as usefulness, avg(clarity) as clarity')->first(),
             'comments' => $feedback->clone()->whereNotNull('comment')->orderByDesc('given_on')->orderByDesc('id')->limit(5)->pluck('comment', 'id'),
         ]);
@@ -53,7 +56,7 @@ new class extends Component
                     </ul>
                 </div>
             @endif
-            <div><x-ui.button variant="secondary" :href="route($companyId === null ? 'platform.reports' : 'company.reports', ['report' => 'feedback', 'courseId' => $courseId])" wire:navigate>All answers</x-ui.button></div>
+            @if ($seesReports)<div><x-ui.button variant="secondary" :href="route($companyId === null ? 'platform.reports' : 'company.reports', ['report' => 'feedback', 'courseId' => $courseId])" wire:navigate>All answers</x-ui.button></div>@endif
         @endif
     </x-ui.card>
 </div>

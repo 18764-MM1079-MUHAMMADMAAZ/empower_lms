@@ -11,6 +11,7 @@ use App\Modules\Certificates\Services\CertificateNumber;
 use App\Modules\Certificates\Services\CertificatePdf;
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Departments\Services\PeopleAccess;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,6 +66,6 @@ class CertificateController extends Controller
     {
         return $certificate->user_id === $user->id
             || ($this->context->current()?->id === $certificate->company_id && $this->people->reportable($user, $certificate->company_id)->where('user_id', $certificate->user_id)->exists())
-            || $this->platform->isAdmin($user);
+            || $this->platform->allows($user, PlatformPermission::Reports);
     }
 }

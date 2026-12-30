@@ -11,6 +11,7 @@ use App\Modules\Enrollments\Enums\EnrollmentStatus;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Learning\Models\LessonProgress;
 use App\Modules\Learning\Services\OpenCourse;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\TrainingSessions\Enums\BookingState;
 use App\Modules\TrainingSessions\Enums\SessionNews;
 use App\Modules\TrainingSessions\Models\SessionBooking;
@@ -75,7 +76,7 @@ class BookSession
     public function add(TrainingSession $session, ?int $companyId, array $enrollmentIds, User $by): void
     {
         DB::transaction(function () use ($session, $companyId, $enrollmentIds, $by): void {
-            $this->access->authorize($by, $companyId);
+            $this->access->authorize($by, $companyId, PlatformPermission::Sessions);
             $enrollments = $this->candidates($session, $companyId)->whereKey($enrollmentIds)->orderBy('id')->lockForUpdate()->get();
             $session = TrainingSession::query()->when($companyId !== null, fn (Builder $open) => $open->openTo($companyId))->lockForUpdate()->findOrFail($session->id);
 
@@ -96,7 +97,7 @@ class BookSession
     public function remove(SessionBooking $booking, ?int $companyId, User $by): void
     {
         DB::transaction(function () use ($booking, $companyId, $by): void {
-            $this->access->authorize($by, $companyId);
+            $this->access->authorize($by, $companyId, PlatformPermission::Sessions);
             $enrollment = Enrollment::query()->when($companyId !== null, fn (Builder $own) => $own->where('company_id', $companyId))->lockForUpdate()->findOrFail($booking->enrollment_id);
             $booking = SessionBooking::query()->with('session')->lockForUpdate()->findOrFail($booking->id);
 

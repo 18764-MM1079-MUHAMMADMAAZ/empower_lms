@@ -13,7 +13,9 @@ use App\Modules\Companies\Models\Company;
 use App\Modules\Roles\Actions\ChangeAccessRole;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\CompanyAccess;
+use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +25,7 @@ class DecideRoleRequest
 {
     public function __construct(
         private readonly CompanyAccess $access,
+        private readonly PlatformAccess $platform,
         private readonly ChangeAccessRole $roles,
         private readonly AuditLogger $audit,
     ) {}
@@ -62,7 +65,7 @@ class DecideRoleRequest
 
             $mayDecide = $decision === RoleRequestStatus::Cancelled
                 ? $isOwn
-                : ! $isOwn && $this->access->allows($by, $request->company_id, CompanyPermission::ManageRoles);
+                : ! $isOwn && ($this->access->allows($by, $request->company_id, CompanyPermission::ManageRoles) || $this->platform->allows($by, PlatformPermission::Approvals));
 
             if (! $mayDecide) {
                 throw new AuthorizationException('You cannot decide this request.');

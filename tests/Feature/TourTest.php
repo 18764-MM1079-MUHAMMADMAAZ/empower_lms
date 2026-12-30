@@ -21,7 +21,8 @@ class TourTest extends TestCase
 
     public function test_every_page_of_the_portals_has_a_tour_and_every_step_an_element(): void
     {
-        $guide = new TourGuide;
+        $this->seed(ReferenceDataSeeder::class);
+        [$guide, $user] = [app(TourGuide::class), $this->platformAdmin()];
         $pages = collect(Route::getRoutes()->getRoutes())->filter(fn (RouteDefinition $route): bool => in_array('GET', $route->methods(), true) && in_array('auth', $route->gatherMiddleware(), true) && isset($route->action['livewire_component']) && $route->getName() !== null);
         $this->assertGreaterThan(30, $pages->count());
         $views = collect(File::allFiles(resource_path('views')))->map->getContents()->implode("\n");
@@ -31,7 +32,7 @@ class TourTest extends TestCase
         foreach ($pages as $page) {
             $this->assertTrue($guide->has($page->getName()), $page->getName());
 
-            foreach ($guide->steps($page->getName()) as $step) {
+            foreach ($guide->steps($user, $page->getName()) as $step) {
                 $this->assertTrue($step['target'] === null || preg_match("/data-tour(=\"|' => '){$step['target']}[\"']/", $views) === 1, "{$page->getName()}: {$step['target']}");
             }
         }

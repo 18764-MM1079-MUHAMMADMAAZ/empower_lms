@@ -10,6 +10,7 @@ use App\Modules\Integrations\Marketplace\Services\SystemStatus;
 use App\Modules\Reports\Enums\Period;
 use App\Modules\Reports\Services\Overview;
 use App\Modules\Reports\Services\PlatformCharts;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -28,7 +29,11 @@ new #[Layout('layouts::portal'), Title('Platform overview')] class extends Compo
 
     public function render(PlatformAccess $platform, Overview $overview, PlatformCharts $charts, SystemStatus $system): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Overview), 404);
+
+        $mine = $platform->permissions(auth()->user());
+        // Null for a page that is not theirs: the number stays, the link goes.
+        $link = fn (PlatformPermission $page, array $parameters = []): ?string => in_array($page, $mine, true) ? route($page->route(), $parameters) : null;
 
         $period = Period::tryFrom($this->period) ?? Period::Months;
         $by = in_array($this->by, ['courses', 'roles'], true) ? $this->by : 'practices';
@@ -40,50 +45,54 @@ new #[Layout('layouts::portal'), Title('Platform overview')] class extends Compo
 
         return $this->view([
             'numbers' => $numbers, 'standing' => $standing, 'hasTraining' => $hasTraining, 'lately' => $charts->lately(),
-            'tasks' => $this->tasks($system, $ending->where('days', '<=', 30)->count()),
-            'steps' => $hasTraining ? [] : $this->firstSteps($numbers),
+            'tasks' => $this->tasks($link, $system, $ending->where('days', '<=', 30)->count()),
+            'steps' => $hasTraining ? [] : $this->firstSteps($link, $numbers),
             'chosenPeriod' => $period, 'activity' => $hasTraining ? $charts->activity($period) : null,
             'chosenList' => $by, 'rows' => match (true) {
                 ! $hasTraining => collect(),
-                $by === 'courses' => $charts->courses()->map(fn (array $course): array => [...$course, 'href' => route('platform.reports', ['report' => 'enrollments', 'courseId' => $course['id']])]),
+                $by === 'courses' => $charts->courses()->map(fn (array $course): array => [...$course, 'href' => $link(PlatformPermission::Reports, ['report' => 'enrollments', 'courseId' => $course['id']])]),
                 $by === 'roles' => $charts->trainingRoles(),
-                default => $overview->practicesBehind()->map(fn (array $practice): array => [...$practice, 'href' => route('platform.reports', ['report' => 'unfinished', 'practice' => $practice['name']])]),
+                default => $overview->practicesBehind()->map(fn (array $practice): array => [...$practice, 'href' => $link(PlatformPermission::Reports, ['report' => 'unfinished', 'practice' => $practice['name']])]),
             },
-            'latest' => $charts->latestCertificates(),
+            'latest' => $charts->latestCertificates(), 'link' => $link,
             'partners' => $charts->partners(), 'states' => $charts->states(), 'ending' => $ending,
         ]);
     }
 
-    /** @return list<array{href: string, label: string, text: string, count: int}> what waits for a decision */
-    private function tasks(SystemStatus $system, int $packagesEnding): array
+    /**
+     * @param  Closure(PlatformPermission, array<string, mixed>=): ?string  $link
+     * @return list<array{href: string, label: string, text: string, count: int}> what waits for a decision, as far as this person can decide it
+     */
+    private function tasks(Closure $link, SystemStatus $system, int $packagesEnding): array
     {
         $attention = $system->attention();
         $comparison = $attention['run'];
         $isUnsettled = $comparison !== null && ! in_array($comparison->status, [ReconciliationStatus::Completed, ReconciliationStatus::Running], true);
 
         return array_values(array_filter([
-            ['href' => route('platform.approvals'), 'label' => 'Role requests to decide', 'text' => 'Their practice has no admin who could.', 'count' => RoleRequest::query()->where('status', RoleRequestStatus::Pending)->count()],
-            ['href' => route('platform.setups'), 'label' => 'Account setups that failed', 'text' => 'These people are waiting to get in.', 'count' => $attention['setups']],
-            ['href' => route('platform.companies', ['only' => 'not-linked']), 'label' => 'Practices not linked to the Marketplace', 'text' => 'Nobody can sign in to them yet.', 'count' => Company::query()->whereNull('external_practice_id')->count()],
+            ['href' => $link(PlatformPermission::Approvals), 'label' => 'Role requests to decide', 'text' => 'Their practice has no admin who could.', 'count' => RoleRequest::query()->where('status', RoleRequestStatus::Pending)->count()],
+            ['href' => $link(PlatformPermission::Setups), 'label' => 'Account setups that failed', 'text' => 'These people are waiting to get in.', 'count' => $attention['setups']],
+            ['href' => $link(PlatformPermission::Companies, ['only' => 'not-linked']), 'label' => 'Practices not linked to the Marketplace', 'text' => 'Nobody can sign in to them yet.', 'count' => Company::query()->whereNull('external_practice_id')->count()],
             ['href' => '#packages', 'label' => 'Training packages that end within 30 days', 'text' => 'These practices lose their training unless they buy again.', 'count' => $packagesEnding],
-            ['href' => route('platform.events'), 'label' => 'Marketplace events that failed', 'text' => 'Access may be out of date.', 'count' => $attention['events']],
-            ['href' => route('platform.reconciliation'), 'label' => 'Marketplace comparison: '.($comparison === null ? '' : str($comparison->status->label())->lcfirst()), 'text' => 'The nightly check of who has access did not end as it should.', 'count' => (int) $isUnsettled],
-        ], fn (array $task): bool => $task['count'] > 0));
+            ['href' => $link(PlatformPermission::Events), 'label' => 'Marketplace events that failed', 'text' => 'Access may be out of date.', 'count' => $attention['events']],
+            ['href' => $link(PlatformPermission::Reconciliation), 'label' => 'Marketplace comparison: '.($comparison === null ? '' : str($comparison->status->label())->lcfirst()), 'text' => 'The nightly check of who has access did not end as it should.', 'count' => (int) $isUnsettled],
+        ], fn (array $task): bool => $task['count'] > 0 && $task['href'] !== null));
     }
 
     /**
+     * @param  Closure(PlatformPermission, array<string, mixed>=): ?string  $link
      * @param  array<string, int>  $numbers
-     * @return list<array{isDone: bool, label: string, text: string, href: string, action: string}>
+     * @return list<array{isDone: bool, label: string, text: string, href: string|null, action: string}>
      */
-    private function firstSteps(array $numbers): array
+    private function firstSteps(Closure $link, array $numbers): array
     {
         $courses = Course::query()->whereNull('owner_company_id')->where('status', CourseStatus::Published)->count();
 
         return [
-            ['isDone' => $numbers['Active practices'] > 0, 'label' => 'Practices are here', 'text' => 'They come from the Marketplace, or from Moodle through the data import.', 'href' => route('platform.companies'), 'action' => 'See companies'],
-            ['isDone' => $numbers['With a training package'] > 0, 'label' => 'A practice has a training package', 'text' => 'It is bought in the Marketplace and arrives here by itself.', 'href' => route('platform.companies', ['only' => 'package']), 'action' => 'See who has one'],
-            ['isDone' => $courses > 0, 'label' => 'A global course is published', 'text' => 'Create a course, add its lessons and publish it.', 'href' => route('platform.courses'), 'action' => 'Go to courses'],
-            ['isDone' => false, 'label' => 'People are enrolled', 'text' => 'Practice Admins enroll their people, or a rule does it for all practices.', 'href' => route('platform.rules'), 'action' => 'Set up a rule'],
+            ['isDone' => $numbers['Active practices'] > 0, 'label' => 'Practices are here', 'text' => 'They come from the Marketplace, or from Moodle through the data import.', 'href' => $link(PlatformPermission::Companies), 'action' => 'See companies'],
+            ['isDone' => $numbers['With a training package'] > 0, 'label' => 'A practice has a training package', 'text' => 'It is bought in the Marketplace and arrives here by itself.', 'href' => $link(PlatformPermission::Companies, ['only' => 'package']), 'action' => 'See who has one'],
+            ['isDone' => $courses > 0, 'label' => 'A global course is published', 'text' => 'Create a course, add its lessons and publish it.', 'href' => $link(PlatformPermission::Courses), 'action' => 'Go to courses'],
+            ['isDone' => false, 'label' => 'People are enrolled', 'text' => 'Practice Admins enroll their people, or a rule does it for all practices.', 'href' => $link(PlatformPermission::Rules), 'action' => 'Set up a rule'],
         ];
     }
 };
@@ -96,7 +105,7 @@ new #[Layout('layouts::portal'), Title('Platform overview')] class extends Compo
 
 <div class="flex flex-col gap-8">
     <x-ui.page-header title="Platform overview" description="How training is going in all practices, and what needs you.">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.reports')" wire:navigate>All reports</x-ui.button></x-slot:actions>
+        <x-slot:actions>@if ($link(PlatformPermission::Reports) !== null)<x-ui.button variant="secondary" :href="$link(PlatformPermission::Reports)" wire:navigate>All reports</x-ui.button>@endif </x-slot:actions>
     </x-ui.page-header>
 
     <section data-tour="tasks" aria-labelledby="attention" class="flex flex-col gap-3">
@@ -122,10 +131,10 @@ new #[Layout('layouts::portal'), Title('Platform overview')] class extends Compo
     </section>
 
     <section aria-label="In numbers" data-tour="numbers" class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-empower-border bg-empower-border xl:grid-cols-4">
-        <x-ui.tile label="Active practices" :value="$numbers['Active practices']" icon="companies" :href="route('platform.companies')" :note="number_format($numbers['With a training package']).' with a training package'" />
-        <x-ui.tile label="Active people" :value="$numbers['Active people']" icon="people" :href="route('platform.reports')" :note="$lately['joined'] === 0 ? 'Nobody new in the last 30 days' : number_format($lately['joined']).' new in the last 30 days'" />
-        <x-ui.tile label="Unfinished courses" :value="$numbers['Unfinished courses']" icon="courses" :href="route('platform.reports', ['report' => 'unfinished'])" :note="$all === 0 ? 'Nobody is enrolled yet' : 'of '.number_format($all).' enrollments'" />
-        <x-ui.tile label="Certificates" :value="$numbers['Certificates']" icon="certificates" :href="route('platform.reports', ['report' => 'certificates'])" :note="$lately['certificates'] === 0 ? 'None in the last 30 days' : number_format($lately['certificates']).' in the last 30 days'" />
+        <x-ui.tile label="Active practices" :value="$numbers['Active practices']" icon="companies" :href="$link(PlatformPermission::Companies)" :note="number_format($numbers['With a training package']).' with a training package'" />
+        <x-ui.tile label="Active people" :value="$numbers['Active people']" icon="people" :href="$link(PlatformPermission::Reports)" :note="$lately['joined'] === 0 ? 'Nobody new in the last 30 days' : number_format($lately['joined']).' new in the last 30 days'" />
+        <x-ui.tile label="Unfinished courses" :value="$numbers['Unfinished courses']" icon="courses" :href="$link(PlatformPermission::Reports, ['report' => 'unfinished'])" :note="$all === 0 ? 'Nobody is enrolled yet' : 'of '.number_format($all).' enrollments'" />
+        <x-ui.tile label="Certificates" :value="$numbers['Certificates']" icon="certificates" :href="$link(PlatformPermission::Reports, ['report' => 'certificates'])" :note="$lately['certificates'] === 0 ? 'None in the last 30 days' : number_format($lately['certificates']).' in the last 30 days'" />
     </section>
 
     @if (! $hasTraining)
@@ -137,7 +146,7 @@ new #[Layout('layouts::portal'), Title('Platform overview')] class extends Compo
                     <li wire:key="step-{{ $loop->index }}" class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 last:pb-0">
                         <x-ui.check :is-done="$step['isDone']" />
                         <span class="min-w-0 flex-1 basis-56"><span class="font-medium text-navy">{{ $step['label'] }}</span><span class="sr-only">{{ $step['isDone'] ? ' (done)' : ' (still to do)' }}</span><span class="block text-empower-subtle">{{ $step['text'] }}</span></span>
-                        <x-ui.button :variant="$step['isDone'] ? 'ghost' : 'secondary'" is-small :href="$step['href']" wire:navigate>{{ $step['action'] }}</x-ui.button>
+                        @if ($step['href'] !== null)<x-ui.button :variant="$step['isDone'] ? 'ghost' : 'secondary'" is-small :href="$step['href']" wire:navigate>{{ $step['action'] }}</x-ui.button>@endif
                     </li>
                 @endforeach
             </ol>
@@ -234,12 +243,12 @@ new #[Layout('layouts::portal'), Title('Platform overview')] class extends Compo
                         <ul class="divide-y divide-empower-border text-sm">
                             @foreach ($ending->take(5) as $package)
                                 <li wire:key="ending-{{ $loop->index }}" class="flex items-baseline justify-between gap-4 py-2">
-                                    <a href="{{ route('platform.companies', ['search' => $package['name']]) }}" wire:navigate class="min-w-0 font-medium break-words text-accent-dark hover:underline">{{ $package['name'] }}</a>
+                                    <x-platform-link :href="$link(PlatformPermission::Companies, ['search' => $package['name']])" class="min-w-0 font-medium break-words">{{ $package['name'] }}</x-platform-link>
                                     <span class="shrink-0 text-right"><x-ui.badge :tone="$package['days'] <= 14 ? 'danger' : ($package['days'] <= 30 ? 'warning' : 'neutral')">{{ $package['days'] === 0 ? 'Today' : $package['days'].' '.Str::plural('day', $package['days']) }}</x-ui.badge><span class="block text-xs text-empower-subtle">{{ $package['ends']->local()->format('M j, Y') }}</span></span>
                                 </li>
                             @endforeach
                         </ul>
-                        @if ($ending->count() > 5)<a href="{{ route('platform.reports', ['report' => 'packages']) }}" wire:navigate class="text-sm font-medium text-accent-dark hover:underline">See all {{ $ending->count() }} in the report</a>@endif
+                        @if ($ending->count() > 5 && $link(PlatformPermission::Reports) !== null)<a href="{{ $link(PlatformPermission::Reports, ['report' => 'packages']) }}" wire:navigate class="text-sm font-medium text-accent-dark hover:underline">See all {{ $ending->count() }} in the report</a>@endif
                     @endif
                 </div>
             </x-ui.card>

@@ -3,6 +3,7 @@
 use App\Modules\Certificates\Actions\ManageCertificateDesign;
 use App\Modules\Certificates\Models\CertificateDesign;
 use App\Modules\Certificates\Models\CertificateSetting;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
@@ -63,12 +64,12 @@ new #[Layout('layouts::portal'), Title('Certificate designs')] class extends Com
     {
         $this->notice = '';
         $this->resetErrorBag();
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Certificates), 404);
     }
 
     public function render(): View
     {
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Certificates), 404);
         $designs = CertificateDesign::query()->with('currentVersion')->withCount('courses')->orderBy('name')->get();
 
         return $this->view(['designs' => $designs, 'standardId' => CertificateSetting::current()->standard_design_id]);

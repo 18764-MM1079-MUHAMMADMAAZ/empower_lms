@@ -3,6 +3,7 @@
 use App\Modules\Integrations\Marketplace\Actions\RetryWebhookEvent;
 use App\Modules\Integrations\Marketplace\Enums\WebhookStatus;
 use App\Modules\Integrations\Marketplace\Models\WebhookEvent;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -30,7 +31,7 @@ new #[Layout('layouts::portal'), Title('Marketplace events')] class extends Comp
 
     public function render(PlatformAccess $platform): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Events), 404);
 
         return $this->view([
             'events' => WebhookEvent::query()->select(['id', 'external_event_id', 'type', 'reason', 'status', 'attempts', 'last_error', 'received_at', 'processed_at', 'updated_at'])

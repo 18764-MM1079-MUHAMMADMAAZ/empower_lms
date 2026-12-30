@@ -4,6 +4,7 @@ use App\Modules\Approvals\Actions\DecideRoleRequest;
 use App\Modules\Approvals\Enums\RoleRequestStatus;
 use App\Modules\Approvals\Models\RoleRequest;
 use App\Modules\Companies\Services\CompanyContext;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\CompanyAccess;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
@@ -66,7 +67,7 @@ new class extends Component
     private function requests(): Builder
     {
         if ($this->companyId === null) {
-            abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+            abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Approvals), 404);
 
             return RoleRequest::query();
         }

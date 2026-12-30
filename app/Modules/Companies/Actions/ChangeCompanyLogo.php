@@ -7,6 +7,7 @@ use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Roles\Enums\CompanyPermission;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\CompanyAccess;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\PictureInspector;
@@ -29,7 +30,7 @@ class ChangeCompanyLogo
 
     public function mayChange(User $user, int $companyId): bool
     {
-        return $this->platform->isAdmin($user) || $this->access->allows($user, $companyId, CompanyPermission::ManageMembers);
+        return $this->platform->allows($user, PlatformPermission::Companies) || $this->access->allows($user, $companyId, CompanyPermission::ManageMembers);
     }
 
     /**

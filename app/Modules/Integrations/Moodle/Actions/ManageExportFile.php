@@ -8,6 +8,7 @@ use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Integrations\Moodle\Models\MoodleExportFile;
 use App\Modules\Integrations\Moodle\Models\MoodleImport;
 use App\Modules\Integrations\Moodle\Services\ExportReader;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -67,7 +68,7 @@ class ManageExportFile
 
     private function authorize(User $by): void
     {
-        if (! $this->platform->isAdmin($by)) {
+        if (! $this->platform->allows($by, PlatformPermission::Import)) {
             throw new AuthorizationException;
         }
 

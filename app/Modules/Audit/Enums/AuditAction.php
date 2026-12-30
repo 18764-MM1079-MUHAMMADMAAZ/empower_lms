@@ -82,6 +82,9 @@ enum AuditAction: string
     case BannerDeleted = 'banner.deleted';
     case PlatformAdminGranted = 'platform_admin.granted';
     case PlatformAdminRevoked = 'platform_admin.revoked';
+    case SubAdminGranted = 'sub_admin.granted';
+    case SubAdminChanged = 'sub_admin.changed';
+    case SubAdminRevoked = 'sub_admin.revoked';
 
     /** "role_request.approved" becomes "Role request: approved". */
     public function label(): string

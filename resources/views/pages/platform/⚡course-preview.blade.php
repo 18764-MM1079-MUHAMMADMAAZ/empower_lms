@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Courses\Models\Course;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -20,7 +21,7 @@ new #[Layout('layouts::portal'), Title('Course preview')] class extends Componen
 
     public function render(PlatformAccess $platform): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Courses), 404);
         $course = Course::query()->whereNull('owner_company_id')->findOrFail($this->courseId);
 
         return $this->view(['course' => $course, 'sections' => $course->sections()->with(['lessons.file', 'lessons.quiz.questions'])->get()]);

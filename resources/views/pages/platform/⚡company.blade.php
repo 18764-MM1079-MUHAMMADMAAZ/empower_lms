@@ -8,6 +8,7 @@ use App\Modules\Courses\Enums\CourseStatus;
 use App\Modules\Courses\Models\CompanyCourse;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Services\PracticeCourses;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
@@ -86,7 +87,7 @@ new #[Layout('layouts::portal'), Title('Practice')] class extends Component
     /** Every action starts here. */
     private function company(): Company
     {
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Companies), 404);
         $this->notice = '';
         $this->resetErrorBag();
 
@@ -100,13 +101,15 @@ new #[Layout('layouts::portal'), Title('Practice')] class extends Component
 
     public function render(PlatformAccess $platform, PracticeCourses $practiceCourses): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Companies), 404);
 
         $company = Company::query()->withCount('members')->withExists(['entitlements as has_training' => fn ($entitlement) => $entitlement->effective()])->findOrFail($this->companyId);
         $all = $practiceCourses->of($company);
 
         return $this->view([
             'company' => $company,
+            'seesReports' => $platform->allows(auth()->user(), PlatformPermission::Reports),
+            'seesCourses' => $platform->allows(auth()->user(), PlatformPermission::Courses),
             'all' => $all,
             'courses' => match ($this->show) {
                 'assigned' => $all->filter(fn (PracticeCourse $row): bool => $row->isAssigned),
@@ -130,7 +133,7 @@ new #[Layout('layouts::portal'), Title('Practice')] class extends Component
         <dl class="grid grid-cols-2 gap-x-8 gap-y-4 text-sm lg:grid-cols-5">
             <div class="flex flex-col gap-1"><dt class="text-xs text-empower-subtle">Practice ID</dt><dd class="font-medium">@if ($company->external_practice_id === null)<x-ui.badge tone="warning">Not linked yet</x-ui.badge>@else{{ $company->partner->label() }} {{ $company->external_practice_id }}@endif</dd></div>
             <div class="flex flex-col gap-1"><dt class="text-xs text-empower-subtle">State</dt><dd class="font-medium">{{ $company->state_code ?? 'Not known' }}</dd></div>
-            <div class="flex flex-col gap-1"><dt class="text-xs text-empower-subtle">People</dt><dd class="font-medium">@if ($company->members_count > 0)<a href="{{ route('platform.reports', ['practice' => $company->name]) }}" wire:navigate class="text-accent-dark hover:underline">{{ number_format($company->members_count) }}<span class="sr-only"> people, open the report</span></a>@else 0 @endif</dd></div>
+            <div class="flex flex-col gap-1"><dt class="text-xs text-empower-subtle">People</dt><dd class="font-medium">@if ($company->members_count > 0)<x-platform-link :href="$seesReports ? route('platform.reports', ['practice' => $company->name]) : null">{{ number_format($company->members_count) }}<span class="sr-only"> people</span></x-platform-link>@else 0 @endif</dd></div>
             <div class="flex flex-col items-start gap-1"><dt class="text-xs text-empower-subtle">Training package</dt><dd><x-ui.badge :tone="$company->has_training ? 'success' : 'neutral'">{{ $company->has_training ? 'Active' : 'None' }}</x-ui.badge></dd></div>
             <div class="flex flex-col items-start gap-1"><dt class="text-xs text-empower-subtle">Status</dt><dd><x-ui.badge :tone="$company->status === CompanyStatus::Active ? 'success' : 'danger'">{{ $company->status === CompanyStatus::Active ? 'Active' : 'Suspended' }}</x-ui.badge></dd></div>
         </dl>
@@ -155,7 +158,7 @@ new #[Layout('layouts::portal'), Title('Practice')] class extends Component
                 @foreach ($courses as $row)
                     @php([$tone, $text] = $row->badge())
                     <tr wire:key="course-{{ $row->course->id }}">
-                        <td><a href="{{ route('platform.course', $row->course) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $row->course->title }}</a>
+                        <td><x-platform-link :href="$seesCourses ? route('platform.course', $row->course) : null" class="font-medium">{{ $row->course->title }}</x-platform-link>
                             <span class="block text-xs text-empower-subtle">{{ $row->course->category?->name ?? 'No category' }}@if ($row->course->status === CourseStatus::Draft) · Draft, not visible to practices yet @endif</span></td>
                         <td><x-ui.badge :$tone>{{ $text }}</x-ui.badge><span class="mt-1 block text-xs text-empower-subtle">{{ $row->reason() }}</span></td>
                         <td class="num">{{ number_format($row->learning) }}</td>

@@ -4,6 +4,7 @@ namespace App\Modules\Tours\Services;
 
 use App\Models\User;
 use App\Modules\Companies\Enums\Portal;
+use App\Modules\Roles\Services\PlatformAccess;
 
 /**
  * What "Take a tour" explains, for each portal and page. A step names an element marked with
@@ -16,7 +17,7 @@ class TourGuide
     private const array WELCOME = [
         'learner' => ['Welcome to your training', 'Here you take your courses and find your certificates. This short tour shows where everything is.', 'My training has your courses. My certificates and Training history keep everything you finished. Under My access you can ask to become Practice Admin.'],
         'practice' => ['Welcome to your practice', 'Here you look after the training of your practice. This short tour shows where everything is.', 'Everything for your practice is here. You see the pages that belong to your role.'],
-        'platform' => ['Welcome to the platform', 'Here you look after all practices on Empower LMS. This short tour shows where everything is.', 'Practices and reports come first, then global courses and certificates, then roles, requests, the Marketplace and the system. Select a heading to close or open its part.'],
+        'platform' => ['Welcome to the platform', 'Here you look after all practices on Empower LMS. This short tour shows where everything is.', 'Practices and reports come first, then global courses and certificates, then requests, the Marketplace and the system. A Super Admin decides which of these you see. Select a heading to close or open its part.'],
     ];
 
     /** @var array<string, list<array{string, string, string}>> element, title, text */
@@ -72,8 +73,11 @@ class TourGuide
         'platform.certificates' => [['actions', 'New design', 'Create a design, then place its texts on your own background.'], ['table', 'Designs', 'Open a design to change it. Certificates that were issued keep their look.'], ['settings', 'Settings', 'The standard design, and whether anyone may check a certificate number without signing in.']],
         'platform.certificate' => [['header', 'Certificate designer', 'Drag each text to its place, or select it and use the arrow keys. Look at the PDF before you save.']],
         'platform.banners' => [['actions', 'New banner', 'Upload a wide picture. Every learner sees it above their courses.'], ['table', 'Banners', 'Change the order, hide a banner for a while or delete it.']],
+        'platform.sub-admins' => [['actions', 'Add a sub-admin', 'Choose someone from Empower and the pages they may open.'], ['table', 'Sub-admins', 'Who may open what. Change the pages or remove someone here.']],
+        'platform.sub-admin' => [['pages', 'Pages', 'Tick what this person may open. They can do everything on those pages, and see no others.']],
+        'platform.sub-admin.new' => [['person', 'Person', 'Somebody from Empower who has signed in before, or somebody new with their Marketplace user ID.'], ['pages', 'Pages', 'Tick what this person may open. They can do everything on those pages, and see no others.']],
         'platform.roles' => [['table', 'Roles', 'What each role is for, and how many people have it. Open a role to see them.']],
-        'platform.role' => [['permissions', 'Permissions', 'What this role allows.'], ['people', 'People', 'Everyone who has this role. For the admin roles you can add and remove people here.']],
+        'platform.role' => [['permissions', 'Permissions', 'What this role allows.'], ['people', 'People', 'Everyone who has this role. For Practice Admins you can add and remove people here.']],
         'platform.permissions' => [['table', 'Permissions', 'What can be allowed in a practice, and which roles have it.']],
         'platform.setups' => [['header', 'Account setups', 'People whose account could not be set up by itself. You see the reason and can try again.']],
         'platform.events' => [['header', 'Marketplace events', 'Changes that the Marketplace reported, such as a new or cancelled package. Failed ones can be tried again.']],
@@ -84,13 +88,15 @@ class TourGuide
         'platform.system' => [['connection', 'Marketplace', 'Whether the connection is set up and when it last worked.'], ['work', 'Background work', 'If something waits here for long, a queue worker or the scheduler has stopped.']],
     ];
 
+    public function __construct(private readonly PlatformAccess $platform) {}
+
     /** @return list<array{target: ?string, title: string, text: string}> */
-    public function steps(string $route): array
+    public function steps(User $user, string $route): array
     {
         $portal = Portal::ofRoute($route);
         $page = array_map(fn (array $step): array => $this->step(...$step), self::PAGES[$route] ?? []);
 
-        if ($route !== $portal->home() && $page !== []) {
+        if ($route !== $this->home($user, $portal) && $page !== []) {
             return $page;
         }
 
@@ -118,7 +124,7 @@ class TourGuide
     {
         $portal = Portal::ofRoute($route);
 
-        return $route === $portal->home() && ! $this->isSeen($user, $portal);
+        return $route === $this->home($user, $portal) && ! $this->isSeen($user, $portal);
     }
 
     public function isSeen(User $user, Portal $portal): bool
@@ -131,6 +137,12 @@ class TourGuide
         if (! $this->isSeen($user, $portal)) {
             $user->forceFill(['tours_seen' => [...$user->tours_seen ?? [], $portal->value]])->save();
         }
+    }
+
+    /** A sub-admin may begin on another page than the overview. */
+    private function home(User $user, Portal $portal): string
+    {
+        return ($portal === Portal::Platform ? $this->platform->home($user) : null) ?? $portal->home();
     }
 
     private function bell(Portal $portal): string

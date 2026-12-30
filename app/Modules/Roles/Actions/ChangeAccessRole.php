@@ -9,14 +9,16 @@ use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\CompanyAccess;
+use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 /** Grants or revokes an access role in the member's own company. Nobody can change their own. */
 class ChangeAccessRole
 {
-    public function __construct(private readonly CompanyAccess $access, private readonly AuditLogger $audit) {}
+    public function __construct(private readonly CompanyAccess $access, private readonly PlatformAccess $platform, private readonly AuditLogger $audit) {}
 
     /**
      * @param  User|null  $by  null only when the system decides, for example the first admin of a company
@@ -34,6 +36,12 @@ class ChangeAccessRole
         $this->change($member, $role, $by, grant: false);
     }
 
+    /** A sub-admin who decides role requests gives roles that way, but takes none away. */
+    private function mayChange(User $by, int $companyId, bool $grant): bool
+    {
+        return $this->access->allows($by, $companyId, CompanyPermission::ManageRoles) || ($grant && $this->platform->allows($by, PlatformPermission::Approvals));
+    }
+
     /** @throws AuthorizationException */
     private function change(CompanyMember $member, AccessRole $role, ?User $by, bool $grant): void
     {
@@ -42,7 +50,7 @@ class ChangeAccessRole
             $company = Company::query()->lockForUpdate()->findOrFail($member->company_id);
             $member = CompanyMember::query()->with('user')->lockForUpdate()->findOrFail($member->id);
 
-            if ($by !== null && ($by->id === $member->user_id || ! $this->access->allows($by, $member->company_id, CompanyPermission::ManageRoles))) {
+            if ($by !== null && ($by->id === $member->user_id || ! $this->mayChange($by, $member->company_id, $grant))) {
                 throw new AuthorizationException('You cannot change this role.');
             }
 

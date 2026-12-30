@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Modules\Integrations\Marketplace\Enums\ReconciliationStatus;
 use App\Modules\Integrations\Marketplace\Jobs\RunReconciliation;
 use App\Modules\Integrations\Marketplace\Models\ReconciliationRun;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +24,7 @@ class StartReconciliation
      */
     public function handle(User $by, bool $isDryRun, ?ReconciliationRun $approved = null): void
     {
-        if (! $this->platform->isAdmin($by)) {
+        if (! $this->platform->allows($by, PlatformPermission::Reconciliation)) {
             throw new AuthorizationException;
         }
 

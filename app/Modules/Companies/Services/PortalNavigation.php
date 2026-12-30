@@ -15,14 +15,8 @@ use App\Modules\Roles\Services\PlatformAccess;
 /** What the menu shows. Hiding a link is a convenience; each page still checks access itself. */
 class PortalNavigation
 {
-    private const array PLATFORM = [
-        'Platform' => ['platform.overview' => 'Platform overview', 'platform.reports' => 'All reports', 'platform.companies' => 'All companies'],
-        'Global training' => ['platform.courses' => 'Global courses', 'platform.paths' => 'Global learning paths', 'platform.sessions' => 'Global sessions', 'platform.rules' => 'Global course rules', 'platform.policies' => 'Global policies', 'platform.categories' => 'Course categories', 'platform.certificates' => 'Certificate designs', 'platform.banners' => 'Banners'],
-        'Access' => ['platform.roles' => 'Roles', 'platform.permissions' => 'Permissions'],
-        'Requests' => ['platform.setups' => 'Account setups', 'platform.approvals' => 'All role requests'],
-        'Marketplace' => ['platform.events' => 'Marketplace events', 'platform.reconciliation' => 'Marketplace comparison'],
-        'System' => ['platform.import' => 'Data import', 'platform.system' => 'System status', 'platform.audit' => 'Audit log'],
-    ];
+    /** Only for Super Admins. The rest of the Platform menu comes from PlatformPermission. */
+    private const array ACCESS = ['platform.sub-admins' => 'Sub-admins', 'platform.roles' => 'Roles', 'platform.permissions' => 'Permissions'];
 
     /** Pages without a link of their own, and the link they belong to. */
     private const array BELONGS_TO = [
@@ -41,9 +35,13 @@ class PortalNavigation
         'platform.path' => 'platform.paths',
         'platform.company' => 'platform.companies',
         'platform.role' => 'platform.roles',
+        'platform.sub-admin' => 'platform.sub-admins',
+        'platform.sub-admin.new' => 'platform.sub-admins',
         'platform.course' => 'platform.courses',
         'platform.course.preview' => 'platform.courses',
         'platform.certificate' => 'platform.certificates',
+        'platform.certificate.background' => 'platform.certificates',
+        'platform.import.tool' => 'platform.import',
     ];
 
     public function __construct(
@@ -67,7 +65,7 @@ class PortalNavigation
             'access' => $company === null ? null : 'My access',
         ])];
         $practice = $company === null ? [] : $this->practice($user, $company);
-        $platform = $this->platform->isAdmin($user) ? self::PLATFORM : [];
+        $platform = $this->platform($user);
 
         return [
             'company' => $company,
@@ -81,6 +79,18 @@ class PortalNavigation
     public static function linkOf(?string $route): ?string
     {
         return self::BELONGS_TO[$route] ?? $route;
+    }
+
+    /** @return array<string, array<string, string>> */
+    private function platform(User $user): array
+    {
+        $groups = [];
+
+        foreach ($this->platform->permissions($user) as $permission) {
+            $groups[$permission->group()][$permission->route()] = $permission->label();
+        }
+
+        return $this->platform->isAdmin($user) ? [...array_slice($groups, 0, 2), 'Access' => self::ACCESS, ...array_slice($groups, 2)] : $groups;
     }
 
     /** @return array<string, array<string, string>> */

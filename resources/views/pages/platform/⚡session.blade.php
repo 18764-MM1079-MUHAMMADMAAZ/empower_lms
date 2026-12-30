@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Modules\TrainingSessions\Models\TrainingSession;
 use Illuminate\Contracts\View\View;
@@ -20,7 +21,7 @@ new #[Layout('layouts::portal'), Title('Session')] class extends Component
 
     public function render(PlatformAccess $platform): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Sessions), 404);
 
         return $this->view(['session' => TrainingSession::query()->with(['course', 'lesson'])->whereNull('company_id')->findOrFail($this->sessionId)]);
     }

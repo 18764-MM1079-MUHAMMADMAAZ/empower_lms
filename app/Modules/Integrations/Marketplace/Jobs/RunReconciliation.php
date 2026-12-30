@@ -5,6 +5,7 @@ namespace App\Modules\Integrations\Marketplace\Jobs;
 use App\Models\User;
 use App\Modules\Integrations\Marketplace\Actions\ReconcileAccess;
 use App\Modules\Integrations\Marketplace\Models\ReconciliationRun;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -28,7 +29,7 @@ class RunReconciliation implements ShouldQueue
         $user = User::query()->findOrFail($this->userId);
 
         // It may have waited; the right can be gone by now.
-        if ($platform->isAdmin($user)) {
+        if ($platform->allows($user, PlatformPermission::Reconciliation)) {
             $reconcile->handle($this->isDryRun, $user, $this->approvedRunId === null ? null : ReconciliationRun::query()->find($this->approvedRunId));
         }
     }

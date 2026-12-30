@@ -2,6 +2,7 @@
 
 use App\Modules\Banners\Actions\ManageBanner;
 use App\Modules\Banners\Models\Banner;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\PictureInspector;
 use Illuminate\Contracts\View\View;
@@ -83,12 +84,12 @@ new #[Layout('layouts::portal'), Title('Banners')] class extends Component
     {
         $this->notice = '';
         $this->resetErrorBag();
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Banners), 404);
     }
 
     public function render(): View
     {
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Banners), 404);
 
         return $this->view(['banners' => Banner::query()->inOrder()->get()]);
     }

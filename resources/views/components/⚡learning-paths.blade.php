@@ -5,6 +5,7 @@ use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Courses\Services\CourseAccess;
 use App\Modules\Paths\Actions\ManagePath;
 use App\Modules\Paths\Models\LearningPath;
+use App\Modules\Roles\Enums\PlatformPermission;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Locked;
@@ -35,7 +36,7 @@ new class extends Component
             abort_unless(app(CompanyContext::class)->current()?->id === $this->companyId, 419);
         }
 
-        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId), 404);
+        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId, PlatformPermission::Paths), 404);
     }
 
     public function render(): View

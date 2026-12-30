@@ -9,6 +9,7 @@ use App\Modules\Courses\Models\CourseSection;
 use App\Modules\Courses\Models\Lesson;
 use App\Modules\Courses\Services\CourseAccess;
 use App\Modules\Quizzes\Services\QuizWriter;
+use App\Modules\Roles\Enums\PlatformPermission;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
@@ -277,7 +278,7 @@ new class extends Component
             abort_unless(app(CompanyContext::class)->current()?->id === $this->companyId, 419);
         }
 
-        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId), 404);
+        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId, PlatformPermission::Courses), 404);
 
         return Course::query()->where('owner_company_id', $this->companyId)->findOrFail($this->courseId);
     }

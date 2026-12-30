@@ -14,7 +14,7 @@ new #[Layout('layouts::portal'), Title('Roles')] class extends Component
     {
         abort_unless($platform->isAdmin(auth()->user()), 404);
 
-        return $this->view(['roles' => $roles->all()]);
+        return $this->view(['roles' => $roles->all(), 'subAdmins' => $roles->subAdmins()->count()]);
     }
 };
 ?>
@@ -36,6 +36,17 @@ new #[Layout('layouts::portal'), Title('Roles')] class extends Component
                 <td class="whitespace-nowrap">{{ $role->permissions === [] ? 'Own training only' : count($role->permissions).' of '.count(CompanyPermission::cases()) }}</td>
                 <td class="num">{{ number_format($role->people) }}</td>
             </tr>
+            @if ($loop->first)
+                <tr wire:key="sub-admin">
+                    <td class="min-w-64">
+                        <a href="{{ route('platform.sub-admins') }}" wire:navigate class="font-medium text-accent-dark hover:underline">Sub-admin</a>
+                        <span class="block max-w-prose text-xs text-empower-subtle">Looks after a part of the Platform pages. Only for Empower staff.</span>
+                    </td>
+                    <td class="whitespace-nowrap">Platform pages</td>
+                    <td class="whitespace-nowrap">Chosen for each person</td>
+                    <td class="num">{{ number_format($subAdmins) }}</td>
+                </tr>
+            @endif
         @endforeach
     </x-ui.table>
 

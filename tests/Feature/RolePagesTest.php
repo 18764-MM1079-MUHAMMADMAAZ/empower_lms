@@ -139,22 +139,20 @@ class RolePagesTest extends TestCase
         $this->assertSame([], app(CompanyAccess::class)->rolesOf($lea));
     }
 
-    public function test_a_super_admin_gives_and_removes_super_admin_only_for_staff(): void
+    public function test_nobody_becomes_super_admin_in_the_browser_but_one_can_be_removed(): void
     {
-        [$by, $access] = [$this->platformAdmin(), app(PlatformAccess::class)];
-        $staff = User::factory()->create(['name' => 'Stella Staff']);
+        [$by, $second, $access] = [$this->platformAdmin(), $this->platformAdmin(), app(PlatformAccess::class)];
+        $second->forceFill(['name' => 'Stella Staff'])->save();
+        $staff = User::factory()->create(['name' => 'Steve Staff']);
         ExternalIdentity::factory()->for($staff)->create(['is_staff' => true]);
-        $page = Livewire::actingAs($by)->test('pages::platform.role', ['role' => 'super_admin']);
+        $page = Livewire::actingAs($by)->test('pages::platform.role', ['role' => 'super_admin'])->assertDontSee('Add Super Admin')->assertDontSeeHtml('give-role');
 
-        $page->set('candidate', 'Adam')->assertDontSee('Adam Admin')->call('give', $this->adam->id)->assertHasErrors('request');
-        $this->assertFalse(PlatformAdmin::query()->where('user_id', $this->adam->id)->exists());
+        $page->set('candidate', 'Steve')->assertDontSee('Steve Staff')->call('give', $staff->id)->assertHasErrors('request');
+        $this->assertFalse(PlatformAdmin::query()->where('user_id', $staff->id)->exists());
 
-        $page->set('candidate', 'Stella')->call('give', $staff->id)->assertHasNoErrors()->assertSee('Stella Staff is now a Super Admin.');
-        $this->assertTrue($access->isAdmin($staff));
-
-        $page->call('remove', PlatformAdmin::query()->where('user_id', $staff->id)->sole()->id)->assertSee('Stella Staff is no longer a Super Admin.');
-        $this->assertFalse($access->isAdmin($staff));
-        $this->assertSame($by->id, PlatformAdmin::query()->where('user_id', $staff->id)->sole()->revoked_by);
+        $page->call('remove', PlatformAdmin::query()->where('user_id', $second->id)->sole()->id)->assertSee('Stella Staff is no longer a Super Admin.');
+        $this->assertFalse($access->isAdmin($second));
+        $this->assertSame($by->id, PlatformAdmin::query()->where('user_id', $second->id)->sole()->revoked_by);
 
         // Never oneself, so somebody always stays.
         $page->call('remove', PlatformAdmin::query()->where('user_id', $by->id)->sole()->id)->assertForbidden();

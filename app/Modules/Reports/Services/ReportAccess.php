@@ -7,6 +7,7 @@ use App\Modules\Departments\Services\PeopleAccess;
 use App\Modules\Reports\Enums\ReportKind;
 use App\Modules\Reports\Models\ReportExport;
 use App\Modules\Roles\Enums\CompanyPermission;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\CompanyAccess;
 use App\Modules\Roles\Services\PlatformAccess;
 
@@ -21,7 +22,7 @@ class ReportAccess
     public function kinds(User $user, ?int $companyId): array
     {
         if ($companyId === null) {
-            return $this->platform->isAdmin($user) ? ReportKind::cases() : [];
+            return $this->platform->allows($user, PlatformPermission::Reports) ? ReportKind::cases() : [];
         }
 
         $kinds = array_filter(ReportKind::cases(), fn (ReportKind $kind): bool => ! $kind->isForPlatform());

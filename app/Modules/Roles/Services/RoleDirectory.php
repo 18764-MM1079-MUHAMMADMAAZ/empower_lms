@@ -11,6 +11,7 @@ use App\Modules\Roles\Data\RoleEntry;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
 use App\Modules\Roles\Models\PlatformAdmin;
+use App\Modules\Roles\Models\SubAdmin;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -57,11 +58,12 @@ class RoleDirectory
             ->whereNotIn('company_members.id', $this->members(AccessRole::CompanyAdmin->value)->select('company_members.id'));
     }
 
-    /** @return Builder<User> who can become Super Admin: Empower staff, as PlatformAccess asks for */
-    public function possibleSuperAdmins(): Builder
+    /** @return Builder<User> who can become sub-admin: Empower staff, as PlatformAccess asks for, without any admin right yet */
+    public function possibleSubAdmins(): Builder
     {
         return User::query()->where('status', UserStatus::Active)
             ->whereNotIn('id', $this->superAdmins()->select('user_id'))
+            ->whereNotIn('id', $this->subAdmins()->select('user_id'))
             ->whereHas('externalIdentities', fn (Builder $identity) => $identity->where('provider', ExternalIdentity::MARKETPLACE)
                 ->where('is_staff', true)->where('is_active', true)->where('lms_access', true));
     }
@@ -70,5 +72,16 @@ class RoleDirectory
     public function superAdmins(): Builder
     {
         return PlatformAdmin::query()->whereNull('revoked_at');
+    }
+
+    /** @return Builder<SubAdmin> */
+    public function subAdmins(): Builder
+    {
+        return SubAdmin::query()->whereNull('revoked_at');
+    }
+
+    public function hasGrant(User $user): bool
+    {
+        return $this->superAdmins()->where('user_id', $user->id)->exists() || $this->subAdmins()->where('user_id', $user->id)->exists();
     }
 }

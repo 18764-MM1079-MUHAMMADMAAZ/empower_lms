@@ -12,6 +12,7 @@ use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
 use App\Modules\Roles\Enums\AccessRole;
 use App\Modules\Roles\Enums\CompanyPermission;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\CompanyAccess;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +60,7 @@ class RequestAccessRole
             // Without an admin in the practice, Empower decides.
             $approvers->isNotEmpty()
                 ? Notification::send($approvers, new RoleRequestWaiting($company->name, 'company.approvals', $company->id))
-                : Notification::send($this->platform->admins(), new RoleRequestWaiting($company->name, 'platform.approvals'));
+                : Notification::send($this->platform->peopleWith(PlatformPermission::Approvals), new RoleRequestWaiting($company->name, 'platform.approvals'));
 
             return $request;
         });

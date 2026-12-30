@@ -4,6 +4,7 @@ use App\Modules\Companies\Models\Company;
 use App\Modules\Courses\Actions\ChangeAvailability;
 use App\Modules\Courses\Actions\DeleteCourse;
 use App\Modules\Courses\Models\Course;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\TrimsInput;
 use Illuminate\Contracts\View\View;
@@ -93,7 +94,7 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
 
     private function course(): Course
     {
-        abort_unless(app(PlatformAccess::class)->isAdmin(auth()->user()), 404);
+        abort_unless(app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Courses), 404);
 
         return Course::query()->whereNull('owner_company_id')->findOrFail($this->courseId);
     }
@@ -105,6 +106,7 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
 
         return $this->view([
             'course' => $course,
+            'seesCompanies' => app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Companies),
             'obstacle' => $delete->obstacle($course),
             'settings' => $course->companySettings()->with('company')->latest('id')->paginate(25),
             'companies' => trim($this->practice) === '' ? collect() : Company::query()
@@ -154,7 +156,7 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
                     <x-slot:head><x-ui.th>Practice</x-ui.th><x-ui.th>Available</x-ui.th><x-ui.th>From</x-ui.th><x-ui.th>Until</x-ui.th><x-ui.th><span class="sr-only">Action</span></x-ui.th></x-slot:head>
                     @foreach ($settings as $setting)
                         <tr wire:key="setting-{{ $setting->id }}">
-                            <td><a href="{{ route('platform.company', $setting->company_id) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $setting->company->name }}</a><span class="block text-xs text-empower-subtle">{{ $setting->company->partner->label() }} {{ $setting->company->external_practice_id }}</span></td>
+                            <td><x-platform-link :href="$seesCompanies ? route('platform.company', $setting->company_id) : null" class="font-medium">{{ $setting->company->name }}</x-platform-link><span class="block text-xs text-empower-subtle">{{ $setting->company->partner->label() }} {{ $setting->company->external_practice_id }}</span></td>
                             <td><x-ui.badge :tone="$setting->is_available ? 'success' : 'neutral'">{{ $setting->is_available ? 'Yes' : 'No' }}</x-ui.badge></td>
                             <td class="whitespace-nowrap">{{ $setting->available_from?->format('M j, Y') ?? '–' }}</td>
                             <td class="whitespace-nowrap">{{ $setting->available_until?->format('M j, Y') ?? '–' }}</td>

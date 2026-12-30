@@ -19,8 +19,8 @@ class CompanySwitchController extends Controller
         $companies = $this->context->availableTo($request->user())->get();
 
         // Empower staff normally belong to no practice.
-        if ($companies->isEmpty() && $platform->isAdmin($request->user())) {
-            return redirect()->route('platform.overview');
+        if ($companies->isEmpty() && ($home = $platform->home($request->user())) !== null) {
+            return redirect()->route($home);
         }
 
         return view('companies.choose', [

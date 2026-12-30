@@ -7,6 +7,7 @@ use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Services\AuditLogger;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Services\CourseAccess;
+use App\Modules\Roles\Enums\PlatformPermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -27,7 +28,7 @@ class ChangePrerequisites
     {
         DB::transaction(function () use ($course, $required, $by): void {
             $siblings = $this->lockSiblings($course);
-            $this->access->authorize($by, $course->owner_company_id);
+            $this->access->authorize($by, $course->owner_company_id, PlatformPermission::Courses);
 
             if ($required->owner_company_id !== null && $required->owner_company_id !== $course->owner_company_id) {
                 throw new AuthorizationException('This course belongs to another practice.');
@@ -48,7 +49,7 @@ class ChangePrerequisites
     {
         DB::transaction(function () use ($course, $requiredCourseId, $by): void {
             $this->lockSiblings($course);
-            $this->access->authorize($by, $course->owner_company_id);
+            $this->access->authorize($by, $course->owner_company_id, PlatformPermission::Courses);
 
             if ($course->prerequisites()->detach($requiredCourseId) > 0) {
                 $this->audit->record(AuditAction::CoursePrerequisiteRemoved, $course, $course->owner_company_id, $by, before: ['required_course_id' => $requiredCourseId]);

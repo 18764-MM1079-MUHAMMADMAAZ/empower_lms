@@ -5,17 +5,19 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Modules\Identity\Models\ExternalIdentity;
 use App\Modules\Roles\Actions\ChangePlatformAdmin;
+use App\Modules\Roles\Actions\RegisterStaff;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
-/** For the first platform admin, who has nobody to grant it. The rest are granted in the LMS. */
+/** The only way to make a Super Admin. In the LMS they can only be removed. */
 #[Signature('lms:grant-platform-admin {marketplace-user-id : Their user ID in Empower Marketplace} {--name= : Needed if they have no LMS account} {--email= : Needed if they have no LMS account}')]
 #[Description('Let an Empower staff member run the whole LMS')]
 class GrantPlatformAdmin extends Command
 {
-    public function handle(ChangePlatformAdmin $platformAdmins): int
+    public function handle(ChangePlatformAdmin $platformAdmins, RegisterStaff $register): int
     {
         $externalId = trim((string) $this->argument('marketplace-user-id'));
         $name = trim((string) $this->option('name'));
@@ -30,17 +32,18 @@ class GrantPlatformAdmin extends Command
             return self::FAILURE;
         }
 
-        $user = DB::transaction(function () use ($identity, $externalId, $name, $email, $platformAdmins): User {
-            $user = $identity?->user ?? User::query()->create(['name' => $name, 'email' => $email]);
+        try {
+            $user = DB::transaction(function () use ($identity, $externalId, $name, $email, $platformAdmins, $register): User {
+                $user = $identity?->user ?? $register->handle($externalId, $name, $email);
+                $platformAdmins->grant($user);
 
-            if ($identity === null) {
-                $user->externalIdentities()->create(['provider' => ExternalIdentity::MARKETPLACE, 'external_user_id' => $externalId, 'external_email' => $email]);
-            }
+                return $user;
+            });
+        } catch (ValidationException $e) {
+            $this->components->error($e->getMessage());
 
-            $platformAdmins->grant($user, by: null);
-
-            return $user;
-        });
+            return self::FAILURE;
+        }
 
         $this->components->info("{$user->name} ({$user->email}) is a platform admin. It takes effect once the Marketplace confirms at sign-in that they are Empower staff.");
 

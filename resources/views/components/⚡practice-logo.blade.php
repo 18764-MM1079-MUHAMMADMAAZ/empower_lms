@@ -3,6 +3,7 @@
 use App\Modules\Companies\Actions\ChangeCompanyLogo;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Services\CompanyContext;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\PictureInspector;
 use Illuminate\Contracts\View\View;
@@ -50,7 +51,7 @@ new class extends Component
 
     private function authorizeScope(): void
     {
-        if (app(PlatformAccess::class)->isAdmin(auth()->user())) {
+        if (app(PlatformAccess::class)->allows(auth()->user(), PlatformPermission::Companies)) {
             return;
         }
 

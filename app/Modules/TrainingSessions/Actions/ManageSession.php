@@ -11,6 +11,7 @@ use App\Modules\Courses\Enums\LessonType;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Models\Lesson;
 use App\Modules\Courses\Services\CourseAccess;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\TrainingSessions\Enums\BookingState;
 use App\Modules\TrainingSessions\Enums\SessionNews;
 use App\Modules\TrainingSessions\Models\SessionBooking;
@@ -39,7 +40,7 @@ class ManageSession
      */
     public function save(?TrainingSession $session, ?int $companyId, array $input, User $by): TrainingSession
     {
-        $this->access->authorize($by, $companyId);
+        $this->access->authorize($by, $companyId, PlatformPermission::Sessions);
         $input = array_map(fn (mixed $value): mixed => is_string($value) && trim($value) === '' ? null : $value, $input);
         $data = Validator::make($input, [
             'lesson' => ['required', 'integer'],
@@ -137,7 +138,7 @@ class ManageSession
     private function locked(TrainingSession $session, User $by): TrainingSession
     {
         $session = TrainingSession::query()->lockForUpdate()->findOrFail($session->id);
-        $this->access->authorize($by, $session->company_id);
+        $this->access->authorize($by, $session->company_id, PlatformPermission::Sessions);
 
         return $session;
     }

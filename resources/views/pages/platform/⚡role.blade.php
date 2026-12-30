@@ -54,24 +54,19 @@ new #[Layout('layouts::portal')] class extends Component
         }
     }
 
-    /** @param  int  $id  a membership for Practice Admin, a user for Super Admin */
-    public function give(int $id, RoleDirectory $roles, MakePracticeAdmin $practiceAdmins, ChangePlatformAdmin $superAdmins): void
+    /** @param  int  $id  a membership. Super Admins are made on the server only, see ChangePlatformAdmin */
+    public function give(int $id, RoleDirectory $roles, MakePracticeAdmin $practiceAdmins): void
     {
         $by = $this->superAdmin();
         // Whoever is not on offer cannot get the role, whatever the browser sends.
-        $chosen = $this->candidates($roles)?->with($this->name === RoleDirectory::SUPER_ADMIN ? [] : ['user', 'company'])->find($id);
+        $chosen = $this->candidates($roles)?->with(['user', 'company'])->find($id);
 
         if ($chosen === null) {
             throw ValidationException::withMessages(['request' => 'This person cannot get the role now. Search again.']);
         }
 
-        if ($chosen instanceof User) {
-            $superAdmins->grant($chosen, $by);
-            $this->notice = "{$chosen->name} is now a Super Admin.";
-        } else {
-            $practiceAdmins->handle($chosen, $by);
-            $this->notice = "{$chosen->user->name} is now a Practice Admin of {$chosen->company->name}.";
-        }
+        $practiceAdmins->handle($chosen, $by);
+        $this->notice = "{$chosen->user->name} is now a Practice Admin of {$chosen->company->name}.";
 
         $this->candidate = '';
         $this->dispatch('close-modal', name: 'give-role');
@@ -103,17 +98,13 @@ new #[Layout('layouts::portal')] class extends Component
         return auth()->user();
     }
 
-    /** @return Builder<CompanyMember>|Builder<User>|null null when nobody can be given this role by hand */
+    /** @return Builder<CompanyMember>|null null when nobody can be given this role by hand */
     private function candidates(RoleDirectory $roles): ?Builder
     {
-        return match ($this->name) {
-            RoleDirectory::SUPER_ADMIN => $roles->possibleSuperAdmins(),
-            AccessRole::CompanyAdmin->value => $roles->possiblePracticeAdmins()->where('user_id', '!=', auth()->id()),
-            default => null,
-        };
+        return $this->name === AccessRole::CompanyAdmin->value ? $roles->possiblePracticeAdmins()->where('user_id', '!=', auth()->id()) : null;
     }
 
-    /** @return Collection<int, CompanyMember|User> */
+    /** @return Collection<int, CompanyMember> */
     private function found(RoleDirectory $roles): Collection
     {
         $candidates = $this->candidates($roles);
@@ -123,11 +114,9 @@ new #[Layout('layouts::portal')] class extends Component
             return collect();
         }
 
-        return $this->name === RoleDirectory::SUPER_ADMIN
-            ? $candidates->whereAny(['name', 'email'], 'like', $term)->orderBy('name')->limit(self::MOST_FOUND)->get()
-            : $candidates->with(['user:id,name,email', 'company:id,name'])
-                ->where(fn (Builder $match) => $match->whereHas('user', fn (Builder $user) => $user->whereAny(['name', 'email'], 'like', $term))->orWhereRelation('company', 'name', 'like', $term))
-                ->join('users', 'users.id', '=', 'company_members.user_id')->select('company_members.*')->orderBy('users.name')->orderBy('company_members.id')->limit(self::MOST_FOUND)->get();
+        return $candidates->with(['user:id,name,email', 'company:id,name'])
+            ->where(fn (Builder $match) => $match->whereHas('user', fn (Builder $user) => $user->whereAny(['name', 'email'], 'like', $term))->orWhereRelation('company', 'name', 'like', $term))
+            ->join('users', 'users.id', '=', 'company_members.user_id')->select('company_members.*')->orderBy('users.name')->orderBy('company_members.id')->limit(self::MOST_FOUND)->get();
     }
 
     private function term(string $text): string
@@ -153,7 +142,8 @@ new #[Layout('layouts::portal')] class extends Component
             'role' => $role,
             'isSuperAdmin' => $isSuperAdmin,
             'people' => $people,
-            'canChange' => $this->candidates($roles) !== null,
+            'canGive' => $this->candidates($roles) !== null,
+            'canRemove' => $isSuperAdmin || $this->candidates($roles) !== null,
             'found' => $this->found($roles),
             'mostFound' => self::MOST_FOUND,
             // The grant alone is not enough: the Marketplace has to confirm it.
@@ -165,7 +155,7 @@ new #[Layout('layouts::portal')] class extends Component
 
 <div class="flex flex-col gap-6">
     <x-ui.page-header :title="$role->label" :description="$role->description">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.roles')" wire:navigate>All roles</x-ui.button>@if ($canChange)<x-ui.button x-data x-on:click="$dispatch('open-modal', { name: 'give-role' })">Add {{ $role->label }}</x-ui.button>@endif </x-slot:actions>
+        <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.roles')" wire:navigate>All roles</x-ui.button>@if ($canGive)<x-ui.button x-data x-on:click="$dispatch('open-modal', { name: 'give-role' })">Add {{ $role->label }}</x-ui.button>@endif </x-slot:actions>
     </x-ui.page-header>
 
     @if ($notice !== '')
@@ -179,6 +169,7 @@ new #[Layout('layouts::portal')] class extends Component
                 <x-ui.field name="person" label="Person"><x-ui.input name="person" type="search" wire:model.live.debounce.300ms="person" /></x-ui.field>
                 @if (! $isSuperAdmin)<x-ui.field name="practice" label="Practice"><x-ui.input name="practice" type="search" wire:model.live.debounce.300ms="practice" /></x-ui.field>@endif
             </x-ui.toolbar>
+            @if ($isSuperAdmin)<p class="max-w-prose text-sm text-empower-subtle">A Super Admin can only be added on the server. Here you can remove one. To let someone from Empower help with a part of the Platform pages, <a href="{{ route('platform.sub-admins') }}" wire:navigate class="text-accent-dark underline">add a sub-admin</a>.</p>@endif
             @if ($people->isEmpty())
                 <x-ui.empty-state title="Nobody found">{{ trim($person.$practice) === '' ? 'Nobody has this role.' : 'Try another name or practice.' }}</x-ui.empty-state>
             @else
@@ -187,7 +178,7 @@ new #[Layout('layouts::portal')] class extends Component
                         <th scope="col">Person</th>
                         @if ($isSuperAdmin)<th scope="col">Since</th><th scope="col">Given by</th>@else<th scope="col">Practice</th>@endif
                         <th scope="col">Status</th>
-                        @if ($canChange)<th scope="col"><span class="sr-only">Action</span></th>@endif
+                        @if ($canRemove)<th scope="col"><span class="sr-only">Action</span></th>@endif
                     </x-slot:head>
                     @foreach ($people as $entry)
                         <tr wire:key="person-{{ $entry->id }}">
@@ -200,7 +191,7 @@ new #[Layout('layouts::portal')] class extends Component
                                 <td><a href="{{ route('platform.company', $entry->company_id) }}" wire:navigate class="text-accent-dark hover:underline">{{ $entry->company->name }}</a></td>
                                 <td><x-ui.badge :tone="$entry->membership_status === MembershipStatus::Active ? 'success' : 'danger'">{{ $entry->membership_status === MembershipStatus::Active ? 'Active' : 'Suspended' }}</x-ui.badge></td>
                             @endif
-                            @if ($canChange)
+                            @if ($canRemove)
                                 <td class="text-right">
                                     @if ($entry->user_id === auth()->id())
                                         <span class="text-xs text-empower-subtle">You</span>
@@ -227,22 +218,21 @@ new #[Layout('layouts::portal')] class extends Component
         </x-ui.card>
     </div>
 
-    @if ($canChange)
+    @if ($canGive)
         <x-ui.modal name="give-role" :title="'Add '.$role->label">
-            <p>{{ $isSuperAdmin ? 'A Super Admin can change everything in all practices. Only Empower staff whom the Marketplace has confirmed at sign-in can be found here.' : 'A Practice Admin looks after the people, courses, enrollments and reports of one practice. Only active people of a practice can be found here.' }}</p>
+            <p>A Practice Admin looks after the people, courses, enrollments and reports of one practice. Only active people of a practice can be found here.</p>
             @error('request')<x-ui.alert tone="danger">{{ $message }}</x-ui.alert>@enderror
-            <x-ui.field name="candidate" label="Find a person" :hint="$isSuperAdmin ? 'Name or email, at least 2 letters.' : 'Name, email or practice, at least 2 letters.'">
+            <x-ui.field name="candidate" label="Find a person" hint="Name, email or practice, at least 2 letters.">
                 <x-ui.input name="candidate" type="search" autocomplete="off" wire:model.live.debounce.300ms="candidate" />
             </x-ui.field>
             <div aria-live="polite">
                 @if ($found->isNotEmpty())
                     <ul class="divide-y divide-empower-border border-y border-empower-border">
                         @foreach ($found as $entry)
-                            @php($user = $isSuperAdmin ? $entry : $entry->user)
                             <li wire:key="candidate-{{ $entry->id }}" class="flex items-center justify-between gap-3 py-2.5">
-                                <span class="min-w-0 break-words"><span class="font-medium">{{ $user->name }}</span>@if (! $isSuperAdmin)<span class="block">{{ $entry->company->name }}</span>@endif<span class="block text-xs text-empower-subtle">{{ $user->email }}</span></span>
-                                <x-ui.button variant="secondary" is-small class="shrink-0" wire:click="give({{ $entry->id }})" aria-label="Give role to {{ $user->name }}"
-                                    wire:confirm="{{ $isSuperAdmin ? 'Make '.$user->name.' a Super Admin? They can then change everything in all practices.' : 'Make '.$user->name.' a Practice Admin? They can then manage everything at '.$entry->company->name.'.' }}">Give role</x-ui.button>
+                                <span class="min-w-0 break-words"><span class="font-medium">{{ $entry->user->name }}</span><span class="block">{{ $entry->company->name }}</span><span class="block text-xs text-empower-subtle">{{ $entry->user->email }}</span></span>
+                                <x-ui.button variant="secondary" is-small class="shrink-0" wire:click="give({{ $entry->id }})" aria-label="Give role to {{ $entry->user->name }}"
+                                    wire:confirm="Make {{ $entry->user->name }} a Practice Admin? They can then manage everything at {{ $entry->company->name }}.">Give role</x-ui.button>
                             </li>
                         @endforeach
                     </ul>

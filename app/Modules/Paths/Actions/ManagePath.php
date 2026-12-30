@@ -9,6 +9,7 @@ use App\Modules\Courses\Enums\CourseStatus;
 use App\Modules\Courses\Models\Course;
 use App\Modules\Courses\Services\CourseAccess;
 use App\Modules\Paths\Models\LearningPath;
+use App\Modules\Roles\Enums\PlatformPermission;
 use Closure;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,7 +32,7 @@ class ManagePath
      */
     public function create(?int $companyId, string $title, User $by): LearningPath
     {
-        $this->access->authorize($by, $companyId);
+        $this->access->authorize($by, $companyId, PlatformPermission::Paths);
 
         return DB::transaction(function () use ($companyId, $title, $by): LearningPath {
             $path = (new LearningPath)->forceFill(['owner_company_id' => $companyId, 'title' => trim($title)]);
@@ -192,7 +193,7 @@ class ManagePath
     private function locked(LearningPath $path, User $by): LearningPath
     {
         $path = LearningPath::query()->lockForUpdate()->findOrFail($path->id);
-        $this->access->authorize($by, $path->owner_company_id);
+        $this->access->authorize($by, $path->owner_company_id, PlatformPermission::Paths);
 
         return $path;
     }

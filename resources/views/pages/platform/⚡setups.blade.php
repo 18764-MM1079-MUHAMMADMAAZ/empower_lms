@@ -6,6 +6,7 @@ use App\Modules\Companies\Models\JoinRequest;
 use App\Modules\Integrations\Marketplace\Actions\StartProvisioning;
 use App\Modules\Integrations\Marketplace\Enums\ProvisioningStatus;
 use App\Modules\Integrations\Marketplace\Models\ProvisioningRequest;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -36,7 +37,7 @@ new #[Layout('layouts::portal'), Title('Account setups')] class extends Componen
 
     public function render(PlatformAccess $platform): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Setups), 404);
 
         return $this->view(['requests' => ProvisioningRequest::query()
             ->whereIn('status', [ProvisioningStatus::Failed, ProvisioningStatus::Pending])

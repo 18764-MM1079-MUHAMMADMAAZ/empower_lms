@@ -2,6 +2,7 @@
 
 use App\Modules\Audit\Enums\AuditAction;
 use App\Modules\Audit\Models\AuditLog;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use App\Support\LocalTime;
 use Illuminate\Contracts\View\View;
@@ -54,7 +55,7 @@ new #[Layout('layouts::portal'), Title('Audit log')] class extends Component
 
     public function render(PlatformAccess $platform): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Audit), 404);
 
         return $this->view(['entries' => AuditLog::query()->with(['actor:id,name', 'company:id,name'])
             ->when(AuditAction::tryFrom($this->kind), fn (Builder $query, AuditAction $action) => $query->where('action', $action))

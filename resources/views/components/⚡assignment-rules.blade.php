@@ -8,6 +8,7 @@ use App\Modules\Enrollments\Enums\RuleEffect;
 use App\Modules\Enrollments\Models\CourseAssignmentRule;
 use App\Modules\Enrollments\Services\RulePreview;
 use App\Modules\Identity\Enums\MarketplacePartner;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Models\TrainingRole;
 use App\Support\LocalTime;
 use App\Support\TrimsInput;
@@ -134,7 +135,7 @@ new class extends Component
             abort_unless(app(CompanyContext::class)->current()?->id === $this->companyId, 419);
         }
 
-        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId), 404);
+        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId, PlatformPermission::Rules), 404);
     }
 
     public function render(ManageRules $manage): View

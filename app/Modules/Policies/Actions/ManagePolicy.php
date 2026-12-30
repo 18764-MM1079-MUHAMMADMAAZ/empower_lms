@@ -13,6 +13,7 @@ use App\Modules\Courses\Services\LessonText;
 use App\Modules\Policies\Jobs\AskForPolicy;
 use App\Modules\Policies\Models\Policy;
 use App\Modules\Policies\Models\PolicyVersion;
+use App\Modules\Roles\Enums\PlatformPermission;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,7 @@ class ManagePolicy
      */
     public function create(?int $companyId, string $title, User $by): Policy
     {
-        $this->access->authorize($by, $companyId);
+        $this->access->authorize($by, $companyId, PlatformPermission::Policies);
 
         return DB::transaction(function () use ($companyId, $title, $by): Policy {
             $policy = (new Policy)->forceFill(['owner_company_id' => $companyId, 'title' => trim($title)]);
@@ -59,7 +60,7 @@ class ManagePolicy
      */
     public function save(Policy $policy, string $title, string $body, UploadedFile|false|null $file, User $by): void
     {
-        $this->access->authorize($by, $policy->owner_company_id);
+        $this->access->authorize($by, $policy->owner_company_id, PlatformPermission::Policies);
 
         if (strlen($body) > LessonText::MAX_BYTES) {
             throw ValidationException::withMessages(['body' => 'This text is too long. Add it as a PDF instead.']);
@@ -188,7 +189,7 @@ class ManagePolicy
     private function locked(Policy $policy, User $by): Policy
     {
         $policy = Policy::query()->lockForUpdate()->findOrFail($policy->id);
-        $this->access->authorize($by, $policy->owner_company_id);
+        $this->access->authorize($by, $policy->owner_company_id, PlatformPermission::Policies);
 
         return $policy;
     }

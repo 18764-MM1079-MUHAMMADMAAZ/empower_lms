@@ -12,6 +12,7 @@ use App\Modules\Integrations\Moodle\Models\MoodleImport;
 use App\Modules\Integrations\Moodle\Services\BackgroundProcess;
 use App\Modules\Integrations\Moodle\Services\ImportLock;
 use App\Modules\Integrations\Moodle\Services\MoodleCheck;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Cache;
@@ -40,7 +41,7 @@ class StartImport
      */
     public function handle(User $by, ?MoodleExportFile $file, bool $isTrial, bool $hasBackup = false): MoodleImport
     {
-        if (! $this->platform->isAdmin($by)) {
+        if (! $this->platform->allows($by, PlatformPermission::Import)) {
             throw new AuthorizationException;
         }
 

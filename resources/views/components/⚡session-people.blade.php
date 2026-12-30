@@ -2,6 +2,7 @@
 
 use App\Modules\Companies\Services\CompanyContext;
 use App\Modules\Courses\Services\CourseAccess;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\TrainingSessions\Actions\BookSession;
 use App\Modules\TrainingSessions\Actions\ManageSession;
 use App\Modules\TrainingSessions\Actions\MarkAttendance;
@@ -87,7 +88,7 @@ new class extends Component
             abort_unless(app(CompanyContext::class)->current()?->id === $this->companyId, 419);
         }
 
-        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId), 404);
+        abort_unless(app(CourseAccess::class)->canManage(auth()->user(), $this->companyId, PlatformPermission::Sessions), 404);
 
         return TrainingSession::query()->with(['course', 'lesson'])->withCount('bookings')
             ->when($this->companyId === null, fn (Builder $global) => $global->whereNull('company_id'), fn (Builder $open) => $open->openTo($this->companyId))->findOrFail($this->sessionId);

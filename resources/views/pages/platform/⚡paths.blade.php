@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Services\PlatformAccess;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -10,7 +11,7 @@ new #[Layout('layouts::portal'), Title('Global learning paths')] class extends C
 {
     public function render(PlatformAccess $platform): View
     {
-        abort_unless($platform->isAdmin(auth()->user()), 404);
+        abort_unless($platform->allows(auth()->user(), PlatformPermission::Paths), 404);
 
         return $this->view();
     }

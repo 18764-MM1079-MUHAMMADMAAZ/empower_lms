@@ -12,6 +12,7 @@ use App\Modules\Integrations\Marketplace\Exceptions\MarketplaceRequestFailed;
 use App\Modules\Integrations\Marketplace\Jobs\FinishProvisioning;
 use App\Modules\Integrations\Marketplace\Models\ProvisioningRequest;
 use App\Modules\Integrations\Marketplace\Notifications\ProvisioningNeedsAttention;
+use App\Modules\Roles\Enums\PlatformPermission;
 use App\Modules\Roles\Enums\TrainingRoleKey;
 use App\Modules\Roles\Enums\TrainingRoleSource;
 use App\Modules\Roles\Models\TrainingRole;
@@ -71,7 +72,7 @@ class StartProvisioning
     /** @throws AuthorizationException */
     public function retry(ProvisioningRequest $request, User $by): void
     {
-        if (! $this->platform->isAdmin($by)) {
+        if (! $this->platform->allows($by, PlatformPermission::Setups)) {
             throw new AuthorizationException;
         }
 
@@ -104,6 +105,6 @@ class StartProvisioning
         }
 
         $request->finish(ProvisioningStatus::Failed);
-        Notification::send($this->platform->admins(), new ProvisioningNeedsAttention);
+        Notification::send($this->platform->peopleWith(PlatformPermission::Setups), new ProvisioningNeedsAttention);
     }
 }
