@@ -145,7 +145,12 @@ class CourseImageTest extends TestCase
         $this->get($url)->assertOk();
         $this->get($original)->assertNotFound();
         $this->get(route('dashboard'))->assertOk()->assertSee($url);
-        $this->get(route('training', $enrollment))->assertOk();
+        // Before the title, and only there.
+        $html = $this->get(route('training', $enrollment))->assertOk()->assertSeeInOrder([$url, '<h1'], false)->getContent();
+        $this->assertSame(1, substr_count($html, $url));
+        $this->assertStringContainsString('sm:w-48', $html);
+        $plain = Enrollment::factory()->for($learner, 'member')->for(Course::factory()->for($this->company, 'owner')->create())->create();
+        $this->get(route('training', $plain))->assertOk()->assertDontSee('sm:w-48', false);
 
         $stranger = $this->member(Company::factory()->create(), AccessRole::CompanyAdmin)->user;
         session()->flush();
