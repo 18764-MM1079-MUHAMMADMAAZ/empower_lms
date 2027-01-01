@@ -69,12 +69,13 @@ class PortalNavigation
     public function for(User $user): array
     {
         $company = $this->context->current();
-        // Certificates, badges and history stay when access to a practice has ended.
+        // Certificates, badges, points and history stay when access to a practice has ended.
         $learner = ['My learning' => array_filter([
             'dashboard' => $company === null ? null : 'My training',
             'policies' => $company !== null && Policy::query()->inForceFor($company)->exists() ? 'Policies' : null,
             'certificates' => 'My certificates',
             'badges' => 'My badges',
+            'levels' => 'My level',
             'history' => 'Training history',
             'access' => $company === null ? null : 'My access',
         ])];

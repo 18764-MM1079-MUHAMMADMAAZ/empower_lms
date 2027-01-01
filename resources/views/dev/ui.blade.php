@@ -250,6 +250,12 @@
     </section>
 
     <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Level stars</h2>
+        <div class="flex items-end gap-4"><x-level-star number="2" look="reached" class="size-14" /><x-level-star number="3" class="size-14" /><x-level-star number="12" look="ahead" class="size-14" /><x-level-star number="3" class="size-7" /></div>
+        <p class="text-sm text-empower-subtle">Reached, now and ahead. The small gold one stands in the header.</p>
+    </section>
+
+    <section class="flex flex-col gap-3">
         <h2 class="text-base font-semibold text-navy">Dialogs</h2>
         <div class="flex flex-wrap gap-2">
             <x-ui.button variant="secondary" x-data x-on:click="$dispatch('open-modal', { name: 'sample-form' })">Creating something</x-ui.button>

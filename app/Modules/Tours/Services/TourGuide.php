@@ -26,6 +26,7 @@ class TourGuide
         'dashboard' => [['courses', 'Your courses', 'What you still have to do comes first. Open a course to start or to go on where you stopped.']],
         'certificates' => [['header', 'My certificates', 'Every certificate you earned, in all of your practices. You keep them when your access ends.'], ['table', 'Download', 'Download a certificate as a PDF. Anyone who receives it can check its number.']],
         'badges' => [['earned', 'Your badges', 'You get them for what you do in your training. You keep them when your access ends.'], ['open', 'Still to earn', 'Each card says what to do for the badge.']],
+        'levels' => [['mine', 'Your level', 'Your points so far, and how many you need for the next level. On the right you see what gives points.'], ['tabs', 'Leaderboard', 'The people with the most points in your practice.']],
         'history' => [['header', 'Training history', 'Every course you were enrolled in, with its dates and its result.']],
         'access' => [['current', 'What you have now', 'Your training role decides which courses you get. A Practice Admin can also manage the practice.'], ['new', 'Become Practice Admin', 'Say why you need it. You hear in the bell when it is decided.']],
         'profile' => [['about', 'About you', 'Your name and email come from your Empower Marketplace account. Change them there.'], ['table', 'Your practices', 'Every practice you belong to, with your training role.']],

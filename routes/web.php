@@ -56,6 +56,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::livewire('/profile', 'pages::profile')->name('profile');
     Route::livewire('/my-certificates', 'pages::certificates')->name('certificates');
     Route::livewire('/my-badges', 'pages::badges')->name('badges');
+    Route::livewire('/my-level', 'pages::levels')->name('levels');
     Route::get('/certificates/{certificate}/download', [CertificateController::class, 'download'])->name('certificate.download')->whereNumber('certificate')->middleware('throttle:60,1');
     Route::post('/companies/switch', [CompanySwitchController::class, 'switch'])->name('companies.switch');
 

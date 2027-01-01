@@ -28,7 +28,7 @@ class Company extends Model
     /** The private disk for uploads. */
     public const string LOGO_DISK = 'lessons';
 
-    protected $attributes = ['status' => 'active'];
+    protected $attributes = ['status' => 'active', 'shows_leaderboard' => false];
 
     /**
      * @return array<string, string>
@@ -40,6 +40,7 @@ class Company extends Model
             'status' => CompanyStatus::class,
             'initial_admin_assigned_at' => 'datetime',
             'external_version' => 'integer',
+            'shows_leaderboard' => 'boolean',
         ];
     }
 

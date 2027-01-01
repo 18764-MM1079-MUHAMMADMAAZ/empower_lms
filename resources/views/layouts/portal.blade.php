@@ -21,6 +21,10 @@
     <x-slot:header>
         <livewire:portal-tour :route="(string) request()->route()?->getName()" />
         <livewire:notification-bell />
+        @if ($portal['company'] !== null)
+            @php($level = app(\App\Modules\Levels\Services\PointTotals::class)->level(app(\App\Modules\Levels\Services\PointTotals::class)->countsOf(auth()->user())))
+            <a href="{{ route('levels') }}" wire:navigate aria-label="My level: {{ $level->number }}" title="Level {{ $level->number }}" class="flex size-11 items-center justify-center rounded-lg transition-colors hover:bg-page"><x-level-star :number="$level->number" class="size-7" /></a>
+        @endif
         <x-account-menu :company="$portal['company']" :can-switch="$portal['canSwitch']" />
     </x-slot:header>
 
