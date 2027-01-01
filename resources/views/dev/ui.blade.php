@@ -220,6 +220,16 @@
     </section>
 
     <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Course cards</h2>
+        <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-5">
+            @foreach ([['HIPAA Privacy', 'active', null], ['Cybersecurity', 'active', 'Finish HIPAA Privacy first.'], ['Fire Safety', 'completed', null]] as $index => [$title, $status, $reason])
+                <x-course-card :enrollment="(new App\Modules\Enrollments\Models\Enrollment)->forceFill(['id' => $index + 1, 'status' => $status, 'enrolled_at' => now(), 'completed_at' => $status === 'completed' ? now() : null])->setRelation('course', (new App\Modules\Courses\Models\Course)->forceFill(['title' => $title]))" :progress="new App\Modules\Learning\Data\Progress(1, 3)" :$reason />
+            @endforeach
+        </ul>
+        <p class="text-sm text-empower-subtle">One course of a learner. A click anywhere on the card opens it. A course that is not open yet says why instead.</p>
+    </section>
+
+    <section class="flex flex-col gap-3">
         <h2 class="text-base font-semibold text-navy">Dialogs</h2>
         <div class="flex flex-wrap gap-2">
             <x-ui.button variant="secondary" x-data x-on:click="$dispatch('open-modal', { name: 'sample-form' })">Creating something</x-ui.button>

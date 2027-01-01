@@ -52,7 +52,7 @@ class BannerTest extends TestCase
         return Storage::disk(Banner::DISK)->allFiles('banners');
     }
 
-    public function test_a_super_admin_adds_a_banner_that_learners_see_above_their_courses(): void
+    public function test_a_super_admin_adds_a_banner_that_learners_see_at_the_top_of_their_training(): void
     {
         $this->page()->call('create')->assertDispatched('open-modal')
             ->set(['name' => 'Privacy month', 'description' => 'October is privacy month', 'link' => 'https://example.com/privacy', 'picture' => UploadedFile::fake()->image('b.jpg', 1400, 400)])
@@ -60,7 +60,7 @@ class BannerTest extends TestCase
         $banner = Banner::query()->sole();
 
         $this->actingAs($this->learner)->get(route('dashboard'))->assertOk()
-            ->assertSeeInOrder(['My training', 'alt="October is privacy month"', 'Training is not available'], false)->assertSee('https://example.com/privacy');
+            ->assertSeeInOrder(['alt="October is privacy month"', '<h1', 'Training is not available'], false)->assertSee('https://example.com/privacy');
         $this->get($banner->pictureUrl())->assertOk()->assertHeader('Content-Type', 'image/jpeg');
         $this->assertDatabaseHas('audit_logs', ['action' => 'banner.created', 'actor_id' => $this->admin->id]);
     }
