@@ -230,6 +230,16 @@
     </section>
 
     <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Certificate cards</h2>
+        <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-5">
+            @foreach ([['HIPAA Privacy', null], ['Cybersecurity', now()->addYear()], ['Fire Safety', now()->subMonth()]] as $index => [$title, $expiresOn])
+                <x-certificate-card :certificate="(new App\Modules\Certificates\Models\Certificate)->forceFill(['id' => $index + 1, 'course_title' => $title, 'company_name' => 'Sample practice', 'number' => 'SAMPLE-'.($index + 1), 'completed_at' => now()->subYear(), 'expires_on' => $expiresOn])" />
+            @endforeach
+        </ul>
+        <p class="text-sm text-empower-subtle">One certificate of a learner. The drawing turns grey when the certificate has ended.</p>
+    </section>
+
+    <section class="flex flex-col gap-3">
         <h2 class="text-base font-semibold text-navy">Dialogs</h2>
         <div class="flex flex-wrap gap-2">
             <x-ui.button variant="secondary" x-data x-on:click="$dispatch('open-modal', { name: 'sample-form' })">Creating something</x-ui.button>
