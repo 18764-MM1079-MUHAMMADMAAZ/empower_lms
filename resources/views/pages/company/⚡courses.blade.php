@@ -65,11 +65,12 @@ new #[Layout('layouts::portal'), Title('Courses')] class extends Component
         @if ($own->isEmpty())
             <x-ui.empty-state title="Your practice has no courses of its own">Create one for training that only your practice needs, such as your own fire plan.</x-ui.empty-state>
         @else
+            @php($hasPictures = $own->contains(fn ($course): bool => $course->image_path !== null))
             <x-ui.table caption="Your practice's courses">
                 <x-slot:head><th scope="col">Title</th><th scope="col">Category</th><th scope="col">Status</th></x-slot:head>
                 @foreach ($own as $course)
                     <tr wire:key="own-{{ $course->id }}">
-                        <td><a href="{{ route('company.course', $course) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $course->title }}</a></td>
+                        <td><div class="flex items-center gap-3">@if ($hasPictures)<x-course-picture :$course class="w-16" />@endif<a href="{{ route('company.course', $course) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $course->title }}</a></div></td>
                         <td>{{ $course->category?->name ?? '–' }}</td>
                         <td><x-ui.badge :tone="$course->status->tone()">{{ $course->status->label() }}</x-ui.badge></td>
                     </tr>
@@ -84,11 +85,12 @@ new #[Layout('layouts::portal'), Title('Courses')] class extends Component
         @if ($global->isEmpty())
             <x-ui.empty-state title="No courses from Empower">Courses that Empower opens for your practice appear here.</x-ui.empty-state>
         @else
+            @php($hasPictures = $global->contains(fn ($course): bool => $course->image_path !== null))
             <x-ui.table caption="Courses from Empower">
                 <x-slot:head><th scope="col">Title</th><th scope="col">Category</th></x-slot:head>
                 @foreach ($global as $course)
                     <tr wire:key="global-{{ $course->id }}">
-                        <td><a href="{{ route('company.course.preview', $course) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $course->title }}</a></td>
+                        <td><div class="flex items-center gap-3">@if ($hasPictures)<x-course-picture :$course class="w-16" />@endif<a href="{{ route('company.course.preview', $course) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $course->title }}</a></div></td>
                         <td>{{ $course->category?->name ?? '–' }}</td>
                     </tr>
                 @endforeach

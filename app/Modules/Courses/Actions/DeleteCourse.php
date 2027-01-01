@@ -68,7 +68,7 @@ class DeleteCourse
 
             // Also what was removed from the course earlier and is only marked.
             $lessons = Lesson::withTrashed()->where('course_id', $course->id)->pluck('id');
-            $paths = LessonFile::query()->whereIn('lesson_id', $lessons)->pluck('path')->all();
+            $paths = LessonFile::query()->whereIn('lesson_id', $lessons)->pluck('path')->push(...array_values($course->imagePaths()))->all();
 
             $folders = ScormPackage::query()->whereIn('lesson_id', $lessons)->pluck('folder')->all();
 

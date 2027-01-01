@@ -124,6 +124,7 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
 
     <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <livewire:course-editor :course-id="$course->id" />
+        <livewire:course-image :course-id="$course->id" />
         <livewire:course-content :course-id="$course->id" />
 
         <x-ui.card id="offer" data-tour="offer" title="Who can use it" class="scroll-mt-22">

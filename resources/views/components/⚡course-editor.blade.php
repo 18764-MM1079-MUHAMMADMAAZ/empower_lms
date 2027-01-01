@@ -248,7 +248,7 @@ new class extends Component
         </form>
     </x-ui.card>
 
-    <div class="flex flex-col gap-6 max-xl:order-last xl:sticky xl:top-22 xl:col-start-2 xl:row-span-3 xl:row-start-1">
+    <div class="flex flex-col gap-6 max-xl:order-last xl:sticky xl:top-22 xl:col-start-2 xl:row-span-4 xl:row-start-1">
         <x-ui.card data-tour="publish" title="Publish">
             <x-slot:actions><x-ui.badge :tone="$course->status->tone()">{{ $course->status->label() }}</x-ui.badge></x-slot:actions>
 
@@ -261,6 +261,7 @@ new class extends Component
             <ul class="flex flex-col divide-y divide-empower-border border-y border-empower-border text-sm">
                 @foreach (array_filter([
                     ['#details', 'Description', filled($course->description), 'Written', 'Not written yet'],
+                    ['#image', 'Image', $course->image_path !== null, 'Added', 'Optional'],
                     ['#content-lessons', 'Lessons', $lessonCount > 0, $lessonCount.' '.Str::plural('lesson', $lessonCount), 'Needs at least one'],
                     $course->isGlobal() ? ['#offer', 'Who can use it', $offeredTo !== 0, $offeredTo === null ? 'Every practice' : $offeredTo.' '.Str::plural('practice', $offeredTo), 'No practice yet'] : null,
                 ]) as [$target, $name, $isDone, $yes, $no])

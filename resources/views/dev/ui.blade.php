@@ -65,7 +65,7 @@
             <x-ui.button variant="danger" x-data x-on:click="$dispatch('open-modal', { name: 'sample' })">Suspend</x-ui.button>
             <x-ui.button data-loading>Saving</x-ui.button>
             <x-ui.button disabled>Disabled</x-ui.button>
-            <span class="flex"><x-ui.icon-button icon="up" label="Move up" disabled /><x-ui.icon-button icon="down" label="Move down" /><x-ui.icon-button icon="edit" label="Edit" /><x-ui.icon-button icon="remove" label="Remove" /></span>
+            <span class="flex"><x-ui.icon-button icon="up" label="Move up" disabled /><x-ui.icon-button icon="down" label="Move down" /><x-ui.icon-button icon="edit" label="Edit" /><x-ui.icon-button icon="remove" label="Remove" /><x-ui.icon-button icon="turn-left" label="Turn left" /><x-ui.icon-button icon="turn-right" label="Turn right" /><x-ui.icon-button icon="mirror" label="Mirror" /></span>
         </div>
         <p class="text-sm text-empower-subtle">One primary per view. The label says what happens: "Create course", not "Submit".</p>
     </section>
@@ -211,6 +211,12 @@
                 </div>
             </form>
         </x-ui.card>
+    </section>
+
+    <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Course picture</h2>
+        <div class="flex items-end gap-4"><x-course-picture :course="new App\Modules\Courses\Models\Course" class="w-64" /><x-course-picture :course="new App\Modules\Courses\Models\Course" class="w-32" /><x-course-picture :course="new App\Modules\Courses\Models\Course" class="w-16" /></div>
+        <p class="text-sm text-empower-subtle">Always 16 by 9. Without a picture a quiet symbol keeps the place, but only in a list where another course has one. Pictures are cut in the editor on the page of a course.</p>
     </section>
 
     <section class="flex flex-col gap-3">

@@ -39,6 +39,7 @@ new #[Layout('layouts::portal'), Title('Course')] class extends Component
     </x-ui.page-header>
     <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <livewire:course-editor :company-id="$course->owner_company_id" :course-id="$course->id" />
+        <livewire:course-image :company-id="$course->owner_company_id" :course-id="$course->id" />
         <livewire:course-content :company-id="$course->owner_company_id" :course-id="$course->id" />
         <livewire:course-feedback :company-id="$course->owner_company_id" :course-id="$course->id" />
     </div>

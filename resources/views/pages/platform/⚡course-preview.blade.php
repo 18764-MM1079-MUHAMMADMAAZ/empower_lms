@@ -34,5 +34,6 @@ new #[Layout('layouts::portal'), Title('Course preview')] class extends Componen
         <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.course', $course)" wire:navigate>Back</x-ui.button></x-slot:actions>
     </x-ui.page-header>
     <x-ui.alert>This is a preview. Nothing you do here is recorded as training.</x-ui.alert>
+    @if ($course->image_path !== null)<x-course-picture :$course class="w-full max-w-sm" />@endif
     <x-course-outline :$sections show-answers />
 </div>

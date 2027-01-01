@@ -22,6 +22,9 @@ class Course extends Model
     /** @use HasFactory<CourseFactory> */
     use HasFactory;
 
+    /** The private disk for uploads. */
+    public const string IMAGE_DISK = 'lessons';
+
     protected $attributes = ['status' => 'draft', 'is_available_by_default' => true, 'lessons_in_order' => false, 'gives_certificate' => true, 'asks_feedback' => true];
 
     /**
@@ -29,12 +32,30 @@ class Course extends Model
      */
     protected function casts(): array
     {
-        return ['status' => CourseStatus::class, 'is_available_by_default' => 'boolean', 'lessons_in_order' => 'boolean', 'gives_certificate' => 'boolean', 'asks_feedback' => 'boolean'];
+        return ['status' => CourseStatus::class, 'is_available_by_default' => 'boolean', 'lessons_in_order' => 'boolean', 'gives_certificate' => 'boolean', 'asks_feedback' => 'boolean', 'image_edits' => 'array'];
     }
 
     public function isGlobal(): bool
     {
         return $this->owner_company_id === null;
+    }
+
+    /** Null without a picture. Changes with it, so browsers can keep a picture without ever showing an old one. */
+    public function imageUrl(): ?string
+    {
+        return $this->image_path === null ? null : route('course-image', ['course' => $this, 'v' => $this->imageVersion('image_path')]);
+    }
+
+    /** @param  'image_path'|'image_original_path'  $column */
+    public function imageVersion(string $column): string
+    {
+        return substr(hash('sha256', (string) $this->getAttribute($column)), 0, 12);
+    }
+
+    /** @return array<string, string> the files of the picture, by column */
+    public function imagePaths(): array
+    {
+        return array_filter($this->only(['image_path', 'image_original_path']));
     }
 
     /** The day by which someone who is enrolled today has to finish. */

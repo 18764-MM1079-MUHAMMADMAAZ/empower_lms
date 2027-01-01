@@ -5,6 +5,7 @@ use App\Modules\Certificates\Http\CertificateController;
 use App\Modules\Companies\Http\CompanyLogoController;
 use App\Modules\Companies\Http\CompanySwitchController;
 use App\Modules\Companies\Http\InvitationController;
+use App\Modules\Courses\Http\CourseImageController;
 use App\Modules\Courses\Http\LessonFileController;
 use App\Modules\Identity\Http\DemoSignInController;
 use App\Modules\Identity\Http\MarketplaceSignInController;
@@ -42,6 +43,8 @@ Route::livewire('/onboarding', 'pages::onboarding')->name('onboarding')->middlew
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/companies', [CompanySwitchController::class, 'choose'])->name('companies.choose');
     Route::get('/lesson-files/{file}', LessonFileController::class)->name('lesson-file')->whereNumber('file');
+    Route::get('/course-images/{course}', [CourseImageController::class, 'show'])->name('course-image')->whereNumber('course');
+    Route::get('/course-images/{course}/original', [CourseImageController::class, 'original'])->name('course-image.original')->whereNumber('course');
     Route::get('/banners/{banner}', BannerController::class)->name('banner')->whereNumber('banner');
     Route::get('/practice-logos/{company}', CompanyLogoController::class)->name('practice-logo')->whereNumber('company');
     Route::get('/policy-files/{version}', [PolicyFileController::class, 'current'])->name('policy-file')->whereNumber('version');

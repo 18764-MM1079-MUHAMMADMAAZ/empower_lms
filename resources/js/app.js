@@ -5,3 +5,4 @@ import './form-checks';
 import './request-problems';
 import './package-player';
 import './confetti';
+import './picture-editor';

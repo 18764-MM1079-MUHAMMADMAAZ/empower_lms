@@ -89,15 +89,17 @@ new #[Layout('layouts::portal'), Title('My training')] class extends Component
     @forelse ($groups as $title => $enrollments)
         <section data-tour="courses" class="flex flex-col gap-3">
             <h2 class="text-base font-semibold text-navy">{{ $title }} <span class="text-sm font-normal text-empower-subtle">({{ $enrollments->count() }})</span></h2>
+            @php($hasPictures = $enrollments->contains(fn ($enrollment): bool => $enrollment->course->image_path !== null))
             <ul class="divide-y divide-empower-border border-t-2 border-b border-t-navy border-b-empower-border">
                 @foreach ($enrollments as $enrollment)
-                    <li wire:key="enrollment-{{ $enrollment->id }}" class="grid items-center gap-x-6 gap-y-3 px-3 py-4 sm:grid-cols-[minmax(0,1fr)_11rem_7rem]">
+                    <li wire:key="enrollment-{{ $enrollment->id }}" @class(['grid items-center gap-x-6 gap-y-3 px-3 py-4', $hasPictures ? 'sm:grid-cols-[8rem_minmax(0,1fr)_7rem] lg:grid-cols-[8rem_minmax(0,1fr)_11rem_7rem]' : 'sm:grid-cols-[minmax(0,1fr)_11rem_7rem]'])>
+                        @if ($hasPictures)<x-course-picture :course="$enrollment->course" @class(['w-full max-w-64 sm:max-w-none sm:self-start', 'max-sm:hidden' => $enrollment->course->image_path === null]) />@endif
                         <div class="flex min-w-0 flex-col gap-1">
                             <h3 class="font-medium break-words text-navy">{{ $enrollment->course->title }}</h3>
                             <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-empower-subtle"><x-ui.badge :tone="$enrollment->status->tone()">{{ $enrollment->status->label() }}</x-ui.badge>@if ($enrollment->isOverdue())<x-ui.badge tone="danger">Late</x-ui.badge>@elseif ($enrollment->isExpired())<x-ui.badge tone="danger">No longer valid</x-ui.badge>@endif {{ $enrollment->completed_at === null ? 'Since '.$enrollment->enrolled_at->local()->format('M j, Y') : 'Finished on '.$enrollment->completed_at->local()->format('M j, Y') }}@if ($enrollment->status->isOpen() && $enrollment->due_on !== null)<span class="font-medium text-empower-text">Due {{ $enrollment->due_on->format('M j, Y') }}</span>@elseif ($enrollment->expires_on !== null)<span>Valid until {{ $enrollment->expires_on->format('M j, Y') }}</span>@endif</p>
                             @if (isset($closed[$enrollment->id]) && $access->isAllowed())<p class="text-sm">{{ $closed[$enrollment->id] }}</p>@endif
                         </div>
-                        <div>@if ($enrollment->status->isOpen())<x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress of '.$enrollment->course->title" />@endif</div>
+                        <div @class(['sm:max-lg:order-last sm:max-lg:col-span-2 sm:max-lg:col-start-2' => $hasPictures, 'max-lg:hidden' => $hasPictures && ! $enrollment->status->isOpen()])>@if ($enrollment->status->isOpen())<x-ui.progress :progress="$progress[$enrollment->id]" :label="'Progress of '.$enrollment->course->title" />@endif</div>
                         <div class="sm:text-right">@if (! isset($closed[$enrollment->id]))<x-ui.button :variant="$enrollment->status->isOpen() ? 'primary' : 'secondary'" :href="route('training', $enrollment)" wire:navigate>Open<span class="sr-only"> {{ $enrollment->course->title }}</span></x-ui.button>@endif</div>
                     </li>
                 @endforeach

@@ -57,8 +57,13 @@ new #[Layout('layouts::portal'), Title('Course')] class extends Component
         @if ($enrollment->completed_at !== null)<livewire:give-feedback :enrollment-id="$enrollment->id" />@endif
 
         <x-ui.card data-tour="progress" title="Your progress">
+            <div @class(['grid items-center gap-5 sm:grid-cols-[16rem_minmax(0,1fr)]' => $course->image_path !== null])>
+            @if ($course->image_path !== null)<x-course-picture :$course class="w-full" />@endif
+            <div class="flex flex-col gap-4">
             <x-ui.progress :progress="$outline->progress()" label="Progress of this course" />
             <div><x-ui.button :variant="$enrollment->certificate === null ? 'primary' : 'secondary'" :href="route('training.lesson', [$enrollment, $outline->current()])" wire:navigate>{{ $enrollment->completed_at !== null ? 'Look back' : ($outline->isStarted() ? 'Continue' : 'Start') }}</x-ui.button></div>
+            </div>
+            </div>
         </x-ui.card>
 
         <x-ui.card data-tour="lessons" title="Lessons"><x-course-steps :$outline /></x-ui.card>

@@ -30,6 +30,7 @@ enum AuditAction: string
     case CourseCreated = 'course.created';
     case CourseUpdated = 'course.updated';
     case CourseStatusChanged = 'course.status_changed';
+    case CourseImageChanged = 'course.image_changed';
     case CourseDeleted = 'course.deleted';
     case CoursePrerequisiteAdded = 'course.prerequisite_added';
     case CoursePrerequisiteRemoved = 'course.prerequisite_removed';
