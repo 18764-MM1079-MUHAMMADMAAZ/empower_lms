@@ -34,8 +34,6 @@ new #[Layout('layouts::portal'), Title('Global policy')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$policy->title" description="A policy from Empower, for the people of every practice.">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.policies')" wire:navigate>All global policies</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header :title="$policy->title" description="A policy from Empower, for the people of every practice." :back="route('platform.policies')" back-label="Global policies" />
     <livewire:policy-editor :policy-id="$policy->id" />
 </div>

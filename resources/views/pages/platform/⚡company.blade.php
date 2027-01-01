@@ -125,9 +125,7 @@ new #[Layout('layouts::portal'), Title('Practice')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$company->name" description="The practice and the courses that Empower has assigned to it.">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.companies')" wire:navigate>All companies</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header :title="$company->name" description="The practice and the courses that Empower has assigned to it." :back="route('platform.companies')" back-label="All companies" />
 
     <x-ui.card data-tour="facts">
         <dl class="grid grid-cols-2 gap-x-8 gap-y-4 text-sm lg:grid-cols-5">

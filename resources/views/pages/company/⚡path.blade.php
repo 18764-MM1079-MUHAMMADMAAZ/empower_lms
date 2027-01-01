@@ -75,8 +75,8 @@ new #[Layout('layouts::portal'), Title('Learning path')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$path->title" :description="$path->owner_company_id === null ? 'A learning path from Empower.' : 'A learning path of your practice.'">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('company.paths')" wire:navigate>All paths</x-ui.button>@if ($path->status === CourseStatus::Published)<x-ui.button :href="route('company.enrollments', ['path' => $path->id])" wire:navigate>Enroll people</x-ui.button>@endif </x-slot:actions>
+    <x-ui.page-header :title="$path->title" :description="$path->owner_company_id === null ? 'A learning path from Empower.' : 'A learning path of your practice.'" :back="route('company.paths')" back-label="Learning paths">
+        <x-slot:actions>@if ($path->status === CourseStatus::Published)<x-ui.button :href="route('company.enrollments', ['path' => $path->id])" wire:navigate>Enroll people</x-ui.button>@endif </x-slot:actions>
     </x-ui.page-header>
 
     @if ($notice !== '')<x-ui.alert tone="success">{{ $notice }}</x-ui.alert>@endif

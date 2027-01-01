@@ -34,9 +34,7 @@ new #[Layout('layouts::portal'), Title('Course')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$course->title" description="A course of your practice.">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('company.courses')" wire:navigate>All courses</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header :title="$course->title" description="A course of your practice." :back="route('company.courses')" back-label="Courses" />
     <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <livewire:course-editor :company-id="$course->owner_company_id" :course-id="$course->id" />
         <livewire:course-image :company-id="$course->owner_company_id" :course-id="$course->id" />

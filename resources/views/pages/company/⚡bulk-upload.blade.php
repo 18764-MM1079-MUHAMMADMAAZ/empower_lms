@@ -161,7 +161,7 @@ new #[Layout('layouts::portal'), Title('Upload a list')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header title="Upload a list" description="Invite and enroll many people at once from an Excel or CSV file.">
+    <x-ui.page-header title="Upload a list" description="Invite and enroll many people at once from an Excel or CSV file." :back="route('company.enrollments')" back-label="Enrollments">
         <x-slot:actions><x-ui.button variant="secondary" wire:click="template">Download a sample file</x-ui.button></x-slot:actions>
     </x-ui.page-header>
 

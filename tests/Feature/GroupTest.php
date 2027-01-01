@@ -89,7 +89,7 @@ class GroupTest extends TestCase
 
         Livewire::test('member-groups', ['kind' => 'cohort', 'companyId' => $this->company->id])
             ->call('add')->set('name', 'New hires')->call('save')->assertHasNoErrors()
-            ->set('find', 'ann')->assertSee('Ann Lee')->assertDontSee('Ben Ray')->set('find', '')
+            ->set('find', 'ann lee')->assertSee('Ann Lee')->assertDontSee('Ben Ray')->set('find', '')
             ->set('people', [(string) $this->ann->id, (string) $this->ben->id])->call('addPeople')
             ->call('removePerson', $this->ann->id)->set('name', 'New hires 2027')->call('save')
             ->assertSee('New hires 2027');

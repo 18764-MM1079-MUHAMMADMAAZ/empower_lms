@@ -104,12 +104,11 @@ new #[Layout('layouts::portal'), Title('Global courses')] class extends Componen
     @if ($courses->isEmpty())
         <x-ui.empty-state :title="$search === '' ? 'No courses yet' : 'No course has this title'">{{ $search === '' ? 'A new course starts as a draft. Practices see it once it is published and offered to them.' : 'Try another word from the title.' }}</x-ui.empty-state>
     @else
-        @php($hasPictures = $courses->contains(fn ($course): bool => $course->image_path !== null))
         <x-ui.table caption="Global courses">
             <x-slot:head><x-ui.th sort="title" :$sorting>Title</x-ui.th><x-ui.th>Category</x-ui.th><x-ui.th>Offered to</x-ui.th><x-ui.th sort="changed" :$sorting>Last changed</x-ui.th><x-ui.th sort="status" :$sorting>Status</x-ui.th><x-ui.th><span class="sr-only">Action</span></x-ui.th></x-slot:head>
             @foreach ($courses as $course)
                 <tr wire:key="{{ $course->id }}">
-                    <td><div class="flex items-center gap-3">@if ($hasPictures)<x-course-picture :$course class="w-16" />@endif<a href="{{ route('platform.course', $course) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $course->title }}</a></div></td>
+                    <td><div class="flex items-center gap-3"><x-course-picture :$course class="w-16" /><a href="{{ route('platform.course', $course) }}" wire:navigate class="font-medium text-accent-dark hover:underline">{{ $course->title }}</a></div></td>
                     <td>{{ $course->category?->name ?? '–' }}</td>
                     <td>{{ $course->is_available_by_default ? 'Every practice' : 'Selected practices' }}</td>
                     <td class="whitespace-nowrap">{{ $course->updated_at->local()->format('M j, Y') }}</td>

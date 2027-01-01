@@ -36,10 +36,7 @@ new #[Layout('layouts::portal'), Title('Course preview')] class extends Componen
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$course->title" :description="$course->description">
-        <x-slot:picture>@if ($course->image_path !== null)<x-course-picture :$course class="w-full" />@endif</x-slot:picture>
-        <x-slot:actions><x-ui.button variant="secondary" :href="$course->isGlobal() ? route('company.courses') : route('company.course', $course)" wire:navigate>Back</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-course-header :$course :back-url="$course->isGlobal() ? route('company.courses') : route('company.course', $course)" :back-label="$course->isGlobal() ? 'Courses' : 'Edit this course'" />
     <x-ui.alert>This is a preview. Nothing you do here is recorded as training.</x-ui.alert>
     {{-- People who only use a global course may have to take its quizzes themselves. --}}
     <x-course-outline :$sections :show-answers="! $course->isGlobal()" />

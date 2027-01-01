@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Companies\Models\CompanyMember;
+use App\Modules\Companies\Services\PortalNavigation;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -9,10 +10,11 @@ use Livewire\Component;
 /** What the LMS knows about oneself. The name and email come from the Marketplace and cannot be changed here. */
 new #[Layout('layouts::portal'), Title('Profile')] class extends Component
 {
-    public function render(): View
+    public function render(PortalNavigation $navigation): View
     {
         return $this->view([
             'user' => auth()->user(),
+            'start' => $navigation->start(auth()->user()),
             'memberships' => CompanyMember::query()->with(['company', 'trainingRole'])->where('user_id', auth()->id())->get()->sortBy('company.name'),
         ]);
     }
@@ -20,7 +22,7 @@ new #[Layout('layouts::portal'), Title('Profile')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header title="Profile" />
+    <x-ui.page-header title="Profile" :back="$start[0]" :back-label="$start[1]" />
 
     <div class="grid items-start gap-6 xl:grid-cols-2">
         <x-ui.card data-tour="about" title="About you">

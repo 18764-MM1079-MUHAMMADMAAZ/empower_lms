@@ -29,9 +29,7 @@ new #[Layout('layouts::portal'), Title('Session')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$session->lesson->title" :description="$session->course->title">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('company.sessions')" wire:navigate>All sessions</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header :title="$session->lesson->title" :description="$session->course->title" :back="route('company.sessions')" back-label="Sessions" />
     <livewire:session-people :company-id="$company->id" :session-id="$session->id" />
     @if ($session->company_id === $company->id && ! $session->hasStarted() && $session->cancelled_at === null)<livewire:session-form :company-id="$company->id" :session-id="$session->id" />@endif
 </div>

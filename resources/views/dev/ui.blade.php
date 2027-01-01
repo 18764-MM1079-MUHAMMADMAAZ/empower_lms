@@ -13,7 +13,7 @@
         <x-nav-group heading="Components" :links="['dev.ui' => 'Design standards', 'home' => 'Start page']" current="dev.ui" />
     </x-slot:navigation>
 
-    <x-ui.page-header title="Interface components" description="Title, one sentence, and at most one primary button. Use these components instead of writing new markup. All content is made up.">
+    <x-ui.page-header title="Interface components" :back="route('home')" back-label="Start page" description="Title, one sentence, and at most one primary button. Use these components instead of writing new markup. All content is made up.">
         <x-slot:actions>
             <x-ui.button variant="secondary">Secondary</x-ui.button>
             <x-ui.button x-data x-on:click="$dispatch('open-modal', { name: 'sample-form' })">New person</x-ui.button>
@@ -215,8 +215,8 @@
 
     <section class="flex flex-col gap-3">
         <h2 class="text-base font-semibold text-navy">Course picture</h2>
-        <div class="flex items-end gap-4"><x-course-picture :course="new App\Modules\Courses\Models\Course" class="w-64" /><x-course-picture :course="new App\Modules\Courses\Models\Course" class="w-32" /><x-course-picture :course="new App\Modules\Courses\Models\Course" class="w-16" /></div>
-        <p class="text-sm text-empower-subtle">Always 16 by 9. Without a picture a quiet symbol keeps the place, but only in a list where another course has one. Pictures are cut in the editor on the page of a course.</p>
+        <div class="flex items-end gap-4"><x-course-picture :course="(new App\Modules\Courses\Models\Course)->forceFill(['title' => 'HIPAA Privacy'])" class="w-64" /><x-course-picture :course="(new App\Modules\Courses\Models\Course)->forceFill(['title' => 'Cybersecurity'])" class="w-32" /><x-course-picture :course="(new App\Modules\Courses\Models\Course)->forceFill(['title' => 'Fire Safety'])" class="w-16" /></div>
+        <p class="text-sm text-empower-subtle">Always 16 by 9. Without a picture, a drawing that fits the title takes its place. Pictures are cut in the editor on the page of a course.</p>
     </section>
 
     <section class="flex flex-col gap-3">

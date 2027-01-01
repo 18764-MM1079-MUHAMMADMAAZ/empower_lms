@@ -118,9 +118,7 @@ new #[Layout('layouts::portal'), Title('Global course')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$course->title" description="A course that Empower offers to practices.">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.courses')" wire:navigate>All global courses</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header :title="$course->title" description="A course that Empower offers to practices." :back="route('platform.courses')" back-label="Global courses" />
 
     <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <livewire:course-editor :course-id="$course->id" />

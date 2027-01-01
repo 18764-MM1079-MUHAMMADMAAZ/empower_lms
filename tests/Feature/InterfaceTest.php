@@ -2,9 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Companies\Services\PortalNavigation;
 use Illuminate\Foundation\Testing\Concerns\InteractsWithViews;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionClass;
 use Tests\TestCase;
 
 class InterfaceTest extends TestCase
@@ -78,6 +81,24 @@ class InterfaceTest extends TestCase
             // wire:confirm="..." is ours too: resources/js/ask.js answers it.
             $this->assertDoesNotMatchRegularExpression('/(?<![\w>:.-])(window\.)?(confirm|prompt|alert)\((?!\))(?!StartProvisioning)/', $file->getContents(), $file->getFilename());
         }
+    }
+
+    public function test_every_page_outside_the_menu_has_a_way_back(): void
+    {
+        $belongings = (new ReflectionClass(PortalNavigation::class))->getConstant('BELONGS_TO');
+        $checked = 0;
+
+        foreach (Route::getRoutes() as $route) {
+            $page = $route->getAction('livewire_component');
+
+            if (isset($belongings[$route->getName()]) && is_string($page)) {
+                $view = preg_replace('/([^.]+)$/', '⚡$1', str_replace('pages::', 'pages.', $page));
+                $this->assertMatchesRegularExpression('/:back(-url)?="[^"]*route\(/', File::get(resource_path('views/'.str_replace('.', '/', $view).'.blade.php')), $page);
+                $checked++;
+            }
+        }
+
+        $this->assertGreaterThan(15, $checked);
     }
 
     public function test_confirmation_runs_the_given_livewire_action(): void

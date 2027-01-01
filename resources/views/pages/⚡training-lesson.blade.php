@@ -78,9 +78,7 @@ new #[Layout('layouts::portal'), Title('Lesson')] class extends Component
     @if ($closed !== null)
         <x-ui.alert tone="warning" title="You cannot open this course right now">{{ $closed }}</x-ui.alert>
     @else
-        <x-ui.page-header :title="$lesson->title" :description="$enrollment->course->title">
-            <x-slot:actions><x-ui.button variant="secondary" :href="route('training', $enrollment)" wire:navigate>Course overview</x-ui.button></x-slot:actions>
-        </x-ui.page-header>
+        <x-ui.page-header :title="$lesson->title" :back="route('training', $enrollment)" :back-label="$enrollment->course->title" />
 
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
             <div class="flex min-w-0 flex-col gap-4">

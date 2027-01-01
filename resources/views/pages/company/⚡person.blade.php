@@ -108,9 +108,7 @@ new #[Layout('layouts::portal'), Title('Person')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$member->user->name" :description="$member->user->email">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('company.people')" wire:navigate>All people</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header :title="$member->user->name" :description="$member->user->email" :back="route('company.people')" back-label="People" />
 
     @if ($notice !== '')
         <x-ui.alert tone="success">{{ $notice }}</x-ui.alert>

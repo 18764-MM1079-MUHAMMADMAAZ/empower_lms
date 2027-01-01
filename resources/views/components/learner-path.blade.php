@@ -16,7 +16,8 @@
         @foreach ($steps as $enrollment)
             <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3">
                 @if ($enrollment->status->isOpen())<span @class(['flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold', 'bg-navy text-white' => $enrollment === $next, 'bg-neutral-soft text-empower-subtle' => $enrollment !== $next])>{{ $loop->iteration }}</span>@else<x-ui.check is-done class="size-7" />@endif
-                <div class="min-w-0 grow basis-48">
+                <x-course-picture :course="$enrollment->course" class="w-20 sm:w-24" />
+                <div class="min-w-0 grow basis-40">
                     <h3 @class(['font-medium break-words', 'text-navy' => $enrollment === $next || ! $enrollment->status->isOpen(), 'text-empower-subtle' => $enrollment !== $next && $enrollment->status->isOpen()])>{{ $enrollment->course->title }}</h3>
                     <p class="flex flex-wrap items-center gap-x-4 text-sm text-empower-subtle">
                         @if ($enrollment->isOverdue())<x-ui.badge tone="danger">Late</x-ui.badge>@endif

@@ -34,8 +34,6 @@ new #[Layout('layouts::portal'), Title('Learning path')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$path->title" description="A learning path that Empower offers to practices.">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.paths')" wire:navigate>All global paths</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header :title="$path->title" description="A learning path that Empower offers to practices." :back="route('platform.paths')" back-label="Global learning paths" />
     <livewire:path-editor :path-id="$path->id" />
 </div>

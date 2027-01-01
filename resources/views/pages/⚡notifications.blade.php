@@ -41,6 +41,7 @@ new #[Layout('layouts::portal'), Title('Notifications')] class extends Component
             'notifications' => $inbox->of(auth()->user(), $portal)->paginate(20),
             'hasUnread' => $inbox->of(auth()->user(), $portal)->whereNull('read_at')->exists(),
             'portals' => $navigation->for(auth()->user())['portals'],
+            'start' => $navigation->start(auth()->user()),
             'days' => StoredNotification::DAYS,
         ]);
     }
@@ -48,7 +49,7 @@ new #[Layout('layouts::portal'), Title('Notifications')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header title="Notifications" description="New courses, certificates, requests and files. Kept for {{ $days }} days.">
+    <x-ui.page-header title="Notifications" description="New courses, certificates, requests and files. Kept for {{ $days }} days." :back="$start[0]" :back-label="$start[1]">
         @if ($hasUnread)
             <x-slot:actions><x-ui.button variant="secondary" wire:click="readAll">Mark all as read</x-ui.button></x-slot:actions>
         @endif

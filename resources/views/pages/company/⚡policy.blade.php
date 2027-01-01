@@ -66,9 +66,7 @@ new #[Layout('layouts::portal'), Title('Practice policy')] class extends Compone
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$policy->title" :description="$policy->owner_company_id === null ? 'A policy from Empower.' : 'A policy of your practice.'">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('company.policies')" wire:navigate>All policies</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header :title="$policy->title" :description="$policy->owner_company_id === null ? 'A policy from Empower.' : 'A policy of your practice.'" :back="route('company.policies')" back-label="Practice policies" />
 
     @if ($policy->owner_company_id !== null)
         <livewire:policy-editor :company-id="$company->id" :policy-id="$policy->id" />

@@ -52,6 +52,19 @@ class PortalNavigation
         private readonly ReportAccess $reports,
     ) {}
 
+    /**
+     * The first entry of someone's menu: the way back from pages that belong to none, such as the profile.
+     *
+     * @return array{string, string} address and name
+     */
+    public function start(User $user): array
+    {
+        $links = array_merge(...array_values($this->for($user)['groups']));
+        $route = array_key_first($links);
+
+        return [route($route), $links[$route]];
+    }
+
     /** @return array{company: ?Company, canSwitch: bool, portals: list<Portal>, groups: array<string, array<string, string>>} groups: links by route, under their headings */
     public function for(User $user): array
     {

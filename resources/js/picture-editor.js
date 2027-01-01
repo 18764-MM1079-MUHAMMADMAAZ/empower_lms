@@ -170,20 +170,36 @@ document.addEventListener('alpine:init', () => window.Alpine.data('pictureEditor
         draw() {
             const pen = canvas.getContext('2d', { willReadFrequently: true });
             const { w, h, angle, scale } = this.measure();
-            const { turn, isFlipped, x, y } = this.edits;
-            pen.setTransform(1, 0, 0, 1, 0, 0);
+            pen.imageSmoothingQuality = 'high';
             pen.fillStyle = '#fff';
             pen.fillRect(0, 0, canvas.width, canvas.height);
-            pen.imageSmoothingQuality = 'high';
-            pen.translate(canvas.width / 2, canvas.height / 2);
+
+            if (this.edits.isWhole) { this.fillSides(pen, Math.max(canvas.width / w, canvas.height / h)) }
+
+            this.paint(pen, canvas, angle, scale, this.edits.x * w, this.edits.y * h);
+            this.colour(pen, canvas);
+        },
+
+        // A soft copy behind the whole picture. Drawn very small and then large, because Safari cannot blur.
+        fillSides(pen, scale) {
+            const [small, middle] = [canvasOf(16, 9), canvasOf(128, 72)];
+            this.paint(small.getContext('2d'), small, 0, scale * small.width / canvas.width, 0, 0);
+            middle.getContext('2d').drawImage(small, 0, 0, middle.width, middle.height);
+            // Larger than the frame, without the edge that fades out.
+            pen.drawImage(middle, -canvas.width / 16, -canvas.height / 9, canvas.width * 9 / 8, canvas.height * 11 / 9);
+        },
+
+        /** The picture, with this point of it in the middle. */
+        paint(pen, size, angle, scale, x, y) {
+            const { turn, isFlipped } = this.edits;
+            pen.translate(size.width / 2, size.height / 2);
             pen.rotate(angle);
             pen.scale(scale, scale);
-            pen.translate(-x * w, -y * h);
+            pen.translate(-x, -y);
             pen.scale(isFlipped ? -1 : 1, 1);
             pen.rotate(turn * Math.PI / 2);
             pen.drawImage(image, -image.width / 2, -image.height / 2);
             pen.setTransform(1, 0, 0, 1, 0, 0);
-            this.colour(pen, canvas);
         },
 
         // By hand, because Safari has no filters for a canvas.

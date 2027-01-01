@@ -63,9 +63,7 @@ new #[Layout('layouts::portal'), Title('Policy')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$version->title" :description="($policy->owner_company_id === null ? 'From Empower' : 'From '.$company->name).', '.$version->published_at->local()->format('F j, Y')">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('policies')" wire:navigate>All policies</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header :title="$version->title" :description="($policy->owner_company_id === null ? 'From Empower' : 'From '.$company->name).', '.$version->published_at->local()->format('F j, Y')" :back="route('policies')" back-label="Policies" />
 
     <x-ui.card data-tour="policy">
         {{-- Cleaned by LessonText when it was saved. --}}

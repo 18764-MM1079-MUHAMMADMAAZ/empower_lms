@@ -154,8 +154,8 @@ new #[Layout('layouts::portal')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$role->label" :description="$role->description">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.roles')" wire:navigate>All roles</x-ui.button>@if ($canGive)<x-ui.button x-data x-on:click="$dispatch('open-modal', { name: 'give-role' })">Add {{ $role->label }}</x-ui.button>@endif </x-slot:actions>
+    <x-ui.page-header :title="$role->label" :description="$role->description" :back="route('platform.roles')" back-label="Roles">
+        <x-slot:actions>@if ($canGive)<x-ui.button x-data x-on:click="$dispatch('open-modal', { name: 'give-role' })">Add {{ $role->label }}</x-ui.button>@endif </x-slot:actions>
     </x-ui.page-header>
 
     @if ($notice !== '')

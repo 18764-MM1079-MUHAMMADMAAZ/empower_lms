@@ -145,9 +145,7 @@ new #[Layout('layouts::portal'), Title('Certificate design')] class extends Comp
 @php($control = 'w-full rounded-lg border border-empower-field bg-white px-2.5 py-2 text-sm sm:py-1.5 text-empower-text')
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$design->name" description="Drag the texts to their place. Select one to change it.">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.certificates')" wire:navigate>All designs</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header :title="$design->name" description="Drag the texts to their place. Select one to change it." :back="route('platform.certificates')" back-label="Certificate designs" />
 
     @if ($design->archived_at !== null)
         <x-ui.alert tone="warning">This design is archived. Courses give the standard design instead.</x-ui.alert>

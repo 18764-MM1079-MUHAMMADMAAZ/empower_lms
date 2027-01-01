@@ -92,7 +92,7 @@ new class extends Component
         <div class="grid items-center gap-5 sm:grid-cols-[16rem_minmax(0,1fr)]">
             <x-course-picture :$course class="w-full" />
             <div class="flex min-w-0 flex-col items-start gap-4">
-                <p class="text-sm text-empower-subtle">{{ $course->image_path === null ? 'People see it in their training and on the page of the course. Without one they see a plain symbol, or only the title.' : 'People see it in their training and on the page of the course.' }}</p>
+                <p class="text-sm text-empower-subtle">{{ $course->image_path === null ? 'People see it in their training and on the page of the course. Without one they see this drawing, which follows the title.' : 'People see it in their training and on the page of the course.' }}</p>
                 <div class="flex flex-wrap items-center gap-2">
                     <x-ui.button variant="secondary" x-on:click="openEditor()">{{ $course->image_path === null ? 'Add image' : 'Edit image' }}</x-ui.button>
                     @if ($course->image_path !== null)<x-ui.button variant="ghost" class="my-0!" wire:click="remove" wire:confirm.danger="Remove the image? People then see the course without one.">Remove</x-ui.button>@endif
@@ -149,7 +149,7 @@ new class extends Component
                                         @if ($name === 'zoom') x-effect="$el.max = maxZoom; $el.value = edits.zoom" x-bind:disabled="maxZoom === 1" @endif @if ($group === 'Crop') x-on:input="showThirds()" @endif>
                                 </label>
                             @endforeach
-                            @if ($group === 'Crop')<x-ui.choice x-model="edits.isWhole" x-on:change="edits.zoom = 1" title="Show the whole picture" text="With white at the sides." />@endif
+                            @if ($group === 'Crop')<x-ui.choice x-model="edits.isWhole" x-on:change="edits.zoom = 1" title="Show the whole picture" text="A soft copy of it fills the sides." />@endif
                         </fieldset>
                     @endforeach
                     <div><x-ui.button variant="secondary" is-small x-on:click="reset()" x-bind:disabled="isUnchanged()">Undo all changes</x-ui.button></div>

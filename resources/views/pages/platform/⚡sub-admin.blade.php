@@ -112,9 +112,7 @@ new #[Layout('layouts::portal')] class extends Component
 ?>
 
 <div class="flex flex-col gap-6">
-    <x-ui.page-header :title="$subAdmin?->user->name ?? 'New sub-admin'" :description="$subAdmin === null ? 'Choose someone from Empower and the pages they may open.' : 'Sub-admin since '.$subAdmin->granted_at->local()->format('M j, Y').', added by '.$subAdmin->grantedBy->name.'.'">
-        <x-slot:actions><x-ui.button variant="secondary" :href="route('platform.sub-admins')" wire:navigate>All sub-admins</x-ui.button></x-slot:actions>
-    </x-ui.page-header>
+    <x-ui.page-header :title="$subAdmin?->user->name ?? 'New sub-admin'" :description="$subAdmin === null ? 'Choose someone from Empower and the pages they may open.' : 'Sub-admin since '.$subAdmin->granted_at->local()->format('M j, Y').', added by '.$subAdmin->grantedBy->name.'.'" :back="route('platform.sub-admins')" back-label="Sub-admins" />
 
     <form wire:submit="save" class="flex flex-col gap-6">
         @if ($subAdmin === null)
