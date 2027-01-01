@@ -3,6 +3,7 @@
 namespace App\Modules\Learning\Actions;
 
 use App\Models\User;
+use App\Modules\Badges\Services\NewAchievements;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Courses\Enums\LessonType;
 use App\Modules\Courses\Models\Lesson;
@@ -14,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 /** Notes that a learner opened or finished a lesson of their own course. */
 class RecordLesson
 {
-    public function __construct(private readonly OpenCourse $course, private readonly FinishCourse $finish) {}
+    public function __construct(private readonly OpenCourse $course, private readonly FinishCourse $finish, private readonly NewAchievements $achievements) {}
 
     /** @throws ValidationException */
     public function open(User $user, Company $company, int $enrollmentId, int $lessonId): void
@@ -54,6 +55,7 @@ class RecordLesson
 
         // The first time counts.
         if ($isDone && $progress->completed_at === null) {
+            $this->achievements->watch($enrollment->member->user);
             $progress->completed_at = now();
         }
 

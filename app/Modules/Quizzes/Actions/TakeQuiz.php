@@ -3,6 +3,7 @@
 namespace App\Modules\Quizzes\Actions;
 
 use App\Models\User;
+use App\Modules\Badges\Services\NewAchievements;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Enrollments\Models\Enrollment;
 use App\Modules\Learning\Actions\FinishCourse;
@@ -33,6 +34,7 @@ class TakeQuiz
         private readonly AttemptLimit $limit,
         private readonly RecordLesson $lessons,
         private readonly FinishCourse $finish,
+        private readonly NewAchievements $achievements,
     ) {}
 
     /**
@@ -189,6 +191,7 @@ class TakeQuiz
      */
     public function handIn(QuizAttempt $attempt, Enrollment $enrollment, Quiz $quiz): QuizAttempt
     {
+        $this->achievements->watch($enrollment->member->user);
         $marks = $attempt->marks();
         [$correct, $total] = [count(array_filter($marks)), count($marks)];
         $attempt->forceFill([

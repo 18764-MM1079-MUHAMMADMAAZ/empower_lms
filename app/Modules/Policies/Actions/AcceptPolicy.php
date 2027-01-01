@@ -3,6 +3,7 @@
 namespace App\Modules\Policies\Actions;
 
 use App\Models\User;
+use App\Modules\Badges\Services\NewAchievements;
 use App\Modules\Companies\Enums\MembershipStatus;
 use App\Modules\Companies\Models\Company;
 use App\Modules\Companies\Models\CompanyMember;
@@ -14,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 /** Records that someone has read a policy. The first confirmation of a version stays, with its date. */
 class AcceptPolicy
 {
+    public function __construct(private readonly NewAchievements $achievements) {}
+
     /**
      * @param  int  $number  of the version that was on their screen
      *
@@ -32,6 +35,7 @@ class AcceptPolicy
             $version = $policy->current();
 
             if (PolicyAcceptance::query()->where('company_member_id', $member->id)->where('policy_version_id', $version->id)->doesntExist()) {
+                $this->achievements->watch($user);
                 (new PolicyAcceptance)->forceFill([
                     'policy_version_id' => $version->id, 'company_id' => $company->id, 'company_member_id' => $member->id, 'person_name' => $user->name, 'accepted_at' => now(),
                 ])->save();
