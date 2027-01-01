@@ -240,6 +240,16 @@
     </section>
 
     <section class="flex flex-col gap-3">
+        <h2 class="text-base font-semibold text-navy">Badge cards</h2>
+        <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-5">
+            @foreach (App\Modules\Badges\Enums\Badge::cases() as $badge)
+                <x-badge-card :$badge :earned-at="$loop->last ? null : now()" />
+            @endforeach
+        </ul>
+        <p class="text-sm text-empower-subtle">In colour with its date once it is earned, grey with what to do for it until then.</p>
+    </section>
+
+    <section class="flex flex-col gap-3">
         <h2 class="text-base font-semibold text-navy">Dialogs</h2>
         <div class="flex flex-wrap gap-2">
             <x-ui.button variant="secondary" x-data x-on:click="$dispatch('open-modal', { name: 'sample-form' })">Creating something</x-ui.button>

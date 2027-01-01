@@ -341,7 +341,7 @@ class WorkflowTest extends TestCase
         $this->get(route('training.lesson', [$enrollment, $this->lesson]))->assertNotFound();
         $this->post(route('companies.switch'), ['company' => $zoe->company_id]);
 
-        foreach (['dashboard', 'company.overview', 'company.people', 'company.reports', 'company.enrollments', 'company.courses', 'company.rules', 'company.groups', 'company.invitations', 'history', 'certificates'] as $route) {
+        foreach (['dashboard', 'company.overview', 'company.people', 'company.reports', 'company.enrollments', 'company.courses', 'company.rules', 'company.groups', 'company.invitations', 'history', 'certificates', 'badges'] as $route) {
             $this->get(route($route))->assertOk()->assertDontSee('Zoe Stranger')->assertDontSee('Lakeside');
         }
 

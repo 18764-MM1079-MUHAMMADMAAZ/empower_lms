@@ -64,7 +64,7 @@ class SecurityTest extends TestCase
     public function test_each_role_opens_only_its_own_pages(): void
     {
         $company = Company::factory()->create();
-        $learner = ['access', 'certificates', 'companies.choose', 'dashboard', 'history', 'notifications', 'policies', 'profile'];
+        $learner = ['access', 'badges', 'certificates', 'companies.choose', 'dashboard', 'history', 'notifications', 'policies', 'profile'];
         $admin = [...$learner, 'company.approvals', 'company.courses', 'company.rules', 'company.bulk-upload', 'company.enrollments', 'company.groups', 'company.invitations', 'company.logo', 'company.overview', 'company.paths', 'company.people', 'company.policies', 'company.reports', 'company.sessions'];
         $expected = [
             AccessRole::Learner->value => $learner,
